@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C.5 Doppler Effect · Moving Source and Moving Observer</title>
+<style>
+  :root {
+    --ink: #1F2A37; --frame: #C9C6BE; --paper: #FBFAF6; --tint: #F4F1E8;
+    --accent: #7A5C3E; --wave: #2B6CB0; --move: #B22222; --obs: #1C3E69; --hl: #683A97;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 28px; }
+  h1 { font-family: "EB Garamond", Garamond, Georgia, serif; font-weight: 600;
+       font-size: 1.75rem; margin: 0 0 2px; }
+  .sub { color: #555; margin: 0 0 14px; font-size: 0.95rem; }
+  .modes { display: flex; gap: 8px; margin-bottom: 10px; }
+  .modes button, .ctl button {
+    font: inherit; font-size: 0.95rem; padding: 7px 14px; border: 1px solid var(--accent);
+    background: white; color: var(--accent); border-radius: 3px; cursor: pointer; }
+  .modes button.on { background: var(--accent); color: white; }
+  canvas { display: block; width: 100%; height: auto; background: white;
+           border: 1px solid var(--frame); border-radius: 3px; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+         margin: 12px 0 6px; font-size: 0.95rem; }
+  .ctl label { display: flex; align-items: center; gap: 8px; }
+  .ctl input[type=range] { width: 200px; accent-color: var(--accent); }
+  .ctl output { display: inline-block; min-width: 78px; font-variant-numeric: tabular-nums; }
+  .read { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .card { background: var(--tint); border: 1px solid var(--frame); border-radius: 3px;
+          padding: 9px 12px; font-size: 0.95rem; line-height: 1.5; }
+  .card .head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .card b.t { color: var(--obs); }
+  button.tick { font: inherit; font-size: 0.85rem; padding: 2px 10px; cursor: pointer; border-radius: 3px;
+                border: 1px solid var(--accent); background: white; color: var(--accent); }
+  button.tick.on { background: var(--accent); color: white; }
+  .card .big { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .calc { margin-top: 10px; border-collapse: collapse; font-size: 1.08rem; font-variant-numeric: tabular-nums; }
+  .calc td { padding: 4px 3px; vertical-align: middle; white-space: nowrap; }
+  .calc td.lhs { text-align: right; padding-right: 2px; }
+  .calc td.why { padding-left: 14px; font-size: 0.82rem; color: #666; white-space: normal; }
+  .calc tr.ans td { font-weight: 600; }
+  .bf { display: inline-flex; align-items: center; white-space: nowrap; vertical-align: middle; }
+  .bk { font-size: 2.3em; font-weight: 200; line-height: 1; margin: 0 1px; position: relative; top: -0.06em; }
+  .db { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; font-size: 1.05rem; }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+  .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 5px 2px; }
+  .fr > span:last-child { padding: 2px 5px 0; }
+  button.hear { margin-top: 8px; font: inherit; font-size: 0.9rem; padding: 5px 12px; cursor: pointer;
+                border: 1px solid var(--obs); background: white; color: var(--obs); border-radius: 3px; }
+  button.hear.on { background: var(--obs); color: white; }
+  .key { margin-top: 14px; border: 1px solid var(--frame); border-radius: 3px; background: white; }
+  .key h2 { margin: 0; padding: 6px 12px; font-size: 0.85rem; letter-spacing: 0.08em;
+            text-transform: uppercase; color: white; background: var(--obs); }
+  .key table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  .key td { padding: 5px 12px; border-top: 1px solid #eee; vertical-align: top; }
+  .key td:first-child { width: 70px; text-align: center; font-style: italic; font-size: 1.05rem; }
+  .hl { color: var(--hl); }
+  sub { font-style: normal; }
+  .note { font-size: 0.88rem; color: #555; margin-top: 10px; }
+  i.s { font-style: italic; }
+  @media (max-width: 640px) { .read { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>C.5 Doppler Effect</h1>
+  <p class="sub">Wavefront diagrams for sound (C.5.2), with the observed frequency from the data booklet (C.5.5, HL).</p>
+
+  <div class="modes">
+    <button id="mSource" class="on">Moving source</button>
+    <button id="mObserver">Moving observer</button>
+  </div>
+
+  <canvas id="c" width="940" height="460"></canvas>
+
+  <div class="ctl">
+    <label><span id="uLabel">Source speed <i class="s">u</i><sub>s</sub></span>
+      <input id="u" type="range" min="0" max="240" step="5" value="85">
+      <output id="uOut"></output></label>
+    <label>Emitted frequency <i class="s">f</i>
+      <input id="f" type="range" min="250" max="1000" step="10" value="500">
+      <output id="fOut"></output></label>
+    <button id="play">Pause</button>
+    <button id="reset">Start again</button>
+    <button id="ref" class="hear" data-side="R">&#128264; Hear the source, <i class="s">f</i></button>
+  </div>
+
+  <div class="read">
+    <div class="card"><div class="head"><b class="t" id="tB"></b><button class="tick" data-side="B">&#9833; Tick</button></div><div id="cardB"></div><button class="hear" data-side="B">&#128264; Hear the left observer</button></div>
+    <div class="card"><div class="head"><b class="t" id="tA"></b><button class="tick" data-side="A">&#9833; Tick</button></div><div id="cardA"></div><button class="hear" data-side="A">&#128264; Hear the right observer</button></div>
+  </div>
+
+  <div class="key">
+    <h2>Symbols (IB data booklet)</h2>
+    <table>
+      <tr><td><i>f</i></td><td>frequency <b>emitted</b> by the source (Hz). The motion does not change it.</td></tr>
+      <tr><td><i>f</i>&prime;</td><td>frequency <b>observed</b> (read &ldquo;f prime&rdquo;). Each flash of an observer is one wavefront arriving.</td></tr>
+      <tr><td><i>v</i></td><td>speed of the <b>wave</b> (sound) in the air, 340 m s<sup>&minus;1</sup>. The medium sets it, so it is the same in every direction.</td></tr>
+      <tr><td><i>u</i><sub>s</sub></td><td>speed of the <b>source</b> (red arrow).</td></tr>
+      <tr><td><i>u</i><sub>o</sub></td><td>speed of the <b>observer</b> (red arrow).</td></tr>
+      <tr><td><i>&lambda;</i></td><td>wavelength, the gap between neighbouring wavefronts (m).</td></tr>
+      <tr><td class="hl">HL</td><td class="hl"><div class="db">
+        <div>Moving source: &nbsp;<i>f</i>&prime; = <span class="bf"><i>f</i><span class="bk">(</span><span class="fr"><span><i>v</i></span><span><i>v</i> &plusmn; <i>u</i><sub>s</sub></span></span><span class="bk">)</span></span></div>
+        <div>Moving observer: &nbsp;<i>f</i>&prime; = <span class="bf"><i>f</i><span class="bk">(</span><span class="fr"><span><i>v</i> &plusmn; <i>u</i><sub>o</sub></span><span><i>v</i></span></span><span class="bk">)</span></span></div></div>
+        Laid out as in the IB data booklet. Approaching gives the higher <i>f</i>&prime;, so pick the sign that does that.</td></tr>
+    </table>
+  </div>
+  <p class="note">Each wavefront is a circle centred on where the source was when it sent that wavefront out.
+    The animation runs slower than real sound so you can follow each wavefront; the numbers use the real speed, 340 m s<sup>&minus;1</sup>.</p>
+</main>
+
+<script>
+(() => {
+  const V = 340;                 // speed of sound, m/s (readouts)
+  const VPX = 110;               // speed of a wavefront on screen, px/s
+  const cv = document.getElementById('c'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, Y = 230;
+  const C = { ink:'#1F2A37', wave:'#2B6CB0', move:'#B22222', obs:'#1C3E69', frame:'#C9C6BE', dim:'#555' };
+
+  const el = id => document.getElementById(id);
+  let mode = 'source', running = true;
+  let u = +el('u').value, f = +el('f').value;
+  let waves = [], t = 0, nextEmit = 0, waveId = 0, track = {};
+  let src, obsA, obsB;           // obsA = ahead / approaching, obsB = behind / moving away
+
+  const period = () => 250 / f;                 // on-screen seconds between wavefronts
+  const upx = () => u / V * VPX;                // on-screen speed of whatever moves
+
+  function reset() {
+    waves = []; t = 0; nextEmit = 0; waveId = 0; track = {};
+    if (mode === 'source') {
+      src  = { x: u > 0 ? W * 0.28 : W / 2 };
+      obsA = { x: W - 48, flash: 0, label: 'observer ahead' };
+      obsB = { x: 48,     flash: 0, label: 'observer behind' };
+    } else {
+      src  = { x: W / 2 };
+      obsA = { x: W - 48,      flash: 0, label: 'observer moving towards' };
+      obsB = { x: W / 2 - 90,  flash: 0, label: 'observer moving away' };
+    }
+  }
+
+  function step(dt) {
+    t += dt;
+    if (mode === 'source') {
+      src.x += upx() * dt;
+      if (src.x > W * 0.72) { reset(); return; }
+    } else {
+      obsA.x -= upx() * dt;                       // towards the source (leftwards)
+      obsB.x -= upx() * dt;                       // away from the source (leftwards)
+      if (obsA.x < W / 2 + 70) obsA.x = W - 48;
+      if (obsB.x < 30)         obsB.x = W / 2 - 90;
+    }
+    while (t >= nextEmit) {
+      waves.push({ x: src.x, born: nextEmit, id: waveId++ });
+      nextEmit += period();
+    }
+    const maxR = Math.hypot(W, H);
+    for (const o of [obsA, obsB]) o.flash = Math.max(0, o.flash - dt);
+    for (const w of waves) {
+      const r = (t - w.born) * VPX;
+      for (const o of [obsA, obsB]) {
+        const d = Math.abs(o.x - w.x);
+        const rPrev = r - VPX * dt - (mode === 'observer' ? upx() * dt : 0);
+        if (rPrev < d && r >= d) { o.flash = 0.16; tickSound(o === obsA ? 'A' : 'B'); }
+      }
+    }
+    waves = waves.filter(w => (t - w.born) * VPX < maxR);
+  }
+
+  // text with a white halo, so it reads over the wavefronts
+  function htext(str, x, y) {
+    cx.save(); cx.lineWidth = 5; cx.lineJoin = 'round'; cx.strokeStyle = 'white';
+    cx.strokeText(str, x, y); cx.restore(); cx.fillText(str, x, y);
+  }
+
+  // text with a subscript, e.g. sub('u', 's')
+  function sub(main, s, x, y, size, colour, align) {
+    cx.fillStyle = colour;
+    cx.font = `italic ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    const mw = cx.measureText(main).width;
+    cx.font = `${Math.round(size * 0.68)}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    const sw = cx.measureText(s).width;
+    let x0 = align === 'center' ? x - (mw + sw) / 2 : x;
+    cx.textAlign = 'left';
+    cx.font = `italic ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    htext(main, x0, y);
+    cx.font = `${Math.round(size * 0.68)}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    htext(s, x0 + mw + 1, y + size * 0.28);
+  }
+
+  function arrow(x0, x1, y, colour, w) {
+    cx.strokeStyle = colour; cx.fillStyle = colour; cx.lineWidth = w;
+    cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x1, y); cx.stroke();
+    const dir = Math.sign(x1 - x0) || 1;
+    cx.beginPath(); cx.moveTo(x1 + dir * 2, y);
+    cx.lineTo(x1 - dir * 11, y - 6); cx.lineTo(x1 - dir * 11, y + 6); cx.closePath(); cx.fill();
+  }
+
+  function dimension(x0, x1, y, text) {
+    if (Math.abs(x1 - x0) < 8) return;
+    cx.strokeStyle = C.ink; cx.fillStyle = C.ink; cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x1, y); cx.stroke();
+    for (const [x, d] of [[x0, 1], [x1, -1]]) {
+      cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + d * 6, y - 4); cx.lineTo(x + d * 6, y + 4); cx.closePath(); cx.fill();
+      cx.beginPath(); cx.moveTo(x, y - 7); cx.lineTo(x, y + 7); cx.stroke();
+    }
+    cx.font = '13px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    cx.textAlign = 'center'; htext(text, (x0 + x1) / 2, y + 20);
+  }
+
+  // One pair of neighbouring wavefronts, followed on its way out along the axis
+  // (side +1 = right, -1 = left). The marker rides with that pair until it reaches
+  // the observer, then picks up the newest pair near the source.
+  function trackedGap(side) {
+    const edge = w => { const r = (t - w.born) * VPX; return side > 0 ? w.x + r : w.x - r; };
+    const byId = id => waves.find(w => w.id === id);
+    const far = side > 0 ? W - 70 : 70;
+    let inner = track[side] != null ? byId(track[side]) : null;
+    let outer = inner ? byId(inner.id - 1) : null;
+    if (!inner || !outer || (side > 0 ? edge(outer) > far : edge(outer) < far)) {
+      const cands = waves.filter(w => (t - w.born) * VPX >= 25 && byId(w.id - 1));
+      if (!cands.length) return null;
+      inner = cands[cands.length - 1]; outer = byId(inner.id - 1); track[side] = inner.id;
+    }
+    const a = edge(outer), b = edge(inner);
+    if (Math.min(a, b) < 20 || Math.max(a, b) > W - 20) return null;
+    return [a, b];
+  }
+
+  function drawObserver(o, align) {
+    const r = o.flash > 0 ? 12 : 9;
+    cx.fillStyle = o.flash > 0 ? '#E8A33D' : C.obs;
+    cx.beginPath(); cx.arc(o.x, Y, r, 0, 2 * Math.PI); cx.fill();
+    cx.fillStyle = C.obs; cx.textAlign = align;
+    cx.font = '13px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    const tx = align === 'right' ? o.x + 12 : align === 'left' ? o.x - 12 : o.x;
+    const words = o.label.split(' ');
+    const l1 = words[0], l2 = words.slice(1).join(' ');
+    htext(l1, tx, Y - 34); htext(l2, tx, Y - 18);
+  }
+
+  function draw() {
+    cx.clearRect(0, 0, W, H);
+    cx.strokeStyle = '#EEE'; cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(0, Y); cx.lineTo(W, Y); cx.stroke();
+
+    cx.strokeStyle = C.wave; cx.lineWidth = 1.6;
+    for (const w of waves) {
+      const r = (t - w.born) * VPX;
+      cx.beginPath(); cx.arc(w.x, Y, r, 0, 2 * Math.PI); cx.stroke();
+    }
+
+    // wavelength markers on the axis
+    if (mode === 'source') {
+      const a = trackedGap(1), b = trackedGap(-1);
+      const tag = u > 0 ? ['shorter λ', 'longer λ'] : ['λ', 'λ'];
+      if (a) dimension(Math.min(...a), Math.max(...a), Y + 48, tag[0]);
+      if (b) dimension(Math.min(...b), Math.max(...b), Y + 48, tag[1]);
+    } else {
+      const a = trackedGap(1);
+      if (a) dimension(Math.min(...a), Math.max(...a), Y + 48, 'same λ everywhere');
+    }
+
+    // source
+    cx.fillStyle = C.ink;
+    cx.beginPath(); cx.arc(src.x, Y, 8, 0, 2 * Math.PI); cx.fill();
+    cx.font = '13px "Helvetica Neue", Helvetica, Arial, sans-serif'; cx.textAlign = 'center';
+    htext(mode === 'source' ? 'source' : 'stationary source', src.x, Y + 26);
+    if (mode === 'source' && u > 0) {
+      arrow(src.x + 12, src.x + 12 + 30 + u * 0.25, Y - 16, C.move, 2.4);
+      sub('u', 's', src.x + 12 + (30 + u * 0.25) / 2, Y - 26, 17, C.move, 'center');
+    }
+
+    // observers
+    drawObserver(obsA, mode === 'source' ? 'right' : 'center');
+    drawObserver(obsB, mode === 'source' ? 'left' : 'center');
+    if (mode === 'observer' && u > 0) {
+      const L = 28 + u * 0.2;
+      for (const o of [obsA, obsB]) {
+        arrow(o.x - 12, o.x - 12 - L, Y + 18, C.move, 2.4);
+        sub('u', 'o', o.x - 12 - L / 2, Y + 40, 17, C.move, 'center');
+      }
+    }
+  }
+
+  const fmt = x => Math.round(x).toLocaleString('en-GB');
+
+  // ---- sound: one sine tone per observer at its f', panned to its side of the room ----
+  let actx = null, fpNow = { A: f, B: f, R: f };
+  const hear = { A: false, B: false, R: false }, tones = {};
+  const PAN = { A: 0.7, B: -0.7, R: 0 };
+  function tone(side) {
+    if (!tones[side]) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = fpNow[side]; g.gain.value = 0; o.connect(g);
+      if (actx.createStereoPanner) {
+        const pn = actx.createStereoPanner(); pn.pan.value = PAN[side]; g.connect(pn); pn.connect(actx.destination);
+      } else g.connect(actx.destination);
+      o.start(); tones[side] = { o, g };
+    }
+    return tones[side];
+  }
+  function updateSound() {
+    if (!actx) return;
+    const now = actx.currentTime;
+    for (const s of ['A', 'B', 'R']) {
+      if (!hear[s] && !tones[s]) continue;
+      const T = tone(s);
+      T.o.frequency.setTargetAtTime(fpNow[s], now, 0.02);
+      T.g.gain.setTargetAtTime(hear[s] && running ? 0.12 : 0, now, 0.03);
+    }
+  }
+  // metronome tick: one short click each time a wavefront reaches that observer
+  const ticking = { A: false, B: false };
+  function tickSound(side) {
+    if (!actx || !ticking[side]) return;
+    const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.value = side === 'A' ? 1760 : 1175;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    o.connect(g);
+    if (actx.createStereoPanner) {
+      const pn = actx.createStereoPanner(); pn.pan.value = PAN[side]; g.connect(pn); pn.connect(actx.destination);
+    } else g.connect(actx.destination);
+    o.start(t0); o.stop(t0 + 0.06);
+  }
+  function startAudio() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  }
+  document.querySelectorAll('button.tick').forEach(b => b.onclick = () => {
+    startAudio(); ticking[b.dataset.side] = !ticking[b.dataset.side];
+    b.classList.toggle('on', ticking[b.dataset.side]);
+  });
+
+  function toggleHear(s, btn) {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    hear[s] = !hear[s];
+    btn.classList.toggle('on', hear[s]);
+    updateSound();
+  }
+  document.querySelectorAll('button.hear').forEach(b => b.onclick = () => toggleHear(b.dataset.side, b));
+
+  const fr = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+  const bf = (n, d, pre = '') => `<span class="bf">${pre}<span class="bk">(</span>${fr(n, d)}<span class="bk">)</span></span>`;
+  const I = x => `<i>${x}</i>`;
+  const us = `<i>u</i><sub>s</sub>`, uo = `<i>u</i><sub>o</sub>`, fp = `<i>f</i>&prime;`;
+
+  // one observer's worked calculation, as rows of [left side, right side, note]
+  function calc(sign, source) {
+    const plus = sign > 0, uu = source ? us : uo;
+    // approaching makes f' higher: minus under v for a source, plus over v for an observer
+    const op = (plus !== source) ? '+' : '&minus;';
+    const top = source ? 340 : 340 + sign * u, bot = source ? 340 - sign * u : 340;
+    const res = f * top / bot;
+    const why = plus ? 'approaching: f&prime; comes out higher' : 'moving away: f&prime; comes out lower';
+    const rows = source ? [
+      [fp, bf(I('v'), `${I('v')} &plusmn; ${uu}`, I('f')), 'data booklet, moving source'],
+      ['', bf(I('v'), `${I('v')} ${op} ${uu}`, I('f')), why],
+      ['', bf('340', `340 ${op} ${u}`, f), 'substitute: <i>v</i> = 340 m s<sup>&minus;1</sup>'],
+      ['', bf('340', bot, f), ''],
+    ] : [
+      [fp, bf(`${I('v')} &plusmn; ${uu}`, I('v'), I('f')), 'data booklet, moving observer'],
+      ['', bf(`${I('v')} ${op} ${uu}`, I('v'), I('f')), why],
+      ['', bf(`340 ${op} ${u}`, '340', f), 'substitute: <i>v</i> = 340 m s<sup>&minus;1</sup>'],
+      ['', bf(top, '340', f), ''],
+    ];
+    rows.push(['', `${fmt(res)} Hz`, '', true]);
+    return { fp: res, html: '<table class="calc">' + rows.map(([l, r, w, a]) =>
+      `<tr${a ? ' class="ans"' : ''}><td class="lhs">${l}</td><td>=</td><td>${r}</td><td class="why">${w}</td></tr>`).join('') + '</table>' };
+  }
+
+  function readouts() {
+    el('uOut').innerHTML = `${u} m s<sup>&minus;1</sup>`;
+    el('fOut').textContent = `${f} Hz`;
+    const src = mode === 'source';
+    const A = Object.assign(calc(+1, src), { t: src ? 'Observer ahead (source approaching)' : 'Observer moving towards the source' });
+    const B = Object.assign(calc(-1, src), { t: src ? 'Observer behind (source moving away)' : 'Observer moving away from the source' });
+    fpNow = { A: A.fp, B: B.fp, R: f };
+    updateSound();
+    for (const [id, r] of [['cardA', A], ['cardB', B]]) {
+      const rel = r.fp > f + 0.5 ? 'higher than <i>f</i>' : r.fp < f - 0.5 ? 'lower than <i>f</i>' : 'equal to <i>f</i>';
+      el('t' + id.slice(-1)).textContent = r.t;
+      el(id).innerHTML = `<span class="big"><i>f</i>&prime; = ${fmt(r.fp)} Hz</span>, ${rel}${r.html}`;
+    }
+  }
+
+  function setMode(m) {
+    mode = m;
+    el('mSource').classList.toggle('on', m === 'source');
+    el('mObserver').classList.toggle('on', m === 'observer');
+    el('uLabel').innerHTML = m === 'source'
+      ? 'Source speed <i class="s">u</i><sub>s</sub>'
+      : 'Observer speed <i class="s">u</i><sub>o</sub>';
+    reset(); readouts();
+  }
+
+  el('mSource').onclick = () => setMode('source');
+  el('mObserver').onclick = () => setMode('observer');
+  el('u').oninput = e => { u = +e.target.value; readouts(); if (mode === 'source') reset(); };
+  el('f').oninput = e => { f = +e.target.value; readouts(); reset(); };
+  el('play').onclick = () => { running = !running; el('play').textContent = running ? 'Pause' : 'Play'; updateSound(); };
+  el('reset').onclick = reset;
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (running) step(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  setMode('source');
+  requestAnimationFrame(frame);
+  window.__doppler = { get waves() { return waves.length; }, get mode() { return mode; } };
+})();
+</script>
+</body>
+</html>

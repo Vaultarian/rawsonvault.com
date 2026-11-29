@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C.5 Red Shift and Blue Shift</title>
+<style>
+  :root {
+    --ink: #1F2A37; --frame: #C9C6BE; --paper: #FBFAF6; --tint: #F4F1E8;
+    --accent: #7A5C3E; --obs: #1C3E69; --red: #C0392B; --blue: #1F5FBF;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px 16px 34px; }
+  h1 { font-family: "EB Garamond", Garamond, Georgia, serif; font-weight: 600; font-size: 1.8rem; margin: 0 0 2px; }
+  h1 .r { color: var(--red); } h1 .b { color: var(--blue); }
+  h2 { font-family: "EB Garamond", Garamond, Georgia, serif; font-weight: 600; font-size: 1.35rem;
+       margin: 26px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--frame); }
+  .sub { color: #555; margin: 0 0 10px; font-size: 0.95rem; }
+  p.do { margin: 4px 0 10px; font-size: 0.97rem; line-height: 1.45; }
+  canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--frame); border-radius: 3px; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0; font-size: 0.97rem; }
+  .ctl input[type=range] { width: 320px; accent-color: var(--accent); }
+  .ctl output { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 170px; }
+  .ctl button { font: inherit; font-size: 0.9rem; padding: 5px 12px; border: 1px solid var(--accent);
+                background: white; color: var(--accent); border-radius: 3px; cursor: pointer; }
+  .row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .card { background: var(--tint); border: 1px solid var(--frame); border-radius: 3px; padding: 10px 14px; }
+  .card b.t { color: var(--obs); display: block; margin-bottom: 4px; }
+  .verdict { font-size: 1.1rem; font-weight: 600; margin: 2px 0 8px; }
+  .verdict.red { color: var(--red); } .verdict.blue { color: var(--blue); }
+  /* booklet-style maths */
+  .calc { border-collapse: collapse; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .calc td { padding: 4px 3px; vertical-align: middle; white-space: nowrap; }
+  .calc td.lhs { text-align: right; }
+  .calc td.why { padding-left: 14px; font-size: 0.82rem; color: #666; white-space: normal; }
+  .calc tr.ans td { font-weight: 600; }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+  .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 5px 2px; }
+  .fr > span:last-child { padding: 2px 5px 0; }
+  .boxed { display: inline-flex; align-items: center; gap: 2px; border: 1.2px solid var(--ink); padding: 3px 8px;
+           background: white; font-size: 1.1rem; }
+  table.lines { border-collapse: collapse; margin-top: 10px; font-size: 0.92rem; font-variant-numeric: tabular-nums; background: white; }
+  table.lines th, table.lines td { border: 1px solid var(--frame); padding: 4px 9px; text-align: right; }
+  table.lines th { background: var(--obs); color: white; font-weight: 600; text-align: center; }
+  table.lines td.same { font-weight: 600; color: var(--accent); }
+  .key { margin-top: 14px; border: 1px solid var(--frame); border-radius: 3px; background: white; }
+  .key h3 { margin: 0; padding: 6px 12px; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;
+            color: white; background: var(--obs); }
+  .key table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  .key td { padding: 5px 12px; border-top: 1px solid #eee; vertical-align: middle; }
+  .key td:first-child { width: 70px; text-align: center; font-style: italic; font-size: 1.05rem; }
+  sub { font-style: normal; }
+  /* part 2 */
+  .lab { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 8px; }
+  .steps { width: 200px; font-size: 0.9rem; line-height: 1.4; }
+  .steps div { border: 1px solid var(--frame); background: white; padding: 6px 8px; margin-bottom: 6px; border-radius: 3px; }
+  .steps b { color: var(--obs); }
+  #reading { min-height: 1.6em; font-size: 1rem; font-weight: 600; color: var(--obs); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+  table.stars { border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; background: white; }
+  table.stars th, table.stars td { border: 1px solid var(--frame); padding: 4px 7px; text-align: center; }
+  table.stars th { background: var(--obs); color: white; font-weight: 600; }
+  table.stars tr.sel td { background: #FFF6E5; }
+  table.stars select, table.stars input { font: inherit; font-size: 0.9rem; }
+  table.stars input { width: 90px; text-align: right; }
+  table.stars button { font: inherit; font-size: 0.85rem; padding: 2px 10px; border: 1px solid var(--accent);
+                       background: white; color: var(--accent); border-radius: 3px; cursor: pointer; }
+  td.res { min-width: 190px; text-align: left !important; font-size: 0.88rem; }
+  .ok { color: #1E7B34; font-weight: 600; } .no { color: #A03A16; font-weight: 600; }
+  .note { font-size: 0.86rem; color: #555; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="r">Red shift</span> &amp; <span class="b">blue shift</span></h1>
+  <p class="sub">The Doppler effect for light (C.5.3) and the spectral lines of stars (C.5.4), with real wavelengths.</p>
+
+  <h2>1 · Move the star</h2>
+  <p class="do">Drag the star towards the Earth or away from it, or use the slider. The light wave between them
+    squashes or stretches, and the star's hydrogen lines move along the spectrum.</p>
+  <canvas id="sky" width="940" height="190"></canvas>
+  <div class="ctl">
+    <label>Speed of the star, <i>v</i>:
+      <input id="v" type="range" min="-30000" max="30000" step="500" value="6000"></label>
+    <output id="vOut"></output>
+    <button id="zero">Stop the star</button>
+  </div>
+
+  <div class="row">
+    <div>
+      <canvas id="strips" width="300" height="470"></canvas>
+    </div>
+    <div class="card" style="flex:1; min-width:420px">
+      <b class="t">What the spectrometer shows</b>
+      <div class="verdict" id="verdict"></div>
+      <div>Data booklet, C.5:
+        <span class="boxed" id="dbEq"></span></div>
+      <table class="calc" id="calc" style="margin-top:8px"></table>
+      <table class="lines" id="lines"></table>
+    </div>
+  </div>
+
+  <div class="key">
+    <h3>Symbols (IB data booklet)</h3>
+    <table>
+      <tr><td>&Delta;<i>f</i></td><td>change/shift in frequency</td></tr>
+      <tr><td><i>f</i></td><td>frequency of emitted wave</td></tr>
+      <tr><td>&Delta;<i>&lambda;</i></td><td>change/shift in wavelength: observed &minus; emitted. Positive is a red shift, negative a blue shift.</td></tr>
+      <tr><td><i>&lambda;</i></td><td>wavelength of emitted wave: the line as measured in the lab</td></tr>
+      <tr><td><i>v</i></td><td>relative speed between source and observer</td></tr>
+      <tr><td><i>c</i></td><td>speed of light (constant), 3.00 &times; 10<sup>8</sup> m s<sup>&minus;1</sup></td></tr>
+    </table>
+  </div>
+
+  <h2>2 · Seven stars</h2>
+  <p class="do">Each star's light has passed through a spectrometer. Find what each star is made of, which way its
+    lines have shifted, and how fast it is moving.</p>
+  <canvas id="field" width="940" height="200"></canvas>
+  <div class="lab">
+    <div class="steps">
+      <div><b>Step 1</b> Click a star to put it in the spectrometer.</div>
+      <div><b>Step 2</b> Match the pattern of its lines to hydrogen, helium or neon. The spacing of the lines is the fingerprint.</div>
+      <div><b>Step 3</b> Click a line on the star's spectrum, then the same line on the element, to read both wavelengths.</div>
+      <div><b>Step 4</b> &Delta;<i>&lambda;</i> = observed &minus; lab. Then <i>v</i> = <i>c</i>&nbsp;&Delta;<i>&lambda;</i>/<i>&lambda;</i>.</div>
+    </div>
+    <div>
+      <canvas id="spec" width="520" height="470"></canvas>
+      <div id="reading">Click a line to read its wavelength.</div>
+    </div>
+  </div>
+  <table class="stars" id="stars"></table>
+  <p class="note">Speeds are checked to within 5%. Rounding the wavelengths to 0.1 nm is close enough.
+    The shifts are drawn to scale: real stars in our galaxy move far more slowly, so their shifts are smaller still.</p>
+</main>
+
+<script>
+(() => {
+  const C = 3.00e8;                                  // m/s
+  const H  = [656.3, 486.1, 434.0, 410.2];
+  const HE = [667.8, 587.6, 501.6, 492.2, 471.3, 447.1];
+  const NE = [640.2, 633.4, 626.6, 621.7, 614.3, 609.6, 588.2, 585.2];
+  const ELEMENTS = { Hydrogen: H, Helium: HE, Neon: NE };
+  const LMIN = 380, LMAX = 720;
+  const el = id => document.getElementById(id);
+  const fmt = (x, d = 1) => x.toFixed(d);
+  const sci = (x, d = 2) => { const e = Math.floor(Math.log10(Math.abs(x))); return `${(x / 10 ** e).toFixed(d)} &times; 10<sup>${e}</sup>`; };
+  const fr = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+  const DL = '&Delta;<i>&lambda;</i>', LA = '<i>&lambda;</i>', DF = '&Delta;<i>f</i>', F = '<i>f</i>', V = '<i>v</i>', CC = '<i>c</i>';
+
+  // wavelength (nm) -> CSS colour
+  function wl2rgb(l) {
+    let r = 0, g = 0, b = 0;
+    if (l < 440) { r = -(l - 440) / 60; b = 1; }
+    else if (l < 490) { g = (l - 440) / 50; b = 1; }
+    else if (l < 510) { g = 1; b = -(l - 510) / 20; }
+    else if (l < 580) { r = (l - 510) / 70; g = 1; }
+    else if (l < 645) { r = 1; g = -(l - 645) / 65; }
+    else { r = 1; }
+    let k = 1;
+    if (l < 420) k = 0.35 + 0.65 * (l - 380) / 40;
+    else if (l > 680) k = 0.35 + 0.65 * (720 - l) / 40;
+    const c = x => Math.round(255 * Math.pow(Math.max(0, x) * k, 0.8));
+    return `rgb(${c(r)},${c(g)},${c(b)})`;
+  }
+
+  // one vertical spectrum strip, red at the top
+  function strip(ctx, x, top, h, w, lines, label, labelColour) {
+    ctx.fillStyle = '#111'; ctx.fillRect(x, top, w, h);
+    for (const l of lines) {
+      if (l < LMIN || l > LMAX) continue;
+      const y = top + (LMAX - l) / (LMAX - LMIN) * h;
+      ctx.fillStyle = wl2rgb(l); ctx.fillRect(x, y - 1.5, w, 3);
+    }
+    ctx.fillStyle = labelColour || '#1F2A37'; ctx.textAlign = 'center';
+    ctx.font = '600 12px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    label.split('\n').forEach((s, i) => ctx.fillText(s, x + w / 2, top + h + 16 + i * 14));
+  }
+  const yOf = (l, top, h) => top + (LMAX - l) / (LMAX - LMIN) * h;
+
+  /* ---------------- part 1: move the star ---------------- */
+  const sky = el('sky'), sx = sky.getContext('2d');
+  const SW = sky.width, SH = sky.height, EARTH = SW - 110;
+  let vkm = +el('v').value;            // km/s, + = away (red), - = towards (blue)
+  let starX = 220, dragging = false, lastX = 0, lastT = 0;
+  const bg = Array.from({ length: 160 }, () => [Math.random() * SW, Math.random() * SH, Math.random() * 1.3 + 0.2, Math.random()]);
+
+  function drawSky(phase) {
+    sx.fillStyle = '#05070D'; sx.fillRect(0, 0, SW, SH);
+    for (const [x, y, r, a] of bg) { sx.fillStyle = `rgba(255,255,255,${0.25 + 0.6 * a})`; sx.beginPath(); sx.arc(x, y, r, 0, 7); sx.fill(); }
+    // Earth
+    const g = sx.createRadialGradient(EARTH - 18, SH / 2 - 18, 8, EARTH, SH / 2, 62);
+    g.addColorStop(0, '#7FB2E8'); g.addColorStop(0.55, '#2E6FB5'); g.addColorStop(1, '#0D2C57');
+    sx.fillStyle = g; sx.beginPath(); sx.arc(EARTH, SH / 2, 60, 0, 7); sx.fill();
+    sx.fillStyle = 'rgba(80,150,70,0.85)';
+    sx.beginPath(); sx.ellipse(EARTH - 15, SH / 2 - 10, 22, 14, 0.6, 0, 7); sx.fill();
+    sx.beginPath(); sx.ellipse(EARTH + 18, SH / 2 + 20, 14, 18, -0.3, 0, 7); sx.fill();
+    // light wave from the star to the Earth, stretched by (1 + 10 v/c) so the change shows
+    const x0 = starX + 26, x1 = EARTH - 62;
+    const lam = 42 * (1 + 10 * vkm * 1000 / C);
+    sx.strokeStyle = '#F5E14A'; sx.lineWidth = 3; sx.beginPath();
+    for (let x = x0; x <= x1; x += 1.5) {
+      const y = SH / 2 + 16 * Math.sin(2 * Math.PI * (x - x0) / lam - phase);
+      x === x0 ? sx.moveTo(x, y) : sx.lineTo(x, y);
+    }
+    sx.stroke();
+    // star
+    const s = sx.createRadialGradient(starX, SH / 2, 2, starX, SH / 2, 34);
+    s.addColorStop(0, '#FFFFFF'); s.addColorStop(0.35, '#FFE3A8'); s.addColorStop(1, 'rgba(255,140,60,0)');
+    sx.fillStyle = s; sx.beginPath(); sx.arc(starX, SH / 2, 34, 0, 7); sx.fill();
+    // velocity arrow
+    if (vkm !== 0) {
+      const dir = vkm > 0 ? -1 : 1, L = 18 + Math.abs(vkm) / 30000 * 60;
+      const ax = starX + dir * 30, ay = SH / 2 - 46;
+      sx.strokeStyle = sx.fillStyle = vkm > 0 ? '#FF6B5B' : '#6FA8FF'; sx.lineWidth = 3;
+      sx.beginPath(); sx.moveTo(ax, ay); sx.lineTo(ax + dir * L, ay); sx.stroke();
+      sx.beginPath(); sx.moveTo(ax + dir * (L + 10), ay); sx.lineTo(ax + dir * L, ay - 6); sx.lineTo(ax + dir * L, ay + 6); sx.fill();
+      sx.font = 'italic 16px "Helvetica Neue", Helvetica, Arial, sans-serif'; sx.textAlign = 'center';
+      sx.fillText('v', ax + dir * L / 2, ay - 9);
+    }
+    sx.fillStyle = 'rgba(255,255,255,0.7)'; sx.font = '12px "Helvetica Neue", Helvetica, Arial, sans-serif'; sx.textAlign = 'left';
+    sx.fillText('Wave drawn with the stretch ×10, so the change shows. The spectrum below is to scale.', 10, SH - 10);
+  }
+
+  function setV(x) {
+    vkm = Math.max(-30000, Math.min(30000, Math.round(x / 500) * 500));
+    el('v').value = vkm; part1();
+  }
+  el('v').oninput = e => { vkm = +e.target.value; part1(); };
+  el('zero').onclick = () => setV(0);
+
+  // drag the star: its drag speed sets v (dragging towards the Earth = blue shift)
+  const pos = e => { const r = sky.getBoundingClientRect(); return (e.clientX - r.left) * SW / r.width; };
+  sky.addEventListener('pointerdown', e => { const x = pos(e); if (Math.abs(x - starX) < 40) { dragging = true; lastX = x; lastT = performance.now(); sky.setPointerCapture(e.pointerId); } });
+  sky.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const x = Math.max(60, Math.min(EARTH - 140, pos(e))), now = performance.now();
+    const dt = Math.max(16, now - lastT), pxs = (x - lastX) / dt * 1000;
+    starX = x; lastX = x; lastT = now;
+    setV(-pxs * 60);                     // 100 px/s of dragging ~ 6000 km/s
+  });
+  sky.addEventListener('pointerup', () => { dragging = false; });
+  sky.style.cursor = 'grab';
+
+  function part1() {
+    const v = vkm * 1000, ratio = v / C;
+    const away = vkm > 0, still = vkm === 0;
+    el('vOut').innerHTML = still ? 'at rest' : `${Math.abs(vkm).toLocaleString('en-GB')} km s<sup>&minus;1</sup> ${away ? 'away' : 'towards us'}`;
+    const vd = el('verdict');
+    vd.className = 'verdict ' + (still ? '' : away ? 'red' : 'blue');
+    vd.innerHTML = still ? 'No shift: the lines sit exactly on the lab lines.'
+      : away ? 'Red shift: the lines have moved towards the red end. The star is moving away.'
+             : 'Blue shift: the lines have moved towards the blue end. The star is moving towards us.';
+    el('dbEq').innerHTML = `${fr(DF, F)} = ${fr(DL, LA)} &asymp; ${fr(V, CC)}`;
+
+    // worked example on H-alpha
+    const lab = 656.3, dl = lab * ratio, obs = lab + dl;
+    const f = C / (lab * 1e-9), df = f * ratio;
+    const vAbs = Math.abs(v);
+    const rows = [
+      [fr(DL, LA), fr(V, CC), 'data booklet: the fraction is the same for every line', false, '&asymp;'],
+      [DL, `${LA} ${fr(V, CC)}`, 'rearrange for the shift', false, '&asymp;'],
+      ['', `656.3 nm &times; ${fr(still ? '0' : sci(vAbs), '3.00 &times; 10<sup>8</sup>')}`, `H&alpha; line; <i>v</i> = ${Math.abs(vkm).toLocaleString('en-GB')} km s<sup>&minus;1</sup> = ${still ? '0' : sci(vAbs)} m s<sup>&minus;1</sup>`],
+      ['', `${still ? '0.0' : (away ? '+' : '&minus;') + fmt(Math.abs(dl))} nm`, still ? '' : away ? 'longer: red shift' : 'shorter: blue shift', true],
+      ['observed', `656.3 ${away || still ? '+' : '&minus;'} ${fmt(Math.abs(dl))} = ${fmt(obs)} nm`, '', true],
+      [DF, `${F} ${fr(V, CC)} = ${still ? '0' : sci(Math.abs(df))} Hz`, `<i>f</i> = <i>c</i>/<i>&lambda;</i> = ${sci(f)} Hz; ${still ? 'unchanged' : away ? 'frequency falls' : 'frequency rises'}`],
+    ];
+    el('calc').innerHTML = rows.map(([l, r, w, a, o]) =>
+      `<tr${a ? ' class="ans"' : ''}><td class="lhs">${l}</td><td>${o || '='}</td><td>${r}</td><td class="why">${w}</td></tr>`).join('');
+
+    // every hydrogen line: a different shift, the same fraction
+    el('lines').innerHTML = '<tr><th>Line</th><th><i>&lambda;</i> lab (nm)</th><th>observed (nm)</th><th>&Delta;<i>&lambda;</i> (nm)</th><th>&Delta;<i>&lambda;</i> / <i>&lambda;</i></th></tr>' +
+      H.map((l, i) => { const d = l * ratio; return `<tr><td>H${['&alpha;', '&beta;', '&gamma;', '&delta;'][i]}</td><td>${fmt(l)}</td><td>${fmt(l + d)}</td><td>${d >= 0 ? '+' : '&minus;'}${fmt(Math.abs(d))}</td><td class="same">${ratio >= 0 ? '+' : '&minus;'}${Math.abs(ratio).toFixed(4)}</td></tr>`; }).join('');
+
+    // the two strips
+    const st = el('strips'), c = st.getContext('2d');
+    c.clearRect(0, 0, st.width, st.height);
+    const top = 30, hh = 380, w = 34, xA = 92, xB = 162;
+    c.font = '700 15px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center';
+    c.fillStyle = '#C0392B'; c.fillText('RED', (xA + xB + w) / 2, top - 10);
+    c.fillStyle = '#1F5FBF'; c.fillText('BLUE', (xA + xB + w) / 2, top + hh + 46);
+    strip(c, xA, top, hh, w, H.map(l => l * (1 + ratio)), 'star\n(shifted)');
+    strip(c, xB, top, hh, w, H, 'lab\n(at rest)');
+    // wavelength scale
+    c.fillStyle = '#555'; c.font = '11px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'left';
+    for (let l = 400; l <= 700; l += 50) { const y = yOf(l, top, hh); c.fillRect(xB + w + 2, y, 6, 1); c.fillText(`${l} nm`, xB + w + 11, y + 4); }
+    // arrow
+    if (!still) {
+      const col = away ? '#C0392B' : '#1F5FBF', ay = top + hh / 2;
+      c.strokeStyle = c.fillStyle = col; c.lineWidth = 2.5;
+      const y0 = ay + (away ? 34 : -34), y1 = ay + (away ? -34 : 34);
+      c.beginPath(); c.moveTo(70, y0); c.lineTo(70, y1); c.stroke();
+      c.beginPath(); c.moveTo(70, y1 + (away ? -8 : 8)); c.lineTo(64, y1); c.lineTo(76, y1); c.fill();
+      c.font = '700 10px "Helvetica Neue", Helvetica, Arial, sans-serif'; c.textAlign = 'center';
+      ['LINES', 'SHIFTED', 'TOWARDS', away ? 'RED' : 'BLUE'].forEach((s, i) => c.fillText(s, 36, ay + 52 + i * 12));
+    }
+  }
+
+  let phase = 0, last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    phase += dt * 4;
+    if (!dragging && vkm !== 0) {              // the star drifts the way it is moving
+      starX += (vkm > 0 ? -1 : 1) * (8 + Math.abs(vkm) / 30000 * 40) * dt;
+      if (starX < 60) starX = EARTH - 140; if (starX > EARTH - 140) starX = 60;
+    }
+    drawSky(phase);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- part 2: seven stars ---------------- */
+  const STARS = [
+    { el: 'Hydrogen', v: 6000,   x: 120, y: 120 },
+    { el: 'Helium',   v: -4500,  x: 230, y: 70  },
+    { el: 'Neon',     v: 0,      x: 340, y: 140 },
+    { el: 'Hydrogen', v: -9000,  x: 470, y: 60  },
+    { el: 'Helium',   v: 7500,   x: 560, y: 150 },
+    { el: 'Neon',     v: 3000,   x: 690, y: 95  },
+    { el: 'Hydrogen', v: 12000,  x: 820, y: 135 },
+  ];
+  for (const s of STARS) s.lines = ELEMENTS[s.el].map(l => +(l * (1 + s.v * 1000 / C)).toFixed(1));
+  let chosen = 0, clickStar = null, clickLab = null;
+  const field = el('field'), fx = field.getContext('2d');
+  const bg2 = Array.from({ length: 260 }, () => [Math.random() * 940, Math.random() * 200, Math.random() * 1.2 + 0.2, Math.random()]);
+
+  function drawField() {
+    fx.fillStyle = '#05070D'; fx.fillRect(0, 0, field.width, field.height);
+    for (const [x, y, r, a] of bg2) { fx.fillStyle = `rgba(255,255,255,${0.2 + 0.6 * a})`; fx.beginPath(); fx.arc(x, y, r, 0, 7); fx.fill(); }
+    STARS.forEach((s, i) => {
+      const g = fx.createRadialGradient(s.x, s.y, 1, s.x, s.y, 22);
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.35, '#FFE0A0'); g.addColorStop(1, 'rgba(255,140,60,0)');
+      fx.fillStyle = g; fx.beginPath(); fx.arc(s.x, s.y, 22, 0, 7); fx.fill();
+      fx.fillStyle = '#F2E14C'; fx.font = '700 20px Georgia, serif'; fx.textAlign = 'center';
+      fx.fillText(i + 1, s.x - 22, s.y + 30);
+      if (i === chosen) { fx.strokeStyle = '#E53935'; fx.setLineDash([6, 4]); fx.lineWidth = 2.5; fx.beginPath(); fx.arc(s.x, s.y, 28, 0, 7); fx.stroke(); fx.setLineDash([]); }
+    });
+  }
+  field.addEventListener('click', e => {
+    const r = field.getBoundingClientRect(), x = (e.clientX - r.left) * field.width / r.width, y = (e.clientY - r.top) * field.height / r.height;
+    let best = -1, bd = 45;
+    STARS.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { chosen = best; clickStar = null; clickLab = null; drawField(); drawSpec(); markRow(); }
+  });
+  field.style.cursor = 'pointer';
+
+  const spec = el('spec'), px = spec.getContext('2d');
+  const SP = { top: 34, h: 380, w: 34, xs: 40, refs: [['Hydrogen', 190], ['Helium', 290], ['Neon', 390]] };
+  function drawSpec() {
+    px.clearRect(0, 0, spec.width, spec.height);
+    px.font = '700 15px "Helvetica Neue", Helvetica, Arial, sans-serif'; px.textAlign = 'center';
+    px.fillStyle = '#C0392B'; px.fillText('RED', 260, SP.top - 12);
+    px.fillStyle = '#1F5FBF'; px.fillText('BLUE', 260, SP.top + SP.h + 50);
+    strip(px, SP.xs, SP.top, SP.h, SP.w, STARS[chosen].lines, `Star ${chosen + 1}\nspectrum`, '#B8860B');
+    for (const [name, x] of SP.refs) strip(px, x, SP.top, SP.h, SP.w, ELEMENTS[name], `${name}\n(lab)`);
+    px.strokeStyle = '#999'; px.setLineDash([3, 3]); px.beginPath(); px.moveTo(SP.xs + SP.w + 28, SP.top - 4); px.lineTo(SP.xs + SP.w + 28, SP.top + SP.h + 4); px.stroke(); px.setLineDash([]);
+    // scale
+    px.fillStyle = '#555'; px.font = '11px "Helvetica Neue", Helvetica, Arial, sans-serif'; px.textAlign = 'left';
+    for (let l = 400; l <= 700; l += 50) { const y = yOf(l, SP.top, SP.h); px.fillRect(470, y, 6, 1); px.fillText(`${l} nm`, 479, y + 4); }
+    // the picked lines, ringed
+    const ring = (x, l) => { const y = yOf(l, SP.top, SP.h); px.strokeStyle = '#E53935'; px.lineWidth = 2; px.strokeRect(x - 4, y - 5, SP.w + 8, 10); };
+    if (clickStar) ring(SP.xs, clickStar);
+    if (clickLab) ring(clickLab.x, clickLab.l);
+  }
+  spec.addEventListener('click', e => {
+    const r = spec.getBoundingClientRect(), x = (e.clientX - r.left) * spec.width / r.width, y = (e.clientY - r.top) * spec.height / r.height;
+    const cols = [[`Star ${chosen + 1}`, SP.xs, STARS[chosen].lines], ...SP.refs.map(([n, xx]) => [n, xx, ELEMENTS[n]])];
+    for (const [name, xx, lines] of cols) {
+      if (x < xx - 10 || x > xx + SP.w + 10) continue;
+      let best = null, bd = 6;
+      for (const l of lines) { const d = Math.abs(yOf(l, SP.top, SP.h) - y); if (d < bd) { bd = d; best = l; } }
+      if (best == null) return;
+      if (xx === SP.xs) clickStar = best; else clickLab = { x: xx, l: best, name };
+      drawSpec(); showReading(); return;
+    }
+  });
+  spec.style.cursor = 'pointer';
+
+  function showReading() {
+    let s = '';
+    if (clickStar) s += `Star ${chosen + 1}: ${fmt(clickStar)} nm`;
+    if (clickLab) s += `${s ? ' · ' : ''}${clickLab.name} (lab): ${fmt(clickLab.l)} nm`;
+    if (clickStar && clickLab) { const d = clickStar - clickLab.l; s += ` · Δλ = ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))} nm`; }
+    el('reading').textContent = s || 'Click a line to read its wavelength.';
+  }
+
+  // the answer table
+  const opt = (a) => '<option value="">–</option>' + a.map(x => `<option>${x}</option>`).join('');
+  el('stars').innerHTML = '<tr><th>Star</th><th>Element</th><th>Shift</th><th>Direction</th><th>Speed (km s<sup>&minus;1</sup>)</th><th></th><th>Result</th></tr>' +
+    STARS.map((s, i) => `<tr id="row${i}"><td><b>${i + 1}</b></td>
+      <td><select id="e${i}">${opt(['Hydrogen', 'Helium', 'Neon'])}</select></td>
+      <td><select id="s${i}">${opt(['Red', 'None', 'Blue'])}</select></td>
+      <td><select id="d${i}">${opt(['Away', 'Neither', 'Towards'])}</select></td>
+      <td><input id="v${i}" type="number" step="any"></td>
+      <td><button data-i="${i}">Check</button></td><td class="res" id="r${i}"></td></tr>`).join('');
+  function markRow() { STARS.forEach((_, i) => el('row' + i).classList.toggle('sel', i === chosen)); }
+  el('stars').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, s = STARS[i];
+    const shift = s.v > 0 ? 'Red' : s.v < 0 ? 'Blue' : 'None', dir = s.v > 0 ? 'Away' : s.v < 0 ? 'Towards' : 'Neither';
+    const got = +el('v' + i).value, want = Math.abs(s.v);
+    const speedOK = el('v' + i).value !== '' && (want === 0 ? Math.abs(got) < 100 : Math.abs(Math.abs(got) - want) <= 0.05 * want);
+    const parts = [['element', el('e' + i).value === s.el], ['shift', el('s' + i).value === shift], ['direction', el('d' + i).value === dir], ['speed', speedOK]];
+    el('r' + i).innerHTML = parts.every(p => p[1]) ? '<span class="ok">All four correct ✓</span>'
+      : parts.map(([n, ok]) => `<span class="${ok ? 'ok' : 'no'}">${n} ${ok ? '✓' : '✗'}</span>`).join(' · ');
+  });
+
+  part1(); drawField(); drawSpec(); markRow();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
