@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E.1 Emission and Absorption Spectra</title>
+<!--
+  Line wavelengths: NIST Atomic Spectra Database (ASD), strongest lines, rounded to 0.1 nm.
+  Visible and near-UV lines are wavelengths in air (as a lab spectrometer reads them); the
+  hydrogen ultraviolet lines (Lyman series, below 200 nm) are vacuum wavelengths; hydrogen
+  infrared lines are rounded to the nearest nm. The relative BRIGHTNESS given with each line
+  is approximate and for display only; it is not a NIST intensity. The high-pressure sodium
+  band in Part 3 is a drawn profile (broadened D lines with self-reversal at 589 nm), not data.
+  Constants are the IB Physics data booklet values: h = 6.63e-34 J s, c = 3.00e8 m/s,
+  e = 1.60e-19 C, so the worked calculations match what students get on paper.
+-->
+<style>
+  :root {
+    --ink: #1F2A37; --frame: #C9C6BE; --paper: #FBFAF6; --tint: #F4F1E8;
+    --accent: #7A5C3E; --obs: #1C3E69; --red: #C0392B; --blue: #1F5FBF; --hl: #6B3FA0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 18px 16px 34px; }
+  h1 { font-family: "EB Garamond", Garamond, Georgia, serif; font-weight: 600; font-size: 1.8rem; margin: 0 0 2px; }
+  h1 .em { color: #B8860B; } h1 .ab { color: var(--obs); }
+  h2 { font-family: "EB Garamond", Garamond, Georgia, serif; font-weight: 600; font-size: 1.35rem;
+       margin: 26px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--frame); }
+  .sub { color: #555; margin: 0 0 10px; font-size: 0.95rem; }
+  p.do { margin: 4px 0 10px; font-size: 0.97rem; line-height: 1.45; }
+  canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--frame); border-radius: 3px; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; font-size: 0.97rem; }
+  button { font: inherit; font-size: 0.9rem; padding: 5px 12px; border: 1px solid var(--accent);
+           background: white; color: var(--accent); border-radius: 3px; cursor: pointer; }
+  button.on { background: var(--accent); color: white; }
+  .row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .card { background: var(--tint); border: 1px solid var(--frame); border-radius: 3px; padding: 10px 14px; }
+  .card b.t { color: var(--obs); display: block; margin-bottom: 4px; }
+  .verdict { font-size: 1.05rem; font-weight: 600; margin: 2px 0 8px; line-height: 1.35; }
+  .calc { border-collapse: collapse; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+  .calc td { padding: 4px 3px; vertical-align: middle; white-space: nowrap; }
+  .calc td.lhs { text-align: right; }
+  .calc td.why { padding-left: 14px; font-size: 0.82rem; color: #666; white-space: normal; }
+  .calc tr.ans td { font-weight: 600; }
+  .calc tr.hl td.lhs, .calc tr.hl td.why { color: var(--hl); }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+  .fr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 5px 2px; }
+  .fr > span:last-child { padding: 2px 5px 0; }
+  .boxed { display: inline-flex; align-items: center; gap: 2px; border: 1.2px solid var(--ink); padding: 3px 8px;
+           background: white; font-size: 1.05rem; margin: 2px 4px 2px 0; }
+  .boxed.hl { border-color: var(--hl); color: var(--hl); }
+  .tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; color: var(--hl); margin-left: 4px; }
+  .compare { margin-top: 8px; font-size: 0.93rem; line-height: 1.4; }
+  .key { margin-top: 14px; border: 1px solid var(--frame); border-radius: 3px; background: white; }
+  .key h3 { margin: 0; padding: 6px 12px; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;
+            color: white; background: var(--obs); }
+  .key table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+  .key td { padding: 5px 12px; border-top: 1px solid #eee; vertical-align: middle; }
+  .key td:first-child { width: 70px; text-align: center; font-style: italic; font-size: 1.05rem; }
+  .key tr.hl td { color: var(--hl); }
+  sub { font-style: normal; }
+  #outside { font-size: 0.9rem; color: #444; margin: 6px 0 0; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+  .steps { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .steps div { flex: 1; min-width: 200px; border: 1px solid var(--frame); background: white; padding: 6px 8px;
+               border-radius: 3px; font-size: 0.9rem; line-height: 1.4; }
+  .steps b { color: var(--obs); }
+  #reading { min-height: 1.6em; font-size: 1rem; font-weight: 600; color: var(--obs); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+  table.tubes { border-collapse: collapse; margin-top: 12px; font-size: 0.92rem; background: white; }
+  table.tubes th, table.tubes td { border: 1px solid var(--frame); padding: 5px 9px; text-align: center; }
+  table.tubes th { background: var(--obs); color: white; font-weight: 600; }
+  table.tubes tr.sel td { background: #FFF6E5; }
+  table.tubes select { font: inherit; font-size: 0.9rem; }
+  table.tubes button { font-size: 0.85rem; padding: 2px 10px; }
+  td.res { min-width: 170px; text-align: left !important; font-size: 0.88rem; }
+  .stretch { font-size: 0.75rem; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; }
+  .ok { color: #1E7B34; font-weight: 600; } .no { color: #A03A16; font-weight: 600; }
+  button:disabled { opacity: 0.35; cursor: default; }
+  .dots button { font-size: 0.82rem; padding: 3px 8px; margin-right: 3px; }
+  .card.story { min-height: 8.5em; }
+  .card.story p { margin: 2px 0 0; font-size: 1rem; line-height: 1.5; }
+  .note { font-size: 0.86rem; color: #555; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="em">Emission</span> &amp; <span class="ab">absorption</span> spectra</h1>
+  <p class="sub">E.1: discrete energy levels, photons and <i>E</i> = <i>hf</i>; then the fingerprint of each element,
+    which is how C.5 reads what a star is made of. Real wavelengths throughout.</p>
+
+  <h2>1 · How a spectrum is made</h2>
+  <p class="do">Nine short animated steps, from one hydrogen atom to reading what a star is made of. Press
+    <b>Next</b> to move on and <b>Replay</b> to watch a step again.</p>
+  <canvas id="story" width="940" height="450"></canvas>
+  <div class="ctl">
+    <button id="storyBack">&larr; Back</button>
+    <button id="storyReplay">Replay</button>
+    <button id="storyNext">Next &rarr;</button>
+    <span id="storyDots" class="dots"></span>
+  </div>
+  <div class="card story">
+    <b class="t" id="storyTitle"></b>
+    <p id="storyText"></p>
+  </div>
+
+  <h2>2 · Try it: energy levels of hydrogen</h2>
+  <p class="do">The electron sits on one energy level. Click a <b>lower</b> level: the electron drops and gives out
+    one photon, which carries away exactly the energy gap. Click a <b>higher</b> level: the electron takes in a photon
+    of exactly that energy and jumps up. Each jump puts one line on the spectra below.</p>
+
+  <div class="row">
+    <canvas id="levels" width="470" height="440"></canvas>
+    <div class="card" style="flex:1; min-width:400px">
+      <b class="t">The jump</b>
+      <div class="verdict" id="verdict"></div>
+      <div>Data booklet, E.1:
+        <span class="boxed"><i>E</i>&nbsp;=&nbsp;<i>hf</i></span>
+        <span class="boxed hl"><i>E</i>&nbsp;=&nbsp;&minus;<span class="fr"><span>13.6</span><span><i>n</i><sup>2</sup></span></span>eV</span><span class="tag">HL</span>
+      </div>
+      <div style="margin-top:4px">and the wave equation, C.2: <span class="boxed"><i>c</i>&nbsp;=&nbsp;<i>f&lambda;</i></span></div>
+      <table class="calc" id="calc" style="margin-top:8px"></table>
+      <div class="compare" id="compare"></div>
+    </div>
+  </div>
+
+  <canvas id="hspec" width="940" height="180" style="margin-top:12px"></canvas>
+  <div id="outside"></div>
+  <div class="ctl">
+    <button id="all">Show every jump between n = 1 and n = 6</button>
+    <button id="clear">Clear the spectra</button>
+  </div>
+
+  <div class="key">
+    <h3>Symbols (IB data booklet)</h3>
+    <table>
+      <tr><td><i>E</i></td><td>energy of the photon: the energy released (or absorbed), equal to the gap between the two levels</td></tr>
+      <tr><td><i>h</i></td><td>Planck&rsquo;s constant, 6.63 &times; 10<sup>&minus;34</sup> J s</td></tr>
+      <tr><td><i>f</i></td><td>frequency of the photon</td></tr>
+      <tr><td><i>c</i></td><td>speed of light (constant), 3.00 &times; 10<sup>8</sup> m s<sup>&minus;1</sup></td></tr>
+      <tr><td><i>&lambda;</i></td><td>wavelength of the photon: where its line sits on the spectrum</td></tr>
+      <tr class="hl"><td><i>n</i></td><td>quantum number of the energy level (<i>n</i> = 1, 2, 3, &hellip;); <i>E</i> on the left of the HL equation is the energy value of that level</td></tr>
+      <tr><td>eV</td><td>electronvolt, 1 eV = 1.60 &times; 10<sup>&minus;19</sup> J</td></tr>
+    </table>
+  </div>
+
+  <h2>3 · Every element has its own fingerprint</h2>
+  <p class="do">Each element&rsquo;s lines always sit at the same wavelengths, because its atoms always have the
+    same energy levels. An emission spectrum (bright lines) and an absorption spectrum (dark lines) of the same
+    element have their lines in the same places. To name a gas, find the element whose lines match <b>every</b> line
+    of the gas.</p>
+  <div class="steps">
+    <div><b>Step 1</b> Choose a tube. Its spectrum appears at the top, in gold.</div>
+    <div><b>Step 2</b> Click its brightest line. A red guide drops through every reference spectrum at that wavelength.</div>
+    <div><b>Step 3</b> The element with a line on the guide is a candidate. Click a second and third line of the tube to confirm the match.</div>
+    <div><b>Step 4</b> Choose the gas in the table and press Check.</div>
+  </div>
+  <div class="ctl">
+    <span>Tube:</span>
+    <span id="tubeBtns"></span>
+    <span style="margin-left:14px">Reference spectra:</span>
+    <button id="refEm" class="on">Emission</button><button id="refAb">Absorption</button>
+  </div>
+  <canvas id="fp" width="940" height="470"></canvas>
+  <div id="reading">Click a line to read its wavelength and photon energy.</div>
+  <table class="tubes" id="tubes"></table>
+  <p class="note">Wavelengths: NIST Atomic Spectra Database, the strongest lines, in air, to 0.1 nm. The brightness of
+    each line is approximate. Cadmium and zinc are here because the department&rsquo;s Philips spectral lamp holds mercury, cadmium and zinc together. Sodium&rsquo;s two yellow lines (589.0 and 589.6 nm) are so close they look like one.</p>
+
+  <h2>4 · The lamps in our lab</h2>
+  <p class="do">These are the department&rsquo;s own discharge tubes and spectral lamps. Choose one to see the lines you
+    will find when you look at it through an Eisco spectroscope. The lamps run hot and at high voltage, so they are
+    set up and switched on by the teacher.</p>
+  <div class="ctl" id="lampBtns"></div>
+  <canvas id="lab" width="940" height="210"></canvas>
+  <div id="labReading" style="min-height:1.6em; font-weight:600; color:var(--obs); margin-top:6px; font-variant-numeric:tabular-nums">Click a line to read its wavelength.</div>
+  <p class="note" id="lampNote"></p>
+</main>
+
+<script>
+(() => {
+  // ---------- constants (IB data booklet) ----------
+  const h = 6.63e-34, C = 3.00e8, e = 1.60e-19;
+  const LMIN = 380, LMAX = 720;
+  const el = id => document.getElementById(id);
+  const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  const sci = (x, d = 2) => { const p = Math.floor(Math.log10(Math.abs(x))); let m = x / 10 ** p;
+    if (+m.toFixed(d) >= 10) return sci(x * 1.0000001, d); return `${m.toFixed(d)} &times; 10<sup>${String(p).replace('-', '&minus;')}</sup>`; };
+  const sf3 = x => String(Number(x.toPrecision(3)));
+  const eV = v => (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)).replace('-', '&minus;');
+  const fr = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+
+  // ---------- line lists: [wavelength in nm, brightness 0-1 (approximate, display only)] ----------
+  const ELEMENTS = {
+    Hydrogen: [[656.3, 1], [486.1, 0.7], [434.0, 0.45], [410.2, 0.3]],
+    Helium:   [[706.5, 0.5], [667.8, 0.5], [587.6, 1], [501.6, 0.5], [492.2, 0.3], [471.3, 0.35],
+               [447.1, 0.7], [402.6, 0.3], [388.9, 0.6]],
+    Neon:     [[703.2, 0.7], [692.9, 0.6], [671.7, 0.4], [667.8, 0.5], [659.9, 0.4], [653.3, 0.4],
+               [650.7, 0.7], [640.2, 1], [638.3, 0.6], [633.4, 0.7], [630.5, 0.4], [626.6, 0.5],
+               [621.7, 0.5], [616.4, 0.4], [614.3, 0.7], [609.6, 0.5], [607.4, 0.5], [603.0, 0.4],
+               [597.6, 0.4], [594.5, 0.6], [588.2, 0.6], [585.2, 1], [540.1, 0.4]],
+    Sodium:   [[616.1, 0.3], [615.4, 0.25], [589.6, 0.9], [589.0, 1], [568.8, 0.3], [568.3, 0.25],
+               [515.4, 0.2], [498.3, 0.2]],
+    Mercury:  [[579.1, 0.7], [577.0, 0.7], [546.1, 1], [491.6, 0.2], [435.8, 1], [407.8, 0.4], [404.7, 0.8]],
+    Cadmium:  [[643.8, 1], [508.6, 0.8], [480.0, 0.7], [467.8, 0.5]],
+    Zinc:     [[636.2, 0.8], [481.1, 0.9], [472.2, 0.7], [468.0, 0.5]],
+  };
+  const NAMES = Object.keys(ELEMENTS);
+
+  // hydrogen, measured (NIST): key "upper-lower"
+  const MEAS = { '2-1': 121.6, '3-1': 102.6, '4-1': 97.3, '5-1': 95.0, '6-1': 93.8,
+                 '3-2': 656.3, '4-2': 486.1, '5-2': 434.0, '6-2': 410.2,
+                 '4-3': 1875, '5-3': 1282, '6-3': 1094, '5-4': 4051, '6-4': 2625, '6-5': 7460 };
+
+  // wavelength (nm) -> CSS colour (same mapping as the C.5 applets)
+  function wl2rgb(l, alpha = 1) {
+    let r = 0, g = 0, b = 0;
+    if (l < 440) { r = -(l - 440) / 60; b = 1; }
+    else if (l < 490) { g = (l - 440) / 50; b = 1; }
+    else if (l < 510) { g = 1; b = -(l - 510) / 20; }
+    else if (l < 580) { r = (l - 510) / 70; g = 1; }
+    else if (l < 645) { r = 1; g = -(l - 645) / 65; }
+    else { r = 1; }
+    let k = 1;
+    if (l < 420) k = 0.35 + 0.65 * (l - 380) / 40;
+    else if (l > 680) k = 0.35 + 0.65 * (720 - l) / 40;
+    const c = x => Math.round(255 * Math.pow(Math.max(0, x) * k, 0.8));
+    return `rgba(${c(r)},${c(g)},${c(b)},${alpha})`;
+  }
+  const photonColour = l => l < LMIN ? '#7E6BB8' : l > LMAX ? '#9E3B2E' : wl2rgb(l);
+  const region = l => l < LMIN ? 'ultraviolet' : l > LMAX ? 'infrared' : 'visible';
+
+  // a horizontal spectrum strip, blue on the left, red on the right
+  function strip(ctx, x0, x1, top, hh, lines, mode) {
+    const xOf = l => x0 + (l - LMIN) / (LMAX - LMIN) * (x1 - x0);
+    if (mode === 'ab') {
+      for (let x = x0; x < x1; x++) { ctx.fillStyle = wl2rgb(LMIN + (x - x0 + 0.5) / (x1 - x0) * (LMAX - LMIN)); ctx.fillRect(x, top, 1, hh); }
+      for (const [l, s] of lines) { if (l < LMIN || l > LMAX) continue;
+        ctx.fillStyle = `rgba(8,8,12,${0.55 + 0.45 * s})`; ctx.fillRect(xOf(l) - 1.3, top, 2.6, hh); }
+    } else {
+      ctx.fillStyle = '#0B0B10'; ctx.fillRect(x0, top, x1 - x0, hh);
+      for (const [l, s] of lines) { if (l < LMIN || l > LMAX) continue;
+        ctx.fillStyle = wl2rgb(l, 0.35 + 0.65 * s); ctx.fillRect(xOf(l) - 1.3, top, 2.6, hh); }
+    }
+    ctx.strokeStyle = '#C9C6BE'; ctx.lineWidth = 1; ctx.strokeRect(x0 - 0.5, top - 0.5, x1 - x0 + 1, hh + 1);
+  }
+  function scale(ctx, x0, x1, y) {
+    ctx.fillStyle = '#555'; ctx.font = `11px ${FONT}`; ctx.textAlign = 'center';
+    for (let l = 400; l <= 700; l += 50) { const x = x0 + (l - LMIN) / (LMAX - LMIN) * (x1 - x0); ctx.fillRect(x, y, 1, 6); ctx.fillText(l, x, y + 18); }
+    ctx.font = `italic 12px ${FONT}`; ctx.fillText('wavelength λ / nm', (x0 + x1) / 2, y + 34);
+  }
+
+  /* =================== part 1: hydrogen energy levels =================== */
+  const LV = el('levels'), lx = LV.getContext('2d'), LW = LV.width, LH = LV.height;
+  const TOP = 40, Y2 = 310, Y1 = 404, X0 = 78, X1 = 340;
+  const En = n => -13.6 / (n * n);
+  const yLev = n => n === 1 ? Y1 : TOP + (-En(n)) / 3.4 * (Y2 - TOP);
+  const GX = [0, 96, 178, 252, 296, 322];           // arrow x by lower level
+  const xArrow = (hi, lo) => GX[lo] + (hi - lo - 1) * 13;
+  const key = (hi, lo) => `${hi}-${lo}`;
+
+  let cur = 3, ex = 210, anim = null;
+  const hist = new Map();                            // key -> {em, ab}
+  const emSet = new Set(), abSet = new Set();
+
+  function calcFor(hi, lo) {
+    const dE = 13.6 * (1 / (lo * lo) - 1 / (hi * hi));   // eV
+    const J = dE * e, f = J / h, lam = C / f * 1e9;
+    return { dE, J, f, lam };
+  }
+
+  function arrow(x, ya, yb, col, w, headAtB, headAtA) {
+    lx.strokeStyle = lx.fillStyle = col; lx.lineWidth = w;
+    lx.beginPath(); lx.moveTo(x, ya); lx.lineTo(x, yb); lx.stroke();
+    const head = (y, dir) => { lx.beginPath(); lx.moveTo(x, y); lx.lineTo(x - 4 - w, y - dir * (7 + 2 * w)); lx.lineTo(x + 4 + w, y - dir * (7 + 2 * w)); lx.fill(); };
+    if (headAtB) head(yb, Math.sign(yb - ya));
+    if (headAtA) head(ya, Math.sign(ya - yb));
+  }
+
+  function photon(cx, y, lam, alpha = 1) {
+    const wl = Math.max(7, Math.min(30, 6 + lam / 45)), half = 34;
+    lx.save(); lx.globalAlpha = alpha; lx.strokeStyle = photonColour(lam); lx.lineWidth = 2.5; lx.beginPath();
+    for (let dx = -half; dx <= half; dx += 1) {
+      const env = Math.cos(dx / half * Math.PI / 2) ** 2;
+      const yy = y + 9 * env * Math.sin(2 * Math.PI * dx / wl);
+      dx === -half ? lx.moveTo(cx + dx, yy) : lx.lineTo(cx + dx, yy);
+    }
+    lx.stroke(); lx.restore();
+  }
+
+  function drawLevels(now) {
+    lx.fillStyle = 'white'; lx.fillRect(0, 0, LW, LH);
+    // energy axis with a break below n = 2
+    lx.strokeStyle = lx.fillStyle = '#1F2A37'; lx.lineWidth = 1.5;
+    lx.beginPath(); lx.moveTo(26, LH - 18); lx.lineTo(26, 352); lx.lineTo(20, 346); lx.lineTo(32, 338); lx.lineTo(26, 332); lx.lineTo(26, 22); lx.stroke();
+    lx.beginPath(); lx.moveTo(26, 14); lx.lineTo(21, 24); lx.lineTo(31, 24); lx.fill();
+    lx.font = `italic 15px ${FONT}`; lx.textAlign = 'left'; lx.fillText('E', 36, 22);
+    lx.fillStyle = '#888'; lx.font = `11px ${FONT}`; lx.textAlign = 'center';
+    lx.fillText('scale broken here: n = 1 is much further down', (X0 + X1) / 2, 360);
+    // n = infinity
+    lx.setLineDash([5, 4]); lx.strokeStyle = '#999'; lx.lineWidth = 1.2;
+    lx.beginPath(); lx.moveTo(X0, TOP); lx.lineTo(X1, TOP); lx.stroke(); lx.setLineDash([]);
+    lx.fillStyle = '#777'; lx.font = `12px ${FONT}`; lx.textAlign = 'right'; lx.fillText('n = ∞', X0 - 6, TOP + 4);
+    lx.textAlign = 'left'; lx.fillText('0 eV  (electron free)', X1 + 6, TOP + 4);
+    // levels
+    for (let n = 1; n <= 6; n++) {
+      const y = yLev(n), isCur = n === cur && !anim;
+      lx.strokeStyle = isCur ? '#7A5C3E' : '#1F2A37'; lx.lineWidth = isCur ? 3 : 2;
+      lx.beginPath(); lx.moveTo(X0, y); lx.lineTo(X1, y); lx.stroke();
+      lx.fillStyle = '#1F2A37'; lx.font = `${n <= 4 ? 13 : 11}px ${FONT}`; lx.textAlign = 'right';
+      lx.fillText(`n = ${n}`, X0 - 6, y + 4);
+      lx.textAlign = 'left'; lx.fillStyle = '#6B3FA0';
+      lx.fillText(`${(n === 1 ? En(n).toFixed(1) : En(n).toFixed(2)).replace('-', '−')} eV`, X1 + 6, y + 4);
+    }
+    // jumps made so far, faint
+    for (const [k, v] of hist) {
+      const [hi, lo] = k.split('-').map(Number), x = xArrow(hi, lo);
+      lx.globalAlpha = 0.35;
+      arrow(x, yLev(hi), yLev(lo), photonColour(MEAS[k]), 2, v.em, v.ab);
+      lx.globalAlpha = 1;
+    }
+    // the jump in progress
+    let eX = ex, eY = yLev(cur);
+    if (anim) {
+      const t = Math.min(1, (now - anim.t0) / 1400), { from, to } = anim;
+      const hi = Math.max(from, to), lo = Math.min(from, to), x = xArrow(hi, lo), lam = MEAS[key(hi, lo)];
+      const emit = to < from, mid = (yLev(from) + yLev(to)) / 2;
+      // electron moves in [0, .5] for emission, [.5, 1] for absorption
+      const s = emit ? Math.min(1, t / 0.5) : Math.max(0, (t - 0.5) / 0.5);
+      const ease = s * s * (3 - 2 * s);
+      eX = anim.x0 + (x - anim.x0) * Math.min(1, ease * 3);
+      eY = yLev(from) + (yLev(to) - yLev(from)) * ease;
+      if (ease > 0) arrow(x, yLev(from), yLev(from) + (yLev(to) - yLev(from)) * ease, photonColour(lam), 3, ease > 0.9, false);
+      if (emit) { if (t > 0.25) photon(x + 40 + (LW + 40 - x) * (t - 0.25) / 0.75, mid, lam); }
+      else if (t < 0.5) photon(LW + 40 - (LW + 40 - x - 40) * (t / 0.5), mid, lam);
+      if (t >= 1) finish(now);
+    }
+    // electron
+    lx.fillStyle = '#1C3E69'; lx.beginPath(); lx.arc(eX, eY - 7, 6, 0, 7); lx.fill();
+    lx.fillStyle = 'white'; lx.font = `bold 8px ${FONT}`; lx.textAlign = 'center'; lx.fillText('e', eX, eY - 4);
+  }
+
+  function finish() {
+    const { from, to } = anim, hi = Math.max(from, to), lo = Math.min(from, to), k = key(hi, lo);
+    const v = hist.get(k) || { em: false, ab: false };
+    if (to < from) { v.em = true; emSet.add(k); } else { v.ab = true; abSet.add(k); }
+    hist.set(k, v);
+    cur = to; ex = xArrow(hi, lo); anim = null;
+    showJump(from, to); drawHspec();
+  }
+
+  function pick(ev) {
+    if (anim) return;
+    const r = LV.getBoundingClientRect(), x = (ev.clientX - r.left) * LW / r.width, y = (ev.clientY - r.top) * LH / r.height;
+    if (x < 20) return;
+    let best = 0, bd = 9;
+    for (let n = 1; n <= 6; n++) { const d = Math.abs(yLev(n) - y); if (d < bd) { bd = d; best = n; } }
+    if (!best || best === cur) return;
+    anim = { from: cur, to: best, t0: performance.now(), x0: ex };
+    el('verdict').innerHTML = best < cur ? 'The electron is dropping&hellip;' : 'A photon is arriving&hellip;';
+  }
+  LV.addEventListener('pointerdown', pick);
+  LV.style.cursor = 'pointer';
+
+  function showJump(from, to) {
+    const hi = Math.max(from, to), lo = Math.min(from, to), emit = to < from, k = key(hi, lo);
+    const { dE, J, f, lam } = calcFor(hi, lo), meas = MEAS[k], reg = region(meas);
+    el('verdict').innerHTML = emit
+      ? `<span style="color:#B8860B">Emission, n = ${from} &rarr; n = ${to}.</span> The electron drops and gives out one ${reg} photon.`
+      : `<span style="color:#1C3E69">Absorption, n = ${from} &rarr; n = ${to}.</span> The electron takes in one ${reg} photon and jumps up. Only a photon of exactly this energy is taken in, so this wavelength goes missing from white light: a dark line.`;
+    const Eu = En(hi), El = En(lo);
+    const rows = [
+      [`<i>E</i><sub>${hi}</sub>`, `&minus;${fr('13.6', hi + '<sup>2</sup>')} = ${eV(Eu)} eV`, 'energy of the upper level', 'hl'],
+      [`<i>E</i><sub>${lo}</sub>`, `&minus;${fr('13.6', lo + '<sup>2</sup>')} = ${eV(El)} eV`, 'energy of the lower level', 'hl'],
+      ['<i>E</i>', `${eV(Eu)} &minus; (${eV(El)}) = ${dE.toFixed(dE < 1 ? 3 : 2)} eV`, 'photon energy = the gap between the levels'],
+      ['', `${dE.toFixed(dE < 1 ? 3 : 2)} &times; 1.60 &times; 10<sup>&minus;19</sup> = ${sci(J)} J`, 'convert eV to joules'],
+      ['<i>f</i>', `${fr('<i>E</i>', '<i>h</i>')} = ${fr(sci(J), '6.63 &times; 10<sup>&minus;34</sup>')} = ${sci(f)} Hz`, 'from <i>E</i> = <i>hf</i>'],
+      ['<i>&lambda;</i>', `${fr('<i>c</i>', '<i>f</i>')} = ${fr('3.00 &times; 10<sup>8</sup>', sci(f))} = ${sf3(lam)} nm`, 'from <i>c</i> = <i>f&lambda;</i>', 'ans'],
+    ];
+    el('calc').innerHTML = rows.map(([l, r, w, c]) =>
+      `<tr class="${c || ''}"><td class="lhs">${l}</td><td>=</td><td>${r}</td><td class="why">${w}</td></tr>`).join('');
+    const pct = Math.abs(lam - meas) / meas * 100;
+    el('compare').innerHTML = `Measured line (NIST): <b>${meas} nm</b>, ${reg}${reg === 'visible' ? '' : ', so it does not show on the visible strip'}. ` +
+      `The Bohr model with data-booklet constants is within ${pct < 0.1 ? '0.1' : pct.toFixed(1)}%.` +
+      (lo === 2 ? ' Every jump that ends on n = 2 gives a visible line.' : '');
+  }
+
+  function prompt() {
+    el('verdict').innerHTML = `The electron is on n = ${cur}. Click a lower level to make it drop and emit a photon, or a higher level to make it absorb one.`;
+    el('calc').innerHTML = ''; el('compare').innerHTML = '';
+  }
+
+  // the two hydrogen strips
+  const HS = el('hspec'), hx = HS.getContext('2d');
+  const VX0 = 130, VX1 = 810;
+  function drawHspec() {
+    hx.clearRect(0, 0, HS.width, HS.height);
+    const lines = set => [...set].map(k => [MEAS[k], 1]);
+    const rows = [[emSet, 'em', 24, 'Emission: hot hydrogen glows'], [abSet, 'ab', 88, 'Absorption: white light shone through cool hydrogen']];
+    for (const [set, mode, top, title] of rows) {
+      hx.fillStyle = '#1F2A37'; hx.font = `600 12px ${FONT}`; hx.textAlign = 'left'; hx.fillText(title, VX0, top - 6);
+      strip(hx, VX0, VX1, top, 38, lines(set), mode);
+      const uv = [...set].filter(k => MEAS[k] < LMIN).length, ir = [...set].filter(k => MEAS[k] > LMAX).length;
+      const box = (x, w, fill, label, n) => {
+        hx.fillStyle = fill; hx.fillRect(x, top, w, 38);
+        hx.fillStyle = 'white'; hx.font = `600 11px ${FONT}`; hx.textAlign = 'center';
+        hx.fillText(label, x + w / 2, top + 16); hx.font = `11px ${FONT}`;
+        hx.fillText(n ? `${n} line${n > 1 ? 's' : ''}` : '–', x + w / 2, top + 31);
+      };
+      box(18, 100, '#4A3F6B', 'ULTRAVIOLET', uv);
+      box(822, 100, '#5A2A24', 'INFRARED', ir);
+    }
+    hx.fillStyle = '#777'; hx.font = `10px ${FONT}`; hx.textAlign = 'center';
+    hx.fillText('not to scale', 68, 140); hx.fillText('not to scale', 872, 140);
+    scale(hx, VX0, VX1, 130);
+    const list = (f) => [...emSet, ...abSet].filter((k, i, a) => a.indexOf(k) === i && f(MEAS[k])).map(k => MEAS[k]).sort((a, b) => a - b);
+    const uvL = list(l => l < LMIN), irL = list(l => l > LMAX);
+    el('outside').innerHTML = (uvL.length || irL.length)
+      ? `Outside the visible: ${uvL.length ? 'ultraviolet ' + uvL.map(l => l.toFixed(1)).join(', ') + ' nm' : ''}${uvL.length && irL.length ? ' · ' : ''}${irL.length ? 'infrared ' + irL.join(', ') + ' nm' : ''}`
+      : '';
+  }
+
+  el('all').onclick = () => {
+    if (anim) return;
+    for (let hi = 2; hi <= 6; hi++) for (let lo = 1; lo < hi; lo++) { const k = key(hi, lo); emSet.add(k); abSet.add(k); hist.set(k, { em: true, ab: true }); }
+    drawHspec();
+    el('verdict').innerHTML = 'All 15 jumps between n = 1 and n = 6. The same wavelengths appear as bright lines in emission and dark lines in absorption. Only the jumps that end on n = 2 land in the visible.';
+    el('calc').innerHTML = ''; el('compare').innerHTML = '';
+  };
+  el('clear').onclick = () => { if (anim) return; emSet.clear(); abSet.clear(); hist.clear(); cur = 3; ex = 210; drawHspec(); prompt(); };
+
+  function loop(now) { drawLevels(now); requestAnimationFrame(loop); }
+
+  /* =================== part 2: fingerprints and mystery tubes =================== */
+  const TUBES = [
+    { gases: ['Sodium'],             mode: 'em', what: 'glowing gas' },
+    { gases: ['Mercury'],            mode: 'em', what: 'glowing gas' },
+    { gases: ['Helium'],             mode: 'ab', what: 'white light shone through the cool gas' },
+    { gases: ['Neon'],               mode: 'em', what: 'glowing gas' },
+    { gases: ['Hydrogen', 'Mercury'], mode: 'em', what: 'glowing gas: two gases mixed', stretch: true },
+  ];
+  for (const t of TUBES) t.lines = t.gases.flatMap(g => ELEMENTS[g]);
+  let tube = 0, refMode = 'em', guide = null;
+
+  const FP = el('fp'), fx = FP.getContext('2d');
+  const SX0 = 130, SX1 = 920, MT = 34, RT = 108, RH = 34, RGAP = 46;
+  const xOfF = l => SX0 + (l - LMIN) / (LMAX - LMIN) * (SX1 - SX0);
+  const lOfX = x => LMIN + (x - SX0) / (SX1 - SX0) * (LMAX - LMIN);
+
+  function drawFP() {
+    fx.clearRect(0, 0, FP.width, FP.height);
+    const t = TUBES[tube];
+    fx.fillStyle = '#B8860B'; fx.font = `600 12px ${FONT}`; fx.textAlign = 'left';
+    fx.fillText(`Tube ${tube + 1}: ${t.what}`, SX0, MT - 8);
+    strip(fx, SX0, SX1, MT, 40, t.lines, t.mode);
+    fx.fillStyle = '#B8860B'; fx.font = `700 14px ${FONT}`; fx.textAlign = 'right'; fx.fillText(`Tube ${tube + 1}`, SX0 - 12, MT + 25);
+    fx.fillStyle = '#1F2A37'; fx.font = `600 12px ${FONT}`; fx.textAlign = 'left';
+    fx.fillText(`Reference spectra, measured in the lab (${refMode === 'em' ? 'emission' : 'absorption'})`, SX0, RT - 8);
+    NAMES.forEach((n, i) => {
+      const top = RT + i * RGAP;
+      strip(fx, SX0, SX1, top, RH, ELEMENTS[n], refMode);
+      fx.fillStyle = '#1F2A37'; fx.font = `600 13px ${FONT}`; fx.textAlign = 'right'; fx.fillText(n, SX0 - 12, top + 22);
+    });
+    scale(fx, SX0, SX1, RT + (NAMES.length - 1) * RGAP + RH + 4);
+    if (guide != null) {
+      const x = xOfF(guide);
+      fx.strokeStyle = '#E53935'; fx.lineWidth = 1.5; fx.setLineDash([5, 4]);
+      fx.beginPath(); fx.moveTo(x, MT - 4); fx.lineTo(x, RT + (NAMES.length - 1) * RGAP + RH + 4); fx.stroke(); fx.setLineDash([]);
+    }
+  }
+
+  FP.addEventListener('click', ev => {
+    const r = FP.getBoundingClientRect(), x = (ev.clientX - r.left) * FP.width / r.width, y = (ev.clientY - r.top) * FP.height / r.height;
+    let rowLines = null, name = null;
+    if (y >= MT - 4 && y <= MT + 44) { rowLines = TUBES[tube].lines; name = `Tube ${tube + 1}`; }
+    NAMES.forEach((n, i) => { const top = RT + i * RGAP; if (y >= top - 4 && y <= top + RH + 4) { rowLines = ELEMENTS[n]; name = n; } });
+    if (!rowLines) return;
+    let best = null, bd = 7;
+    for (const [l] of rowLines) { const d = Math.abs(xOfF(l) - x); if (d < bd) { bd = d; best = l; } }
+    if (best == null) { el('reading').textContent = `No line there on ${name}. Click on a line.`; return; }
+    guide = best; drawFP();
+    const f = C / (best * 1e-9), E = h * f;
+    el('reading').innerHTML = `${name}: <i>λ</i> = ${best.toFixed(1)} nm &nbsp;·&nbsp; <i>f</i> = <i>c</i>/<i>λ</i> = ${sci(f)} Hz` +
+      ` &nbsp;·&nbsp; <i>E</i> = <i>hf</i> = ${sci(E)} J = ${(E / e).toFixed(2)} eV`;
+  });
+  FP.style.cursor = 'pointer';
+
+  function setTube(i) {
+    tube = i; guide = null; drawFP();
+    el('reading').textContent = 'Click a line to read its wavelength and photon energy.';
+    document.querySelectorAll('#tubeBtns button').forEach((b, j) => b.classList.toggle('on', j === i));
+    TUBES.forEach((_, j) => el('trow' + j).classList.toggle('sel', j === i));
+  }
+  el('tubeBtns').innerHTML = TUBES.map((t, i) => `<button data-i="${i}" style="margin-right:4px">${i + 1}</button>`).join('');
+  document.querySelectorAll('#tubeBtns button').forEach(b => b.onclick = () => setTube(+b.dataset.i));
+  const setRef = m => { refMode = m; el('refEm').classList.toggle('on', m === 'em'); el('refAb').classList.toggle('on', m === 'ab'); drawFP(); };
+  el('refEm').onclick = () => setRef('em'); el('refAb').onclick = () => setRef('ab');
+
+  const opt = '<option value="">–</option>' + NAMES.map(n => `<option>${n}</option>`).join('');
+  el('tubes').innerHTML = '<tr><th>Tube</th><th>Spectrum</th><th>Gas in the tube</th><th></th><th>Result</th></tr>' +
+    TUBES.map((t, i) => `<tr id="trow${i}"><td><b>${i + 1}</b></td>
+      <td>${t.mode === 'em' ? 'emission' : 'absorption'}</td>
+      <td><select id="g${i}a">${opt}</select>${t.stretch ? ` and <select id="g${i}b">${opt}</select> <span class="stretch">STRETCH</span>` : ''}</td>
+      <td><button data-i="${i}">Check</button></td><td class="res" id="res${i}"></td></tr>`).join('');
+  el('tubes').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, t = TUBES[i];
+    const got = [el(`g${i}a`).value, t.stretch ? el(`g${i}b`).value : null].filter(Boolean).sort();
+    const want = [...t.gases].sort();
+    const ok = got.length === want.length && got.every((g, j) => g === want[j]);
+    el('res' + i).innerHTML = ok ? '<span class="ok">Correct ✓</span>'
+      : t.stretch && got.length === 2 && got.filter(g => want.includes(g)).length === 1
+        ? '<span class="no">One of the two is right ✗</span>'
+        : '<span class="no">Not a match ✗ Compare every line again.</span>';
+    setTube(i);
+  });
+
+  /* =================== part 3: the department's lamps =================== */
+  const LAMPS = [
+    { name: 'Hydrogen discharge tube', parts: ['Hydrogen'],
+      note: 'Hydrogen discharge tube (Griffin &amp; George, GN193/2). Four visible lines: the same four as the jumps that end on n = 2 in Parts 1 and 2.' },
+    { name: 'Neon discharge tube', parts: ['Neon'],
+      note: 'Neon discharge tube. Dozens of lines crowded into the orange and red, which is why a neon sign glows red-orange.' },
+    { name: 'Sodium lamp', parts: ['Sodium'],
+      note: 'Sodium vapour discharge tube (LCK-200-130M) and the Philips Na spectral lamp (93122E). Almost all the light is the yellow pair at 589.0 and 589.6 nm; a hand spectroscope shows them as one line.' },
+    { name: 'Philips Hg / Cd / Zn lamp', parts: ['Mercury', 'Cadmium', 'Zinc'],
+      note: 'Philips spectral lamp 93145E, filled with mercury, cadmium and zinc. Its spectrum is all three fingerprints laid on top of each other: the rows underneath sort each line back to its element.' },
+    { name: 'High-pressure sodium lamp', parts: ['Sodium'], hps: true,
+      note: 'High-pressure sodium lamp (SHP-T 400 W, a street-lamp bulb). At high pressure the sodium lines broaden into a wide yellow-orange band, and the cooler sodium round the arc absorbs the centre, leaving a dark gap at 589 nm. One lamp showing emission and absorption at once.' },
+  ];
+  let lamp = 0, labGuide = null;
+  const LB = el('lab'), bx = LB.getContext('2d');
+  const BX0 = 150, BX1 = 920, BT = 30, BH = 56;
+  const xOfB = l => BX0 + (l - LMIN) / (LMAX - LMIN) * (BX1 - BX0);
+  function hpsStrip(top, hh) {
+    bx.fillStyle = '#0B0B10'; bx.fillRect(BX0, top, BX1 - BX0, hh);
+    for (let x = BX0; x < BX1; x++) {
+      const l = LMIN + (x - BX0 + 0.5) / (BX1 - BX0) * (LMAX - LMIN);
+      let I = Math.exp(-(((l - 595) / 32) ** 2)) * 0.95 + 0.25 * Math.exp(-(((l - 568.5) / 4) ** 2)) + 0.2 * Math.exp(-(((l - 615.8) / 4) ** 2))
+            + 0.12 * Math.exp(-(((l - 498.3) / 3) ** 2));
+      I *= 1 - 0.92 * Math.exp(-(((l - 589.3) / 2.2) ** 2));        // self-reversal at the D lines
+      bx.fillStyle = wl2rgb(l, Math.min(1, I)); bx.fillRect(x, top, 1, hh);
+    }
+    bx.strokeStyle = '#C9C6BE'; bx.strokeRect(BX0 - 0.5, top - 0.5, BX1 - BX0 + 1, hh + 1);
+  }
+  function drawLab() {
+    const L = LAMPS[lamp];
+    bx.clearRect(0, 0, LB.width, LB.height);
+    bx.fillStyle = '#1F2A37'; bx.font = `600 12px ${FONT}`; bx.textAlign = 'left';
+    bx.fillText(`${L.name}: through the spectroscope`, BX0, BT - 8);
+    if (L.hps) hpsStrip(BT, BH); else strip(bx, BX0, BX1, BT, BH, L.parts.flatMap(g => ELEMENTS[g]), 'em');
+    let y = BT + BH + 14;
+    if (L.parts.length > 1) {
+      L.parts.forEach(g => {
+        strip(bx, BX0, BX1, y, 14, ELEMENTS[g], 'em');
+        bx.fillStyle = '#1F2A37'; bx.font = `12px ${FONT}`; bx.textAlign = 'right'; bx.fillText(`from ${g.toLowerCase()}`, BX0 - 10, y + 11);
+        y += 22;
+      });
+    }
+    scale(bx, BX0, BX1, Math.max(y, BT + BH + 6));
+    if (labGuide != null) {
+      bx.strokeStyle = '#E53935'; bx.lineWidth = 1.5; bx.setLineDash([5, 4]);
+      bx.beginPath(); bx.moveTo(xOfB(labGuide), BT - 4); bx.lineTo(xOfB(labGuide), y); bx.stroke(); bx.setLineDash([]);
+    }
+    el('lampNote').innerHTML = L.note;
+  }
+  LB.addEventListener('click', ev => {
+    const L = LAMPS[lamp]; if (L.hps) return;
+    const r = LB.getBoundingClientRect(), x = (ev.clientX - r.left) * LB.width / r.width;
+    let best = null, who = null, bd = 7;
+    for (const g of L.parts) for (const [l] of ELEMENTS[g]) { const d = Math.abs(xOfB(l) - x); if (d < bd) { bd = d; best = l; who = g; } }
+    if (best == null) return;
+    labGuide = best; drawLab();
+    const f = C / (best * 1e-9), E = h * f;
+    el('labReading').innerHTML = `${who}: <i>λ</i> = ${best.toFixed(1)} nm &nbsp;·&nbsp; <i>E</i> = <i>hf</i> = ${(E / e).toFixed(2)} eV`;
+  });
+  LB.style.cursor = 'pointer';
+  el('lampBtns').innerHTML = LAMPS.map((L, i) => `<button data-i="${i}">${L.name}</button>`).join('');
+  const setLamp = i => { lamp = i; labGuide = null; el('labReading').textContent = LAMPS[i].hps ? 'The band is continuous here, so there is no single line to read.' : 'Click a line to read its wavelength.';
+    document.querySelectorAll('#lampBtns button').forEach((b, j) => b.classList.toggle('on', j === i)); drawLab(); };
+  document.querySelectorAll('#lampBtns button').forEach(b => b.onclick = () => setLamp(+b.dataset.i));
+
+  prompt(); drawHspec(); setTube(0); setLamp(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+/* =================== The story: how a spectrum is made (step-through animation) =================== */
+(() => {
+  const cv = document.getElementById('story'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  const MEAS = { '2-1': 121.6, '3-1': 102.6, '4-1': 97.3, '5-1': 95.0, '6-1': 93.8,
+                 '3-2': 656.3, '4-2': 486.1, '5-2': 434.0, '6-2': 410.2,
+                 '4-3': 1875, '5-3': 1282, '6-3': 1094, '5-4': 4051, '6-4': 2625, '6-5': 7460 };
+  const lam = (hi, lo) => MEAS[hi + '-' + lo];
+  const HE_LINES = [667.8, 587.6, 501.6, 492.2, 471.3, 447.1];
+  const H_VIS = [656.3, 486.1, 434.0, 410.2];
+
+  function wl2rgb(l, a = 1) {
+    let r = 0, gg = 0, b = 0;
+    if (l < 440) { r = -(l - 440) / 60; b = 1; }
+    else if (l < 490) { gg = (l - 440) / 50; b = 1; }
+    else if (l < 510) { gg = 1; b = -(l - 510) / 20; }
+    else if (l < 580) { r = (l - 510) / 70; gg = 1; }
+    else if (l < 645) { r = 1; gg = -(l - 645) / 65; }
+    else { r = 1; }
+    let k = 1;
+    if (l < 420) k = 0.35 + 0.65 * (l - 380) / 40;
+    else if (l > 680) k = 0.35 + 0.65 * (720 - l) / 40;
+    const c = x => Math.round(255 * Math.pow(Math.max(0, x) * k, 0.8));
+    return `rgba(${c(r)},${c(gg)},${c(b)},${a})`;
+  }
+  const UVC = '#9C86E8', IRC = '#C9604F';
+  const pcol = (l, a = 1) => l < 380 ? `rgba(156,134,232,${a})` : l > 720 ? `rgba(201,96,79,${a})` : wl2rgb(l, a);
+  const ease = s => { s = Math.max(0, Math.min(1, s)); return s * s * (3 - 2 * s); };
+  const lerp = (a, b, s) => a + (b - a) * s;
+
+  /* ---------- energy-level ladder ---------- */
+  const LD = { x0: 690, x1: 830, top: 70, n2: 230, n1: 320 };
+  const yN = n => n === 1 ? LD.n1 : LD.top + (13.6 / (n * n)) / 3.4 * (LD.n2 - LD.top);
+  function ladder(o = {}) {
+    g.fillStyle = '#1F2A37'; g.font = `600 12px ${FONT}`; g.textAlign = 'left';
+    g.fillText('Hydrogen energy levels', LD.x0 - 40, 40);
+    g.setLineDash([5, 4]); g.strokeStyle = '#999'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(LD.x0, LD.top); g.lineTo(LD.x1, LD.top); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#777'; g.font = `11px ${FONT}`; g.textAlign = 'right'; g.fillText('n = ∞', LD.x0 - 5, LD.top + 4);
+    g.textAlign = 'left'; g.fillText('0 eV', LD.x1 + 5, LD.top + 4);
+    for (let n = 1; n <= 6; n++) {
+      const y = yN(n);
+      g.strokeStyle = '#1F2A37'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(LD.x0, y); g.lineTo(LD.x1, y); g.stroke();
+      g.fillStyle = '#1F2A37'; g.font = `${n <= 3 ? 12 : 10}px ${FONT}`; g.textAlign = 'right';
+      if (n <= 4 || n === 6) g.fillText(`n = ${n}`, LD.x0 - 5, y + 4);
+      if (n <= 3) { g.textAlign = 'left'; g.fillStyle = '#6B3FA0'; g.fillText(`${(-13.6 / (n * n)).toFixed(n === 1 ? 1 : 2).replace('-', '−')} eV`, LD.x1 + 5, y + 4); }
+    }
+    // axis break between n = 2 and n = 1
+    g.strokeStyle = '#888'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(LD.x0 + 60, 262); g.lineTo(LD.x0 + 70, 268); g.lineTo(LD.x0 + 60, 274); g.lineTo(LD.x0 + 70, 280); g.stroke();
+    g.fillStyle = '#888'; g.font = `10px ${FONT}`; g.textAlign = 'left'; g.fillText('gap not to scale', LD.x0 + 76, 274);
+    if (o.label1) { g.fillStyle = '#7A5C3E'; g.font = `600 11px ${FONT}`; g.textAlign = 'left'; g.fillText(o.label1, LD.x1 + 5, LD.n1 + 18); }
+    for (const a of o.arrows || []) arrow(a);
+    if (o.eY != null) electron(o.eX ?? LD.x0 + 20, o.eY);
+  }
+  function arrow({ x, hi, lo, up = false, s = 1, col, w = 2.5, alpha = 1, label }) {
+    const ya = up ? yN(lo) : yN(hi), yb0 = up ? yN(hi) : yN(lo), yb = lerp(ya, yb0, s);
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = g.fillStyle = col || pcol(lam(hi, lo)); g.lineWidth = w;
+    g.beginPath(); g.moveTo(x, ya); g.lineTo(x, yb); g.stroke();
+    if (s > 0.85) { const d = Math.sign(yb - ya); g.beginPath(); g.moveTo(x, yb); g.lineTo(x - 5, yb - d * 9); g.lineTo(x + 5, yb - d * 9); g.fill(); }
+    if (label && s >= 1) { g.font = `600 11px ${FONT}`; g.textAlign = 'right'; g.fillText(label, x - 8, (ya + yb) / 2 + 4); }
+    g.restore();
+  }
+  function electron(x, y) {
+    g.fillStyle = '#1C3E69'; g.beginPath(); g.arc(x, y - 6, 5.5, 0, 7); g.fill();
+  }
+
+  /* ---------- Bohr picture of the atom ---------- */
+  const R = n => 14 + 22 * (n - 1);
+  function atom(cx, cy, rEl, phase, o = {}) {
+    for (let n = 1; n <= (o.maxN || 4); n++) {
+      g.strokeStyle = 'rgba(31,42,55,0.22)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R(n), 0, 7); g.stroke();
+    }
+    g.fillStyle = '#C0392B'; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill();
+    const ex = cx + rEl * Math.cos(phase), ey = cy + rEl * Math.sin(phase);
+    g.fillStyle = '#1C3E69'; g.beginPath(); g.arc(ex, ey, 6, 0, 7); g.fill();
+    if (!o.noLabel) { g.fillStyle = '#777'; g.font = `11px ${FONT}`; g.textAlign = 'center'; g.fillText('hydrogen atom (orbit sizes not to scale)', cx, cy + (o.maxN ? R(o.maxN) : R(4)) + 22); }
+    return [ex, ey];
+  }
+
+  function photon(x, y, ang, l, a = 1, half = 26) {
+    const wl = Math.max(6, Math.min(22, 5 + l / 45));
+    g.save(); g.globalAlpha = a; g.strokeStyle = pcol(l); g.lineWidth = 2.5; g.beginPath();
+    const c = Math.cos(ang), s = Math.sin(ang);
+    for (let d = -half; d <= half; d++) {
+      const env = Math.cos(d / half * Math.PI / 2) ** 2, off = 7 * env * Math.sin(2 * Math.PI * d / wl);
+      const px = x + d * c - off * s, py = y + d * s + off * c;
+      d === -half ? g.moveTo(px, py) : g.lineTo(px, py);
+    }
+    g.stroke(); g.restore();
+  }
+  function photonAlong(x0, y0, x1, y1, s, l) {
+    if (s <= 0 || s >= 1) return;
+    photon(lerp(x0, x1, s), lerp(y0, y1, s), Math.atan2(y1 - y0, x1 - x0), l);
+  }
+
+  /* ---------- spectrum strip: 'vis' = 380-720 nm; 'full' = UV | visible | IR sections ---------- */
+  const SP = { x0: 40, x1: 900, top: 360, h: 32 };
+  function xSp(l, mode) {
+    if (mode === 'vis') return SP.x0 + (l - 380) / 340 * (SP.x1 - SP.x0);
+    if (l < 380) return 40 + (l - 88) / 37 * 200;
+    if (l <= 720) return 250 + (l - 380) / 340 * 440;
+    return 700 + (Math.min(l, 2000) - 1000) / 1000 * 200;
+  }
+  function spectrum(mode, kind, lines = [], o = {}) {
+    const { top, h } = SP;
+    const segs = mode === 'vis' ? [[SP.x0, SP.x1, 380, 720, 'vis']]
+      : [[40, 240, 88, 125, 'uv'], [250, 690, 380, 720, 'vis'], [700, 900, 1000, 2000, 'ir']];
+    for (const [a, b, l0, l1, t] of segs) {
+      if (kind === 'em' || t !== 'vis') { g.fillStyle = t === 'uv' ? '#1C1830' : t === 'ir' ? '#2A1713' : '#0B0B10'; g.fillRect(a, top, b - a, h); }
+      else for (let x = a; x < b; x++) { g.fillStyle = wl2rgb(l0 + (x - a + 0.5) / (b - a) * (l1 - l0)); g.fillRect(x, top, 1, h); }
+      g.strokeStyle = '#C9C6BE'; g.lineWidth = 1; g.strokeRect(a - 0.5, top - 0.5, b - a + 1, h + 1);
+    }
+    for (const L of lines) {
+      const [l, a] = Array.isArray(L) ? L : [L, 1];
+      if (mode === 'vis' && (l < 380 || l > 720)) continue;
+      const x = xSp(l, mode);
+      if (kind === 'ab') { g.fillStyle = `rgba(8,8,12,${0.9 * a})`; g.fillRect(x - 1.5, top, 3, h); }
+      else { g.fillStyle = pcol(l, a); g.fillRect(x - 1.5, top, 3, h); }
+    }
+    g.fillStyle = '#1F2A37'; g.font = `600 12px ${FONT}`; g.textAlign = 'left';
+    if (o.title) g.fillText(o.title, SP.x0, top - 8);
+    g.font = `10px ${FONT}`; g.fillStyle = '#555'; g.textAlign = 'center';
+    if (mode === 'vis') {
+      for (let l = 400; l <= 700; l += 50) { const x = xSp(l, 'vis'); g.fillRect(x, top + h + 2, 1, 5); g.fillText(`${l} nm`, x, top + h + 17); }
+    } else {
+      g.font = `600 10px ${FONT}`;
+      g.fillStyle = '#4A3F6B'; g.fillText('ULTRAVIOLET 88–125 nm', 140, top - 8 - (o.title ? 0 : 0));
+      g.fillStyle = '#1F2A37'; g.fillText('VISIBLE 380–720 nm', 470, top - 8);
+      g.fillStyle = '#5A2A24'; g.fillText('INFRARED 1000–2000 nm', 800, top - 8);
+      g.fillStyle = '#888'; g.font = `10px ${FONT}`; g.fillText('three sections, each to its own scale', 470, top + h + 44);
+    }
+    for (const [l, row] of o.labels || []) {
+      const x = xSp(l, mode), drop = mode === 'vis' ? 30 : 14, y = top + h + drop + row * 12;
+      g.fillStyle = '#7A5C3E'; if (mode !== 'vis') g.fillRect(x, top + h + 2, 1, 4 + row * 12);
+      g.font = `600 10px ${FONT}`;
+      g.textAlign = 'center'; g.fillText(l.toFixed(1), x, y + 1);
+    }
+  }
+  function bracket(l0, l1, mode, text, col) {
+    const a = xSp(l0, mode), b = xSp(l1, mode), y = SP.top - 22;
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(a, y + 6); g.lineTo(a, y); g.lineTo(b, y); g.lineTo(b, y + 6); g.stroke();
+    g.font = `700 12px ${FONT}`; g.textAlign = 'center'; g.fillText(text, (a + b) / 2, y - 5);
+  }
+  function eqBox(x, y, rows) {
+    const w = 250, hh = 18 + rows.length * 20;
+    g.fillStyle = '#F4F1E8'; g.strokeStyle = '#C9C6BE'; g.lineWidth = 1; g.fillRect(x, y, w, hh); g.strokeRect(x, y, w, hh);
+    g.fillStyle = '#1F2A37'; g.textAlign = 'left';
+    rows.forEach((r, i) => { g.font = `${i === rows.length - 1 ? '600 ' : ''}13px ${FONT}`; g.fillText(r, x + 12, y + 24 + i * 20); });
+  }
+
+  /* ---------- scenes ---------- */
+  const AX = 200, AY = 190;                 // atom centre
+  const S = [];
+
+  /* ---------- one big atom: the orbits ARE the energy levels (steps 1-3) ---------- */
+  const NX = 300, NY = 330, RB = [0, 55, 140, 235, 310];
+  const EV = ['', '−13.6 eV', '−3.40 eV', '−1.51 eV', '−0.85 eV', '−0.54 eV', '−0.38 eV'];
+  const GEO3 = { nx: NX, ny: NY, rb: RB, maxN: 4, clipW: 630, clipH: 342, la: -2.45 };
+  const GEO4 = { nx: 300, ny: 435, rb: [0, 40, 110, 195, 265, 320, 365], maxN: 6, clipW: 780, clipH: 450, la: -2.1 };
+  function bigAtom(hl = [], G = GEO3) {
+    g.save(); g.beginPath(); g.rect(0, 0, G.clipW, G.clipH); g.clip();
+    for (let n = 1; n <= G.maxN; n++) {
+      g.strokeStyle = hl.includes(n) ? '#7A5C3E' : n === G.maxN && G.maxN === 4 ? 'rgba(31,42,55,0.25)' : 'rgba(31,42,55,0.55)';
+      g.lineWidth = hl.includes(n) ? 2.5 : 1.4; g.beginPath(); g.arc(G.nx, G.ny, G.rb[n], 0, 7); g.stroke();
+      const a = G.la, lx = G.nx + G.rb[n] * Math.cos(a) - 6, ly = G.ny + G.rb[n] * Math.sin(a);
+      g.fillStyle = hl.includes(n) ? '#7A5C3E' : '#1F2A37'; g.font = `${hl.includes(n) ? '600 ' : ''}12px ${FONT}`; g.textAlign = 'right';
+      g.fillText(`n = ${n}`, lx, ly - 2); g.fillStyle = '#6B3FA0'; g.font = `11px ${FONT}`; g.fillText(EV[n], lx, ly + 11);
+    }
+    g.fillStyle = '#C0392B'; g.beginPath(); g.arc(G.nx, G.ny, 9, 0, 7); g.fill();
+    g.fillStyle = '#777'; g.font = `11px ${FONT}`; g.textAlign = 'left'; g.fillText('nucleus (one proton)', G.nx + 14, G.ny + 4);
+    g.restore();
+    g.fillStyle = '#999'; g.font = `10px ${FONT}`; g.textAlign = 'left'; g.fillText('hydrogen atom · each orbit is one energy level · sizes not to scale', 10, 14);
+  }
+  const topOf = n => NY - RB[n];
+  function eDot(x, y) {
+    g.fillStyle = '#1C3E69'; g.beginPath(); g.arc(x, y, 8, 0, 7); g.fill();
+    g.fillStyle = '#1C3E69'; g.font = `italic 600 13px ${FONT}`; g.textAlign = 'center'; g.fillText('e⁻', x, y - 13);
+  }
+  function note(txt, x, y, col = '#1F2A37', align = 'left', size = 13) {
+    g.fillStyle = col; g.font = `600 ${size}px ${FONT}`; g.textAlign = align;
+    txt.split('\n').forEach((l, i) => g.fillText(l, x, y + i * (size + 4)));
+  }
+  function trail(y0, y1, col) {              // the path of the jump, with an arrowhead
+    if (Math.abs(y1 - y0) < 4) return;
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 2; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(NX, y0); g.lineTo(NX, y1); g.stroke(); g.setLineDash([]);
+    const d = Math.sign(y1 - y0); g.beginPath(); g.moveTo(NX, y1 + d * 2); g.lineTo(NX - 6, y1 - d * 9); g.lineTo(NX + 6, y1 - d * 9); g.fill();
+  }
+
+  // vertical visible spectrum on the right, red at the top
+  const VS = { x: 860, w: 36, top: 40, bot: 425 };
+  const yV = l => VS.top + (720 - l) / 340 * (VS.bot - VS.top);
+  function vstrip(lines, labels = []) {
+    g.fillStyle = '#0B0B10'; g.fillRect(VS.x, VS.top, VS.w, VS.bot - VS.top);
+    for (const [l, a] of lines) { g.fillStyle = wl2rgb(l, a); g.fillRect(VS.x, yV(l) - 2, VS.w, 4); }
+    g.strokeStyle = '#C9C6BE'; g.lineWidth = 1; g.strokeRect(VS.x - 0.5, VS.top - 0.5, VS.w + 1, VS.bot - VS.top + 1);
+    g.fillStyle = '#555'; g.font = `10px ${FONT}`; g.textAlign = 'right';
+    for (let l = 400; l <= 700; l += 50) { g.fillRect(VS.x - 5, yV(l), 5, 1); g.fillText(`${l}`, VS.x - 7, yV(l) + 3.5); }
+    g.fillStyle = '#1F2A37'; g.font = `600 11px ${FONT}`; g.textAlign = 'center';
+    g.fillText('spectrum', VS.x + VS.w / 2, VS.top - 20); g.font = `10px ${FONT}`; g.fillStyle = '#555'; g.fillText('λ / nm', VS.x + VS.w / 2, VS.top - 7);
+    for (const l of labels) { g.fillStyle = '#1F2A37'; g.font = `700 11px ${FONT}`; g.textAlign = 'left'; g.fillText(l.toFixed(1), VS.x + VS.w + 4, yV(l) + 4); }
+  }
+  // a photon drawn as a wave train from (x0, y0) towards (x1, y1); tail and head are distances along the path
+  function waveTrain(x0, y0, x1, y1, tailD, headD, col, t) {
+    const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+    const a = Math.max(0, tailD), b = Math.min(L, headD);
+    if (b - a < 2) return;
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 3; g.beginPath();
+    for (let d = a; d <= b; d += 1) { const o = 9 * Math.sin(2 * Math.PI * d / 24 - t * 2), x = x0 + ux * d - uy * o, y = y0 + uy * d + ux * o; d === a ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke();
+    if (b < L - 1 && b - a > 12) { const hx = x0 + ux * b, hy = y0 + uy * b;
+      g.beginPath(); g.moveTo(hx + ux * 12, hy + uy * 12); g.lineTo(hx - uy * 8, hy + ux * 8); g.lineTo(hx + uy * 8, hy - ux * 8); g.fill(); }
+  }
+  function radialTrail(G, ang, r0, r1, col, alpha = 1) {
+    const p = r => [G.nx + r * Math.cos(ang), G.ny + r * Math.sin(ang)];
+    const [ax, ay] = p(r0), [bx, by] = p(r1);
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = g.fillStyle = col; g.lineWidth = 2; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.setLineDash([]);
+    if (Math.abs(r1 - r0) > 10) { const ux = Math.cos(ang) * Math.sign(r1 - r0), uy = Math.sin(ang) * Math.sign(r1 - r0);
+      g.beginPath(); g.moveTo(bx + ux * 2, by + uy * 2); g.lineTo(bx - ux * 9 - uy * 6, by - uy * 9 + ux * 6); g.lineTo(bx - ux * 9 + uy * 6, by - uy * 9 - ux * 6); g.fill(); }
+    g.restore();
+  }
+
+  S.push({ title: 'An atom has energy levels', dur: 1e9,
+    text: 'Hydrogen has one electron, and it can only have certain energies, called <b>energy levels</b>, numbered <i>n</i> = 1, 2, 3, &hellip; In this picture each orbit is one energy level. The lowest, <i>n</i> = 1, is the <b>ground state</b>: where the electron sits when the atom is left alone. The energies are negative because 0 eV is the electron set free from the atom, so it takes 13.6 eV to remove it from the ground state.',
+    draw(t, T) {
+      bigAtom([1]);
+      eDot(NX, topOf(1));
+      note('ground state:\nthe lowest energy level', NX + 70, topOf(1) - 30, '#7A5C3E', 'left', 13);
+      g.strokeStyle = '#7A5C3E'; g.lineWidth = 1; g.beginPath(); g.moveTo(NX + 66, topOf(1) - 30); g.lineTo(NX + 12, topOf(1) - 4); g.stroke();
+      note('Higher orbit = higher energy level.\nEach level has one exact energy;\nthe electron is never in between.', 660, 120, '#1F2A37', 'left', 13);
+    } });
+
+  // ---- step 2: inside a star, energy from fusion reaches an atom ----
+  const ST = { x: 800, y: 175, r: 105 };
+  S.push({ title: 'In a star, the atom gains energy and jumps up', dur: 10,
+    text: 'Deep in the star&rsquo;s core, <b>fusion</b> turns hydrogen into helium and releases energy as <b>gamma rays</b>. On the way out that energy is absorbed and given out again by the gas countless times, so by the time it reaches the star&rsquo;s outer layers it arrives as ultraviolet and visible light, and as heat. When a hydrogen atom there absorbs a photon with <b>exactly</b> the right energy, here 12.09 eV, its electron <b>jumps up</b> from <i>n</i> = 1 to <i>n</i> = 3. The atom is now in an <b>excited state</b>. (A gamma ray straight from the core carries far more energy than this: it would knock the electron out of the atom altogether.)',
+    draw(t) {
+      // the star, with fusion in the core
+      const grd = g.createRadialGradient(ST.x, ST.y, 4, ST.x, ST.y, ST.r);
+      grd.addColorStop(0, '#FFFBE8'); grd.addColorStop(0.3, '#FFE28A'); grd.addColorStop(0.8, '#F5A23A'); grd.addColorStop(1, '#E2731E');
+      g.fillStyle = grd; g.beginPath(); g.arc(ST.x, ST.y, ST.r, 0, 7); g.fill();
+      const fp = (t % 2.5) / 2.5;
+      if (fp < 0.5) { g.fillStyle = '#C0392B'; [-1, 1].forEach(k => { g.beginPath(); g.arc(ST.x + k * 10 * (1 - fp / 0.5), ST.y, 3.5, 0, 7); g.fill(); }); }
+      else { g.fillStyle = `rgba(255,255,255,${1 - (fp - 0.5) / 0.5})`; g.beginPath(); g.arc(ST.x, ST.y, 4 + 14 * (fp - 0.5), 0, 7); g.fill(); }
+      // gamma ray zig-zagging out, absorbed and re-emitted on the way
+      const zz = [[ST.x, ST.y], [ST.x - 28, ST.y - 30], [ST.x - 50, ST.y + 6], [ST.x - 78, ST.y - 22], [ST.x - ST.r + 4, ST.y]];
+      const gp = Math.min(1, t / 3) * (zz.length - 1), seg = Math.min(zz.length - 2, Math.floor(gp)), u = gp - seg;
+      g.strokeStyle = 'rgba(107,63,160,0.45)'; g.lineWidth = 1.5; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(...zz[0]);
+      for (let i = 1; i <= seg; i++) g.lineTo(...zz[i]); g.lineTo(lerp(zz[seg][0], zz[seg + 1][0], u), lerp(zz[seg][1], zz[seg + 1][1], u)); g.stroke(); g.setLineDash([]);
+      if (t < 3) photon(lerp(zz[seg][0], zz[seg + 1][0], u), lerp(zz[seg][1], zz[seg + 1][1], u), Math.atan2(zz[seg + 1][1] - zz[seg][1], zz[seg + 1][0] - zz[seg][0]), 60, 1, 12);
+      note('fusion in the core\nreleases gamma rays', ST.x - 40, ST.y + ST.r + 22, '#1F2A37', 'left', 12);
+      note('absorbed and re-emitted\nmany times on the way out', ST.x - 40, ST.y - ST.r - 26, '#6B3FA0', 'left', 11);
+      // zoom marker from the star's outer layer to the atom
+      g.strokeStyle = '#999'; g.lineWidth = 1; g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(ST.x - ST.r, ST.y - 8); g.lineTo(615, 40); g.moveTo(ST.x - ST.r, ST.y + 8); g.lineTo(615, 335); g.stroke(); g.setLineDash([]);
+      note('zoom in: one hydrogen atom in the star’s outer layers', 615, 362, '#777', 'right', 12);
+      bigAtom(t < 7 ? [1] : [3]);
+      // the photon that arrives, 12.09 eV ultraviolet
+      const ey0 = topOf(1), ey1 = topOf(3);
+      if (t >= 3 && t < 5) { const s = (t - 3) / 2; photon(lerp(ST.x - ST.r, NX + 12, s), lerp(ST.y, ey0, s), Math.atan2(ey0 - ST.y, NX - ST.x + ST.r), 102.6, 1, 22);
+        note('ultraviolet photon: 12.09 eV', lerp(ST.x - ST.r, NX + 12, s), lerp(ST.y, ey0, s) - 22, '#6B3FA0', 'center', 12); }
+      if (t >= 4.85 && t < 5.25) { g.fillStyle = `rgba(156,134,232,${1 - (t - 4.85) / 0.4})`; g.beginPath(); g.arc(NX, ey0, 26, 0, 7); g.fill(); }
+      const s = ease((t - 5.2) / 2), ey = lerp(ey0, ey1, s);
+      trail(ey0, ey, '#2E8B57');
+      eDot(NX, ey);
+      if (s > 0 && s < 1) note('gaining energy:\nmoving up to a\nhigher energy level', NX + 18, (ey0 + ey) / 2, '#2E8B57', 'left', 13);
+      if (s >= 1) { note('excited state', NX + 16, ey1 + 4, '#7A5C3E', 'left', 14);
+        note('gained 12.09 eV:\n−1.51 − (−13.6) = 12.09 eV', NX + 16, ey1 + 52, '#2E8B57', 'left', 12); }
+    } });
+
+  // ---- step 3: the slow drop, with the photon coming straight out of it ----
+  S.push({ title: 'The electron drops a level and gives out a photon', dur: 13,
+    text: 'The excited electron does not stay up. It drops from <i>n</i> = 3 to the lower level <i>n</i> = 2, and in doing so it <b>loses exactly the gap between the two levels</b>: &minus;1.51 &minus; (&minus;3.40) = 1.89 eV. That energy leaves the atom as <b>one photon</b>. <i>E</i> = <i>hf</i> fixes the photon&rsquo;s frequency and <i>c</i> = <i>f&lambda;</i> its wavelength: 656 nm, red light. Every hydrogen atom has the same levels, so every photon from this drop is the same red, and together they make one bright red line in the spectrum, at 656.3 nm.',
+    draw(t) {
+      const y3 = topOf(3), y2 = topOf(2);
+      const s = ease((t - 1.5) / 3), ey = lerp(y3, y2, s);          // slow drop over 3 s
+      bigAtom(s < 0.5 ? [3] : [2]);
+      trail(y3, ey, '#C0392B');
+      // a wave train that grows out of the drop and heads straight for 656.3 nm on the spectrum
+      const born = 2.0, V = 110, px0 = NX + 10, py = (y3 + y2) / 2, tx = VS.x - 2, ty = yV(656.3);
+      const L = Math.hypot(tx - px0, ty - py), arrive = born + L / V;
+      if (t > born) waveTrain(px0, py, tx, ty, (t - 4.5) * V, (t - born) * V, '#C0392B', t);
+      eDot(NX, ey);
+      if (t < 1.5) note('excited state', NX + 16, y3 + 4, '#7A5C3E', 'left', 14);
+      if (s > 0.05) note('dropping to a lower\nenergy level:\nlosing 1.89 eV', NX - 18, (y3 + y2) / 2 - 18, '#C0392B', 'right', 13);
+      if (t > born + 0.6) note('emitting a photon\nto release the energy', NX + 40, py + 34, '#C0392B', 'left', 13);
+      if (t > 5) eqBox(560, 250, ['E = −1.51 − (−3.40) = 1.89 eV', '    = 3.02 × 10⁻¹⁹ J', 'f = E / h = 4.56 × 10¹⁴ Hz', 'λ = c / f = 656 nm (red)']);
+      const lit = Math.min(1, Math.max(0, (t - arrive) / 0.5));
+      vstrip(lit ? [[656.3, lit]] : [], lit ? [656.3] : []);
+    } });
+
+  const MIX = [[3, 2], [2, 1], [4, 2], [4, 3], [5, 2], [3, 1], [6, 2], [5, 3]];
+  function sequence(T, list, step, mode, o = {}) {
+    // runs the drops in list one after another, keeping the lines already made
+    const k = Math.min(list.length - 1, Math.floor(T / step)), u = T - k * step, done = T >= list.length * step;
+    const [hi, lo] = list[k], l = lam(hi, lo);
+    const s = done ? 1 : ease((u - 0.25) / 0.35);
+    const maxN = Math.max(...list.map(p => p[0]));
+    atom(AX, AY, lerp(R(hi), R(lo), s), T * 2.2, { maxN: Math.max(4, maxN), noLabel: maxN > 4 });
+    if (!done) photonAlong(AX + R(lo), AY, xSp(l, mode), SP.top, (u - 0.6) / (step - 0.7), l);
+    const arrows = list.slice(0, k + 1).map(([a, b], i) => ({ x: LD.x0 + 14 + i * (o.gap || 15), hi: a, lo: b,
+      s: i < k ? 1 : s, alpha: i < k || done ? 0.55 : 1, w: i === k && !done ? 3 : 2 }));
+    ladder({ arrows, eY: done ? null : lerp(yN(hi), yN(lo), s), eX: LD.x0 + 14 + k * (o.gap || 15) + 9 });
+    const made = list.filter((p, i) => i < k || (i === k && (done || u > step - 0.1))).map(([a, b]) => lam(a, b));
+    return made;
+  }
+
+  // ---- step 4: different drops to n = 2 give different colours (Balmer series), big-atom style ----
+  const BAL = [[3, -1.57], [4, -1.22], [5, -0.87], [6, -0.52]];     // upper level, angle of the drop
+  const BAL_E = { 3: '1.89', 4: '2.55', 5: '2.86', 6: '3.02' };
+  const EVT = 5.6;
+  S.push({ title: 'Different drops give different colours: the Balmer series', dur: 1e9,
+    text: 'In a hot star, atoms are excited to all sorts of levels, so electrons fall back by different amounts. Every drop that <b>ends on <i>n</i> = 2</b> gives visible light, and this set of lines is the <b>Balmer series</b>. A <b>bigger drop</b> means a <b>more energetic photon</b>: higher frequency, shorter wavelength, further towards violet. <i>n</i> = 3 &rarr; 2 loses 1.89 eV (red, 656.3 nm); 4 &rarr; 2 loses 2.55 eV (blue-green, 486.1 nm); 5 &rarr; 2 loses 2.86 eV (violet, 434.0 nm); 6 &rarr; 2 loses 3.02 eV (violet, 410.2 nm). These are the four lines you see through a spectroscope pointed at hydrogen.',
+    draw(t, T) {
+      const G = GEO4, k = Math.min(BAL.length - 1, Math.floor(T / EVT)), u = T - k * EVT, done = T >= BAL.length * EVT;
+      bigAtom(done ? [2] : [BAL[k][0], 2], G);
+      const lit = [], labels = [];
+      BAL.forEach(([hi, ang], i) => {
+        if (i > k || (i === k && !done)) return;
+        radialTrail(G, ang, G.rb[hi], G.rb[2], wl2rgb(lam(hi, 2)), 0.45); lit.push([lam(hi, 2), 1]); labels.push(lam(hi, 2));
+      });
+      if (!done) {
+        const [hi, ang] = BAL[k], l = lam(hi, 2), col = wl2rgb(l);
+        const s = ease((u - 0.6) / 2), r = lerp(G.rb[hi], G.rb[2], s);
+        const ex = G.nx + r * Math.cos(ang), ey = G.ny + r * Math.sin(ang);
+        radialTrail(G, ang, G.rb[hi], r, col);
+        const rm = (G.rb[hi] + G.rb[2]) / 2, px0 = G.nx + rm * Math.cos(ang) + 10, py = G.ny + rm * Math.sin(ang);
+        const tx = VS.x - 2, ty = yV(l), L = Math.hypot(tx - px0, ty - py), V = 200, arrive = 1.0 + L / V;
+        if (u > 1.0) waveTrain(px0, py, tx, ty, (u - 2.6) * V, (u - 1.0) * V, col, T);
+        eDot(ex, ey);
+        if (u < 0.6) note(`excited: n = ${hi}`, ex + 14, ey + 4, '#7A5C3E', 'left', 13);
+        else note(`n = ${hi} → n = 2\nlosing ${BAL_E[hi]} eV`, px0 - 24, py - 8, col === 'rgba(0,0,0,1)' ? '#333' : '#1F2A37', 'right', 12);
+        if (u >= arrive) { lit.push([l, Math.min(1, (u - arrive) / 0.4)]); labels.push(l); }
+      } else {
+        note('Balmer series:\nevery drop ends on n = 2', 20, 44, '#B8860B', 'left', 15);
+      }
+      vstrip(lit, labels);
+    } });
+
+  // ---- step 5: the Lyman series, big-atom style; spectrum strip gains an ultraviolet section below violet ----
+  const LYM = [[2, -1.57], [3, -1.22], [4, -0.87], [5, -0.52], [6, -0.17]];
+  const LYM_E = { 2: '10.2', 3: '12.09', 4: '12.75', 5: '13.06', 6: '13.22' };
+  const UV = { top: 250, bot: 425 }, VIS2 = { top: 40, bot: 215 };
+  const yU = l => UV.top + (125 - l) / 37 * (UV.bot - UV.top);
+  function uvStrip(lines, labels) {
+    // visible section (empty: no Lyman line is visible)
+    g.fillStyle = '#0B0B10'; g.fillRect(VS.x, VIS2.top, VS.w, VIS2.bot - VIS2.top);
+    g.strokeStyle = '#C9C6BE'; g.lineWidth = 1; g.strokeRect(VS.x - 0.5, VIS2.top - 0.5, VS.w + 1, VIS2.bot - VIS2.top + 1);
+    g.fillStyle = '#555'; g.font = `10px ${FONT}`; g.textAlign = 'right';
+    for (const l of [700, 600, 500, 400]) { const y = VIS2.top + (720 - l) / 340 * (VIS2.bot - VIS2.top); g.fillRect(VS.x - 5, y, 5, 1); g.fillText(`${l}`, VS.x - 7, y + 3.5); }
+    // ultraviolet section
+    g.fillStyle = '#1C1830'; g.fillRect(VS.x, UV.top, VS.w, UV.bot - UV.top);
+    g.strokeStyle = '#C9C6BE'; g.strokeRect(VS.x - 0.5, UV.top - 0.5, VS.w + 1, UV.bot - UV.top + 1);
+    g.fillStyle = '#555'; for (const l of [120, 110, 100, 90]) { g.fillRect(VS.x - 5, yU(l), 5, 1); g.fillText(`${l}`, VS.x - 7, yU(l) + 3.5); }
+    g.fillStyle = '#1F2A37'; g.font = `600 11px ${FONT}`; g.textAlign = 'center';
+    g.fillText('spectrum', VS.x + VS.w / 2, VIS2.top - 20); g.font = `10px ${FONT}`; g.fillStyle = '#555'; g.fillText('λ / nm', VS.x + VS.w / 2, VIS2.top - 7);
+    g.fillStyle = '#1F2A37'; g.font = `600 10px ${FONT}`; g.fillText('visible', VS.x + VS.w / 2, VIS2.bot + 13);
+    g.fillStyle = '#4A3F6B'; g.fillText('ultraviolet', VS.x + VS.w / 2, UV.top - 6);
+    g.fillStyle = '#888'; g.font = `9px ${FONT}`; g.fillText('(scale broken)', VS.x + VS.w / 2, VIS2.bot + 24);
+    for (const [l, a] of lines) { g.fillStyle = `rgba(185,168,240,${a})`; g.fillRect(VS.x, yU(l) - 1.5, VS.w, 3); }
+    let last = -1e9;
+    for (const l of [...labels].sort((x, y) => y - x)) {
+      const y = yU(l), ly = Math.max(y, last + 12); last = ly;
+      g.strokeStyle = '#999'; g.lineWidth = 1; g.beginPath(); g.moveTo(VS.x + VS.w, y); g.lineTo(VS.x + VS.w + 4, ly); g.stroke();
+      g.fillStyle = '#1F2A37'; g.font = `700 10px ${FONT}`; g.textAlign = 'left'; g.fillText(l.toFixed(1), VS.x + VS.w + 5, ly + 4);
+    }
+  }
+  S.push({ title: 'The Lyman series: every drop to n = 1', dur: 1e9,
+    text: 'Every drop that ends on the ground state, <i>n</i> = 1, belongs to the <b>Lyman series</b>. The gap down to <i>n</i> = 1 is much bigger than any Balmer drop (at least 10.2 eV), so all these photons are <b>ultraviolet</b>: beyond violet, invisible to our eyes. <i>n</i> = 2 &rarr; 1 loses 10.2 eV (121.6 nm); 3 &rarr; 1 loses 12.09 eV (102.6 nm); then 97.3, 95.0, 93.8 nm, crowding together as the drops approach the full 13.6 eV. Ultraviolet telescopes in space measure these lines.',
+    draw(t, T) {
+      const G = GEO4, k = Math.min(LYM.length - 1, Math.floor(T / EVT)), u = T - k * EVT, done = T >= LYM.length * EVT;
+      bigAtom(done ? [1] : [LYM[k][0], 1], G);
+      const lit = [], labels = [], UVC2 = '#7E6BB8';
+      LYM.forEach(([hi, ang], i) => {
+        if (i > k || (i === k && !done)) return;
+        radialTrail(G, ang, G.rb[hi], G.rb[1], UVC2, 0.4); lit.push([lam(hi, 1), 1]); labels.push(lam(hi, 1));
+      });
+      if (!done) {
+        const [hi, ang] = LYM[k], l = lam(hi, 1);
+        const s = ease((u - 0.6) / 2), r = lerp(G.rb[hi], G.rb[1], s);
+        const ex = G.nx + r * Math.cos(ang), ey = G.ny + r * Math.sin(ang);
+        radialTrail(G, ang, G.rb[hi], r, UVC2);
+        const rm = (G.rb[hi] + G.rb[1]) / 2, px0 = G.nx + rm * Math.cos(ang) + 10, py = G.ny + rm * Math.sin(ang);
+        const tx = VS.x - 2, ty = yU(l), L = Math.hypot(tx - px0, ty - py), V = 200, arrive = 1.0 + L / V;
+        if (u > 1.0) waveTrain(px0, py, tx, ty, (u - 2.6) * V, (u - 1.0) * V, UVC2, T * 1.6);
+        eDot(ex, ey);
+        if (u < 0.6) note(`excited: n = ${hi}`, ex + 14, ey + 4, '#7A5C3E', 'left', 13);
+        else note(`n = ${hi} → n = 1\nlosing ${LYM_E[hi]} eV\n(ultraviolet photon)`, px0 - 24, py - 14, '#4A3F6B', 'right', 12);
+        if (u >= arrive) { lit.push([l, Math.min(1, (u - arrive) / 0.4)]); labels.push(l); }
+      } else {
+        note('Lyman series:\nevery drop ends on n = 1,\nall ultraviolet', 20, 44, '#4A3F6B', 'left', 15);
+      }
+      uvStrip(lit, labels);
+    } });
+
+  // ---- glowing gas: many atoms flickering between excited and ground states ----
+  const GAS = Array.from({ length: 18 }, (_, i) => ({ x: 70 + (i % 6) * 95 + (i >= 6 && i < 12 ? 40 : 0), y: 105 + Math.floor(i / 6) * 75,
+    n: 1, wait: Math.random() * 1.5, glow: 0, last: null }));
+  let flights = [], lastJump = null, gasClock = null;
+  function stepGas(dt) {
+    for (const a of GAS) {
+      a.wait -= dt; a.glow = Math.max(0, a.glow - dt * 2.5);
+      if (a.wait > 0) continue;
+      if (a.n === 1) { a.n = 3 + Math.floor(Math.random() * 4); a.wait = 0.25 + Math.random() * 0.5; a.glow = 0.4; }
+      else {
+        const lo = Math.random() < 0.55 && a.n > 2 ? 2 : Math.floor(Math.random() * (a.n - 1)) + 1, l = lam(a.n, lo);
+        const ang = Math.random() * 7; flights.push({ x: a.x, y: a.y, ang, l, age: 0 });
+        lastJump = { hi: a.n, lo, age: 0 }; a.last = l; a.glow = 1; a.n = lo;
+        a.wait = lo === 1 ? 0.6 + Math.random() * 1.6 : 0.15 + Math.random() * 0.3;
+      }
+    }
+    flights.forEach(f => f.age += dt); flights = flights.filter(f => f.age < 0.9);
+    if (lastJump) lastJump.age += dt;
+  }
+  S.push({ title: 'A glowing gas cloud: atoms flicker up and down all the time', dur: 1e9,
+    text: 'Hot stars light up the clouds of hydrogen gas around them; the red glow of the Orion Nebula is this. Ultraviolet light from the stars keeps lifting the atoms&rsquo; electrons to excited states. Each electron drops back down, and is lifted again, over and over, so the atoms <b>flicker between excited states and the ground state</b> all the time. Every drop gives one photon at one of hydrogen&rsquo;s fixed wavelengths. Together they make a steady glow at only those wavelengths: the <b>emission spectrum</b>, hydrogen&rsquo;s fingerprint.',
+    draw(t, T, dt) {
+      stepGas(Math.min(dt, 0.05));
+      g.fillStyle = 'rgba(214,92,140,0.10)'; g.beginPath(); g.ellipse(330, 175, 310, 125, 0, 0, 7); g.fill();
+      g.fillStyle = '#777'; g.font = `11px ${FONT}`; g.textAlign = 'center'; g.fillText('a hydrogen gas cloud near hot stars (each circle is one atom)', 330, 52);
+      for (const f of flights) photon(f.x + Math.cos(f.ang) * f.age * 90, f.y + Math.sin(f.ang) * f.age * 90, f.ang, f.l, 1 - f.age / 0.9, 14);
+      for (const a of GAS) {
+        if (a.glow > 0) { g.fillStyle = pcol(a.last || 656.3, 0.5 * a.glow); g.beginPath(); g.arc(a.x, a.y, 18, 0, 7); g.fill(); }
+        g.fillStyle = a.n > 1 ? '#7A5C3E' : '#1C3E69'; g.beginPath(); g.arc(a.x, a.y, 7, 0, 7); g.fill();
+      }
+      g.fillStyle = '#1C3E69'; g.beginPath(); g.arc(60, 312, 6, 0, 7); g.fill();
+      g.fillStyle = '#555'; g.textAlign = 'left'; g.font = `11px ${FONT}`; g.fillText('ground state', 72, 316);
+      g.fillStyle = '#7A5C3E'; g.beginPath(); g.arc(180, 312, 6, 0, 7); g.fill();
+      g.fillStyle = '#555'; g.fillText('excited state', 192, 316);
+      ladder({ arrows: lastJump ? [{ x: LD.x0 + 40, hi: lastJump.hi, lo: lastJump.lo, alpha: Math.max(0.25, 1 - lastJump.age * 2) }] : [] });
+      spectrum('vis', 'em', H_VIS.map((l, i) => [l, [1, 0.75, 0.5, 0.35][i]]), { title: 'Emission spectrum: bright lines on black', labels: H_VIS.map(l => [l, 0]) });
+    } });
+
+  // ---- a star ----
+  const SC = { x: 230, y: 185, r: 150 };
+  const FUSE = Array.from({ length: 5 }, () => ({ ph: Math.random() * 3 }));
+  const RAYS = Array.from({ length: 14 }, (_, i) => ({ ang: i / 14 * 7 + Math.random() * 0.3, ph: Math.random() }));
+  S.push({ title: 'Inside a star: fusion, then light of every colour', dur: 1e9,
+    text: 'A star is powered by <b>nuclear fusion</b> in its core: hydrogen nuclei fuse into helium nuclei and release energy. That energy works its way out to the surface. The surface (the <b>photosphere</b>) is hot and dense, so like a hot filament it gives out light of <b>every</b> wavelength: a <b>continuous spectrum</b>, every colour with no gaps.',
+    draw(t, T) {
+      const grd = g.createRadialGradient(SC.x, SC.y, 5, SC.x, SC.y, SC.r);
+      grd.addColorStop(0, '#FFFBE8'); grd.addColorStop(0.3, '#FFE28A'); grd.addColorStop(0.8, '#F5A23A'); grd.addColorStop(1, '#E2731E');
+      g.fillStyle = 'rgba(120,170,255,0.16)'; g.beginPath(); g.arc(SC.x, SC.y, SC.r + 16, 0, 7); g.fill();
+      g.fillStyle = grd; g.beginPath(); g.arc(SC.x, SC.y, SC.r, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(SC.x, SC.y, 45, 0, 7); g.stroke(); g.setLineDash([]);
+      // fusion in the core
+      FUSE.forEach((f, i) => {
+        const p = (T * 0.6 + f.ph) % 1, ang = i * 1.3 + Math.floor(T * 0.6 + f.ph) * 2.1, cx = SC.x + 22 * Math.cos(ang), cy = SC.y + 22 * Math.sin(ang);
+        const d = 12 * (1 - Math.min(1, p / 0.6));
+        if (p < 0.6) { g.fillStyle = '#C0392B'; [-1, 1].forEach(k => { g.beginPath(); g.arc(cx + k * d, cy, 3.5, 0, 7); g.fill(); }); }
+        else { g.fillStyle = `rgba(255,255,255,${1 - (p - 0.6) / 0.4})`; g.beginPath(); g.arc(cx, cy, 9 * (p - 0.5) / 0.5 + 2, 0, 7); g.fill(); }
+      });
+      // energy travelling out
+      RAYS.forEach(r => { const p = (T * 0.35 + r.ph) % 1, rr = lerp(50, SC.r - 8, p);
+        photon(SC.x + rr * Math.cos(r.ang), SC.y + rr * Math.sin(r.ang), r.ang, 560, 0.35, 10); });
+      // light leaving the surface towards us
+      for (let i = 0; i < 7; i++) { const p = (T * 0.5 + i / 7) % 1, l = 400 + i * 45;
+        photon(lerp(SC.x + SC.r + 20, 640, p), SC.y - 60 + i * 20, 0, l, 1 - p * 0.4, 16); }
+      g.fillStyle = '#1F2A37'; g.font = `600 12px ${FONT}`; g.textAlign = 'left';
+      const lab = (txt, x, y, lx, ly) => { g.strokeStyle = '#555'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(lx, ly); g.stroke(); g.fillText(txt, lx + 4, ly + 4); };
+      lab('core: hydrogen fuses into helium', SC.x + 20, SC.y + 30, 400, 300);
+      lab('photosphere: hot, dense, glows at every wavelength', SC.x + 100, SC.y - 110, 400, 40);
+      lab('atmosphere: thinner, cooler gas (step 9)', SC.x - 110, SC.y - 112, 20, 18);
+      g.fillStyle = '#555'; g.font = `11px ${FONT}`; g.fillText('light of every colour heads for Earth →', 470, SC.y + 92);
+      eqBox(660, 110, ['In the core:', 'hydrogen → helium + energy', '(fusion, E.5)']);
+      spectrum('vis', 'cont', [], { title: 'Continuous spectrum: every colour, no gaps' });
+    } });
+
+  // ---- absorption in the atmosphere ----
+  const ATM = [{ x: 190, y: 80, el: 'H', l: 656.3 }, { x: 300, y: 125, el: 'He', l: 587.6 }, { x: 160, y: 170, el: 'H', l: 486.1 },
+               { x: 330, y: 215, el: 'H', l: 434.0 }, { x: 230, y: 260, el: 'He', l: 447.1 }, { x: 380, y: 60, el: 'He', l: 501.6 }];
+  ATM.forEach(a => { a.glow = 0; });
+  let beams = [], spawn = 0;
+  S.push({ title: 'The cooler atmosphere absorbs exact wavelengths', dur: 1e9,
+    text: 'On its way to us the light passes through the star&rsquo;s <b>cooler atmosphere</b>. A hydrogen or helium atom there can absorb a photon <b>only if its energy exactly matches a gap</b> between two of its levels; the electron jumps up. Moments later the atom gives that energy out again, but in a random direction, so very little of it carries on towards Earth. Those exact wavelengths go missing: <b>dark lines</b> across the continuous spectrum. Hydrogen&rsquo;s visible dark lines come from atoms already lifted to <i>n</i> = 2 by the heat, which is why hot stars show them strongly.',
+    draw(t, T, dt) {
+      dt = Math.min(dt, 0.05); spawn -= dt;
+      if (spawn <= 0) { spawn = 0.12;
+        const a = ATM[Math.floor(Math.random() * ATM.length)], match = Math.random() < 0.4;
+        beams.push({ x: 70, y: match ? a.y : 50 + Math.random() * 240, l: match ? a.l : 400 + Math.random() * 300, target: match ? a : null, out: null }); }
+      // photosphere and atmosphere
+      const grd = g.createLinearGradient(20, 0, 80, 0); grd.addColorStop(0, '#FFE9A8'); grd.addColorStop(1, '#F5A23A');
+      g.fillStyle = grd; g.fillRect(20, 40, 52, 270);
+      g.fillStyle = 'rgba(120,170,255,0.12)'; g.fillRect(72, 40, 380, 270);
+      g.fillStyle = '#1F2A37'; g.font = `600 12px ${FONT}`; g.textAlign = 'center';
+      g.save(); g.translate(46, 175); g.rotate(-Math.PI / 2); g.fillText('photosphere (hot)', 0, 4); g.restore();
+      g.fillText('cooler atmosphere: hydrogen and helium atoms', 262, 32);
+      // telescope
+      g.fillStyle = '#1F2A37'; g.save(); g.translate(560, 175); g.rotate(-0.15); g.fillRect(-36, -10, 60, 20); g.fillRect(24, -7, 14, 14); g.restore();
+      g.fillRect(540, 186, 4, 50); g.font = `11px ${FONT}`; g.fillText('telescope on Earth', 560, 254);
+      for (const b of beams) {
+        if (b.out) { b.out.age += dt; const p = b.out; photon(p.x + Math.cos(p.ang) * p.age * 160, p.y + Math.sin(p.ang) * p.age * 160, p.ang, b.l, Math.max(0, 1 - p.age / 0.8), 14); continue; }
+        b.x += dt * 260;
+        if (b.target && b.x >= b.target.x) {
+          b.target.glow = 1; b.x = 1e4;
+          const up = Math.random() < 0.5;
+          b.out = { x: b.target.x, y: b.target.y, ang: (up ? -1 : 1) * (0.8 + Math.random() * 1.5), age: -0.25 };
+          continue;
+        }
+        if (b.x < 530) photon(b.x, b.y, 0, b.l, 1, 12);
+      }
+      beams = beams.filter(b => b.out ? b.out.age < 0.8 : b.x < 530);
+      for (const a of ATM) {
+        a.glow = Math.max(0, a.glow - dt * 2);
+        if (a.glow > 0) { g.fillStyle = wl2rgb(a.l, 0.55 * a.glow); g.beginPath(); g.arc(a.x, a.y, 20, 0, 7); g.fill(); }
+        g.fillStyle = a.el === 'H' ? '#1C3E69' : '#6B3FA0'; g.beginPath(); g.arc(a.x, a.y, 10, 0, 7); g.fill();
+        g.fillStyle = 'white'; g.font = `700 10px ${FONT}`; g.textAlign = 'center'; g.fillText(a.el, a.x, a.y + 3.5);
+      }
+      const pulse = 0.5 + 0.5 * Math.sin(T * 3);
+      ladder({ arrows: [{ x: LD.x0 + 40, hi: 3, lo: 2, up: true, s: 1, alpha: 0.5 + 0.5 * pulse, label: 'absorbs 1.89 eV' }], eY: yN(2), eX: LD.x0 + 70 });
+      spectrum('vis', 'ab', [...H_VIS, ...HE_LINES].map(l => [l, 0.85]), { title: 'Absorption spectrum: dark lines on the continuous spectrum' });
+    } });
+
+  // ---- identify the elements ----
+  const STAR_LINES = [...H_VIS, ...HE_LINES].sort((a, b) => a - b);
+  S.push({ title: 'Matching the dark lines names the elements', dur: 1e9,
+    text: 'To find out what the star is made of, line its dark lines up against the bright lines of elements measured in the lab. Every dark line here sits exactly on a <b>hydrogen</b> or a <b>helium</b> line, so the star&rsquo;s atmosphere contains hydrogen and helium. A line does not move just because it is dark rather than bright: the same gaps give the same wavelengths. If the whole pattern were shifted towards the red or the blue, the star would be moving: that is the red shift of C.5.',
+    draw(t, T) {
+      const X0 = 150, X1 = 900, xs = l => X0 + (l - 380) / 340 * (X1 - X0);
+      const rows = [['Star', 60, 'ab', STAR_LINES], ['Hydrogen (lab)', 150, 'em', H_VIS], ['Helium (lab)', 220, 'em', HE_LINES]];
+      for (const [name, y, kind, lines] of rows) {
+        if (kind === 'ab') for (let x = X0; x < X1; x++) { g.fillStyle = wl2rgb(380 + (x - X0 + 0.5) / (X1 - X0) * 340); g.fillRect(x, y, 1, 44); }
+        else { g.fillStyle = '#0B0B10'; g.fillRect(X0, y, X1 - X0, 44); }
+        for (const l of lines) { g.fillStyle = kind === 'ab' ? 'rgba(8,8,12,0.85)' : wl2rgb(l); g.fillRect(xs(l) - 1.5, y, 3, 44); }
+        g.strokeStyle = '#C9C6BE'; g.strokeRect(X0 - 0.5, y - 0.5, X1 - X0 + 1, 45);
+        g.fillStyle = '#1F2A37'; g.font = `600 13px ${FONT}`; g.textAlign = 'right'; g.fillText(name, X0 - 12, y + 27);
+      }
+      const shown = Math.min(STAR_LINES.length, Math.floor(T / 0.7));
+      for (let i = 0; i < shown; i++) {
+        const l = STAR_LINES[i], isH = H_VIS.includes(l), x = xs(l), y2 = isH ? 150 : 220;
+        g.strokeStyle = isH ? '#1C3E69' : '#6B3FA0'; g.lineWidth = 1.5; g.setLineDash([4, 3]);
+        g.beginPath(); g.moveTo(x, 104); g.lineTo(x, y2); g.stroke(); g.setLineDash([]);
+        g.fillStyle = isH ? '#1C3E69' : '#6B3FA0'; g.font = `700 11px ${FONT}`; g.textAlign = 'center';
+        g.fillText(isH ? 'H' : 'He', x, 52 - (i % 2) * 12);
+      }
+      g.fillStyle = '#555'; g.font = `11px ${FONT}`; g.textAlign = 'center';
+      for (let l = 400; l <= 700; l += 50) { g.fillRect(xs(l), 268, 1, 5); g.fillText(`${l} nm`, xs(l), 285); }
+      if (shown === STAR_LINES.length) { g.fillStyle = '#1E7B34'; g.font = `600 15px ${FONT}`; g.textAlign = 'center';
+        g.fillText('Every dark line is accounted for: this star contains hydrogen and helium.', (X0 + X1) / 2, 330); }
+    } });
+
+  /* ---------- player ---------- */
+  let k = 0, t0 = performance.now(), last = t0;
+  const dots = document.getElementById('storyDots');
+  dots.innerHTML = S.map((_, i) => `<button data-i="${i}" title="${S[i].title}">${i + 1}</button>`).join('');
+  dots.querySelectorAll('button').forEach(b => b.onclick = () => go(+b.dataset.i));
+  function go(i) {
+    k = Math.max(0, Math.min(S.length - 1, i)); t0 = performance.now();
+    if (k === 5) { GAS.forEach(a => { a.n = 1; a.wait = Math.random() * 1.2; a.glow = 0; }); flights = []; lastJump = null; }
+    if (k === 7) { beams = []; }
+    document.getElementById('storyTitle').innerHTML = `Step ${k + 1} of ${S.length} · ${S[k].title}`;
+    document.getElementById('storyText').innerHTML = S[k].text;
+    dots.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === k));
+    document.getElementById('storyBack').disabled = k === 0;
+    document.getElementById('storyNext').disabled = k === S.length - 1;
+  }
+  document.getElementById('storyBack').onclick = () => go(k - 1);
+  document.getElementById('storyNext').onclick = () => go(k + 1);
+  document.getElementById('storyReplay').onclick = () => go(k);
+  function frame(now) {
+    const T = (now - t0) / 1000, dt = (now - last) / 1000; last = now;
+    g.clearRect(0, 0, W, H); g.fillStyle = 'white'; g.fillRect(0, 0, W, H);
+    S[k].draw(T % S[k].dur, T, dt);
+    requestAnimationFrame(frame);
+  }
+  go(0); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
