@@ -78,7 +78,7 @@
 
   <h2>1 · Move the star</h2>
   <p class="do">Drag the star towards the Earth or away from it, or use the slider. The light wave between them
-    squashes or stretches, and the star's hydrogen lines move along the spectrum.</p>
+    squashes or stretches, and the star's hydrogen lines move along the spectrum. (The wave's colour turns red or blue as a reminder of the direction; a real star's colour hardly changes at these speeds. The shift you can measure is in the lines.)</p>
   <canvas id="sky" width="940" height="190"></canvas>
   <div class="ctl">
     <label>Speed of the star, <i>v</i>:
@@ -198,7 +198,14 @@
     // light wave from the star to the Earth, stretched by (1 + 10 v/c) so the change shows
     const x0 = starX + 26, x1 = EARTH - 62;
     const lam = 42 * (1 + 10 * vkm * 1000 / C);
-    sx.strokeStyle = '#F5E14A'; sx.lineWidth = 3; sx.beginPath();
+    // colour cue, exaggerated for the eye: yellow at rest, light red moving away turning
+    // darker red as it speeds up; light blue moving towards turning deeper blue
+    const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+    const sp = Math.min(1, Math.abs(vkm) / 30000);
+    sx.strokeStyle = vkm === 0 ? '#F5E14A'
+      : vkm > 0 ? mix([255, 150, 135], [200, 25, 25], sp)
+      : mix([150, 195, 255], [40, 95, 230], sp);
+    sx.lineWidth = 3; sx.beginPath();
     for (let x = x0; x <= x1; x += 1.5) {
       const y = SH / 2 + 16 * Math.sin(2 * Math.PI * (x - x0) / lam - phase);
       x === x0 ? sx.moveTo(x, y) : sx.lineTo(x, y);
