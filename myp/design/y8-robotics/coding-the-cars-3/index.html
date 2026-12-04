@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coding the Cars 3 — MYP Design — The Vault</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../../vault.css">
+    <style>
+        body { animation: none; }
+        .summary, .lesson, .setup li, .key td { font-family: var(--font-body); color: var(--ink-black); }
+        .summary { font-size: 0.95rem; line-height: 1.7; margin: var(--gap-xs) 0 var(--gap-md); }
+        code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.86em; background: #f0ece4; border-radius: 3px; padding: 0.05em 0.3em; }
+        .blk { display: inline-block; font-family: var(--font-ui); font-weight: 600; font-size: 0.8em; color: #fff; border-radius: 4px; padding: 0.05em 0.45em; white-space: nowrap; line-height: 1.5; }
+        .blk-tp { background: #32b9b9; } .blk-basic { background: #1e90ff; } .blk-input { background: #d400d4; }
+        .blk-logic { background: #00a4a6; } .blk-loops { background: #00aa00; } .blk-vars { background: #dc143c; } .blk-math { background: #9400d3; }
+        .blk-radio { background: #e3008c; } .blk-game { background: #007a4b; } .blk-arrays { background: #e65722; } .blk-led { background: #5c2d91; }
+        .setup { counter-reset: step; list-style: none; margin: 0 0 var(--gap-md); padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+        .setup li { counter-increment: step; background: #fff; border: 1px solid #e6dfd2; border-radius: 8px; padding: 0.9rem 1rem 1rem; font-size: 0.88rem; line-height: 1.6; }
+        .setup li::before { content: "Step " counter(step); display: block; font-family: var(--font-display); font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--bronze-core); margin-bottom: 0.3rem; }
+        .setup strong.t { display: block; font-family: var(--font-heading); font-size: 1rem; margin-bottom: 0.25rem; }
+        .bar { display: flex; justify-content: space-between; align-items: baseline; margin: var(--gap-md) 0 var(--gap-xs); }
+        .bar h2 { margin: 0; }
+        .group-intro { font-family: var(--font-body); font-size: 0.92rem; line-height: 1.7; color: var(--ink-black); margin: 0 0 var(--gap-xs); }
+        .bar button { font-family: var(--font-ui); font-weight: 600; font-size: 0.78rem; color: var(--bronze-dark); background: #fff; border: 1px solid #e0d6c6; border-radius: 6px; padding: 0.35rem 0.8rem; cursor: pointer; }
+        .bar button:hover { border-color: var(--bronze-core); }
+        details.lesson { background: #fff; border: 1px solid #e6dfd2; border-radius: 10px; margin: 0 0 0.6rem; scroll-margin-top: 1rem; }
+        details.lesson[open] { border-color: var(--bronze-light); }
+        details.lesson > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; padding: 0.85rem 1rem; }
+        details.lesson > summary::-webkit-details-marker { display: none; }
+        .num { font-family: var(--font-ui); font-weight: 600; font-size: 0.85rem; color: #fff; background: var(--bronze-core); border-radius: 999px; min-width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; }
+        .st { font-family: var(--font-heading); font-size: 1.05rem; color: var(--ink-black); }
+        .st span { display: block; font-family: var(--font-body); font-size: 0.86rem; color: var(--gray-dark); line-height: 1.5; margin-top: 0.1rem; }
+        .chev { width: 0.6rem; height: 0.6rem; border-right: 2px solid var(--bronze-core); border-bottom: 2px solid var(--bronze-core); transform: rotate(45deg); transition: transform 0.15s; margin-right: 0.3rem; }
+        details[open] > summary .chev { transform: rotate(-135deg); }
+        .body { padding: 0.2rem 1.1rem 1.1rem; border-top: 1px solid #f0ece4; font-size: 0.92rem; line-height: 1.7; }
+        .body p.how { margin: 0; }
+        .body h3 { font-family: var(--font-ui); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bronze-dark); margin: 1.1rem 0 0.35rem; }
+        .body ol, .body ul { margin: 0; padding-left: 1.3rem; }
+        .body li { margin: 0 0 0.4rem; }
+        .need { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; padding: 0 !important; }
+        .need li { background: #faf7f2; border: 1px solid #e0d6c6; border-radius: 999px; padding: 0.05rem 0.7rem; font-size: 0.82rem; margin: 0; }
+        figure.prog { margin: 0.9rem 0 0; }
+        figure.prog .frame { background: #f7f5f1; border: 1px solid #ece7dd; border-radius: 8px; padding: 0.9rem; overflow-x: auto; }
+        figure.prog img { display: block; max-width: 100%; height: auto; }
+        figure.prog figcaption { font-size: 0.84rem; color: var(--gray-dark); margin-top: 0.35rem; line-height: 1.5; }
+        .see { background: #f3f8f4; border-left: 3px solid #2e7d4f; border-radius: 0 6px 6px 0; padding: 0.6rem 0.9rem; margin: 0; }
+        .idea { background: #faf7f2; border-left: 3px solid var(--bronze-core); border-radius: 0 6px 6px 0; padding: 0.6rem 0.9rem; margin: 1rem 0 0; }
+        .key { border-collapse: collapse; margin: 0.9rem 0 0; }
+        .key th { font-family: var(--font-ui); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray-dark); text-align: left; padding: 0.25rem 0.9rem 0.25rem 0; border-bottom: 1px solid var(--bronze-light); }
+        .key td { font-size: 0.86rem; padding: 0.25rem 0.9rem 0.25rem 0; border-bottom: 1px solid #ece7dd; }
+        .key td:first-child { font-size: 1rem; letter-spacing: 0.1em; white-space: nowrap; }
+        .docs { list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .docs a, a.src { font-family: var(--font-ui); font-weight: 600; font-size: 0.8rem; text-decoration: none; color: var(--bronze-dark); background: #fff; border: 1px solid #e0d6c6; border-radius: 6px; padding: 0.3rem 0.7rem; display: inline-block; }
+        .docs a:hover, a.src:hover { border-color: var(--bronze-core); }
+        .srcline { margin: 1.1rem 0 0; }
+        .credit-note { font-family: var(--font-body); font-size: 0.85rem; color: var(--gray-dark); font-style: italic; background: #faf7f2; border: 1px solid #f0ece4; border-radius: 4px; padding: var(--gap-sm) var(--gap-md); margin: var(--gap-lg) 0 var(--gap-md); line-height: 1.6; }
+        .credit-note a { color: var(--bronze-light); }
+        @media (max-width: 860px) { .setup { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 560px) { .setup { grid-template-columns: 1fr; } details.lesson > summary { gap: 0.6rem; padding: 0.75rem 0.8rem; } }
+
+        .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 1.5rem; align-items: center; background: linear-gradient(135deg, #1d2733 0%, #2b3a4a 100%); color: #fff; border-radius: 14px; padding: 2rem 2.2rem; margin: var(--gap-sm) 0 var(--gap-md); }
+        .hero .eyebrow { font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase; color: #e9c98f; }
+        .hero h1 { font-family: var(--font-display); font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.1; margin: 0.4rem 0 0.6rem; color: #fff; }
+        .hero p.lead { font-family: var(--font-body); font-size: 1.05rem; line-height: 1.6; margin: 0 0 1rem; color: #e8edf2; }
+        .hero .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; margin: 0; padding: 0; }
+        .hero .chips li { font-family: var(--font-ui); font-weight: 600; font-size: 0.78rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 999px; padding: 0.2rem 0.75rem; color: #fff; }
+        .hero svg { width: 100%; height: auto; display: block; }
+        .hero .wave { animation: pulse 1.8s ease-in-out infinite; }
+        .hero .wave.w2 { animation-delay: 0.3s; } .hero .wave.w3 { animation-delay: 0.6s; }
+        @keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .hero .wave { animation: none; opacity: 0.8; } }
+        .access { border: 1.5px solid #333; border-radius: 8px; padding: 0.8rem 1.1rem; margin: 0 0 var(--gap-md); font-family: var(--font-body); font-size: 1rem; line-height: 1.6; background: #fff; }
+        .access strong { display: block; font-family: var(--font-ui); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.15rem; }
+        .side { display: grid; grid-template-columns: 220px 1fr; gap: 1.2rem; align-items: start; margin-top: 0.9rem; }
+        .side img { width: 100%; height: auto; border: 1px solid #ece7dd; border-radius: 6px; }
+        .challenges { list-style: none; padding: 0 !important; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; }
+        .challenges li { background: #faf7f2; border: 1px solid #e0d6c6; border-radius: 8px; padding: 0.8rem 0.9rem; margin: 0; }
+        .challenges strong { display: block; font-family: var(--font-heading); font-size: 1rem; margin-bottom: 0.2rem; }
+        .key td.ar { font-size: 1.3rem; text-align: center; }
+        @media (max-width: 760px) { .hero { grid-template-columns: 1fr; padding: 1.5rem 1.2rem; } .side, .challenges { grid-template-columns: 1fr; } .side img { max-width: 220px; } }
+
+        .ext2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.9rem; }
+        .ext2 > div { border: 1px solid #e0d6c6; border-radius: 8px; padding: 0.8rem 1rem; background: #faf7f2; }
+        .ext2 h4 { margin: 0 0 0.4rem; font-family: var(--font-heading); font-size: 1.05rem; }
+        .turns td, .turns th { padding: 0.35rem 0.7rem; }
+        .race { list-style: none; padding: 0 !important; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; }
+        .race li { background: #faf7f2; border: 1px solid #e0d6c6; border-radius: 8px; padding: 0.8rem 0.9rem; margin: 0; }
+        .race strong { display: block; font-family: var(--font-heading); font-size: 1rem; margin-bottom: 0.2rem; }
+        @media (max-width: 760px) { .ext2, .race { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container container--wide">
+        <nav class="breadcrumb">
+            <a href="../../../../">The Vault</a><span>·</span>
+            <a href="../../../">MYP</a><span>·</span>
+            <a href="../../">Design</a><span>·</span>
+            <a href="../">Robotics &amp; Control</a><span>·</span>
+            Coding the Cars 3
+        </nav>
+        <header class="hero">
+            <div>
+                <span class="eyebrow">MYP Design · Year 8 · Race day</span>
+                <h1>Coding the Cars 3</h1>
+                <p class="lead">This time the remote uses its <strong>buttons</strong>. Build it with two
+                extensions, tune your car's <strong>turning speeds</strong>, then race it right round the room
+                against the clock and against the other cars.</p>
+                <ul class="chips"><li>Two extensions</li><li>Seven steps</li><li>Timed races</li></ul>
+            </div>
+            <svg viewBox="0 0 580 300" role="img" aria-label="A micro:bit remote with two buttons sends a radio message to the micro:bit in the TPBot car, which drives forward.">
+  <g transform="translate(40 70)">
+    <rect x="0" y="0" width="140" height="112" rx="14" fill="#111" stroke="#555" stroke-width="2"/>
+    <rect x="12" y="112" width="116" height="16" rx="3" fill="#c8a24a"/>
+    <circle cx="22" cy="56" r="11" fill="#e9c98f" stroke="#fff" stroke-width="2"/><text x="22" y="40" fill="#bbb" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">A</text>
+    <circle cx="118" cy="56" r="11" fill="#e9c98f" stroke="#fff" stroke-width="2"/><text x="118" y="40" fill="#bbb" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">B</text>
+    <g fill="#3a1414"><rect x="41" y="26" width="8" height="8" rx="1.5"/><rect x="53" y="26" width="8" height="8" rx="1.5"/><rect x="77" y="26" width="8" height="8" rx="1.5"/><rect x="89" y="26" width="8" height="8" rx="1.5"/><rect x="41" y="38" width="8" height="8" rx="1.5"/><rect x="89" y="38" width="8" height="8" rx="1.5"/><rect x="53" y="50" width="8" height="8" rx="1.5"/><rect x="77" y="50" width="8" height="8" rx="1.5"/><rect x="41" y="62" width="8" height="8" rx="1.5"/><rect x="53" y="62" width="8" height="8" rx="1.5"/><rect x="77" y="62" width="8" height="8" rx="1.5"/><rect x="89" y="62" width="8" height="8" rx="1.5"/><rect x="41" y="74" width="8" height="8" rx="1.5"/><rect x="53" y="74" width="8" height="8" rx="1.5"/><rect x="77" y="74" width="8" height="8" rx="1.5"/><rect x="89" y="74" width="8" height="8" rx="1.5"/></g>
+    <g fill="#ff3b30"><rect x="65" y="26" width="8" height="8" rx="1.5"/><rect x="53" y="38" width="8" height="8" rx="1.5"/><rect x="65" y="38" width="8" height="8" rx="1.5"/><rect x="77" y="38" width="8" height="8" rx="1.5"/><rect x="41" y="50" width="8" height="8" rx="1.5"/><rect x="65" y="50" width="8" height="8" rx="1.5"/><rect x="89" y="50" width="8" height="8" rx="1.5"/><rect x="65" y="62" width="8" height="8" rx="1.5"/><rect x="65" y="74" width="8" height="8" rx="1.5"/></g>
+    <rect x="30" y="128" width="80" height="44" rx="6" fill="#2a2a2a" stroke="#555"/>
+    <text x="70" y="155" fill="#aaa" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">battery</text>
+  </g>
+  <text x="110" y="270" fill="#e9c98f" font-size="15" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600">Remote: hold A and B to go</text>
+  <g fill="none" stroke="#ff5fb8" stroke-width="5" stroke-linecap="round">
+    <path class="wave" d="M228 108 q14 22 0 44"/>
+    <path class="wave w2" d="M252 94 q24 36 0 72"/>
+    <path class="wave w3" d="M276 80 q34 50 0 100"/>
+  </g>
+  <rect x="222" y="196" width="80" height="26" rx="13" fill="#e3008c"/>
+  <text x="262" y="214" fill="#fff" font-size="14" text-anchor="middle" font-family="ui-monospace, Menlo, monospace">forward</text>
+  <g transform="translate(330 70)">
+    <rect x="10" y="40" width="190" height="96" rx="22" fill="#32b9b9" stroke="#1f8a8a" stroke-width="3"/>
+    <rect x="48" y="22" width="114" height="30" rx="5" fill="#111" stroke="#555" stroke-width="2"/>
+    <g fill="#ff3b30"><rect x="96" y="28" width="6" height="6" rx="1"/><rect x="90" y="34" width="6" height="6" rx="1"/><rect x="102" y="34" width="6" height="6" rx="1"/><rect x="108" y="40" width="6" height="6" rx="1"/><rect x="84" y="40" width="6" height="6" rx="1"/></g>
+    <circle cx="190" cy="78" r="9" fill="#fff6c8" stroke="#c8a24a" stroke-width="2"/>
+    <circle cx="190" cy="104" r="9" fill="#fff6c8" stroke="#c8a24a" stroke-width="2"/>
+    <circle cx="52" cy="140" r="30" fill="#1b1b1b"/><circle cx="52" cy="140" r="11" fill="#666"/>
+    <circle cx="158" cy="140" r="30" fill="#1b1b1b"/><circle cx="158" cy="140" r="11" fill="#666"/>
+    <path d="M214 90 h22 m-10 -10 l10 10 l-10 10" fill="none" stroke="#e9c98f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="440" y="270" fill="#e9c98f" font-size="15" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600">Car: drives what it hears</text>
+</svg>
+        </header>
+
+        <div class="access"><strong>Computer access</strong>If your laptop will not connect to the micro:bit, sit with
+        a classmate whose laptop has downloaded code before, and build on theirs together.</div>
+
+        <h2>The button remote</h2>
+        <p class="summary" style="margin-top:0">Hold <strong>A and B together</strong> and the car drives forward.
+        Hold <strong>A</strong> to turn left, <strong>B</strong> to turn right, and let go of both to stop. Your pair
+        has <strong>one car and two micro:bits</strong>. Write your answers and race times on the handout as you go.</p>
+        <ul class="docs"><li><a href="rc-tpbot-03-race.pdf">Handout (PDF)</a></li><li><a href="rc-tpbot-03-race-answers.pdf">Answer key (PDF)</a></li></ul>
+
+        <div class="bar"><h2>Today's steps</h2><button type="button" id="toggle-all">Open all</button></div>
+        <p class="group-intro">Open each step as you reach it. The pictures match what you will see in MakeCode.</p>
+
+        <details class="lesson" id="step-1"><summary><span class="num">1</span><span class="st">Your radio group is your car's number<span>Only micro:bits in the same group hear each other.</span></span><span class="chev"></span></summary><div class="body"><p class="how">Your car's number is on its label. Write it on your handout. Use it in <span class="blk blk-radio">radio set group</span> in <strong>both</strong> programs, so your remote drives only your car, even with eight cars on the course.</p></div></details>
+
+        <details class="lesson" id="step-2"><summary><span class="num">2</span><span class="st">Add two extensions to each project<span>TPBot and radio-broadcast, in both <code>remote</code> and <code>car-3</code>.</span></span><span class="chev"></span></summary><div class="body"><p class="how">Make two projects, <code>remote</code> and <code>car-3</code>. In <strong>each</strong> one, click <strong>Extensions</strong> and add both of these.</p><div class="ext2"><div><h4>A. TPBot</h4><p class="how">Type <code>tpbot</code> and click the <strong>TPBot</strong> card, as in Cars 2. A teal <strong>TPBot</strong> drawer joins the list.</p><ol class="setup" style="margin-top:0.9rem"><li><strong class="t">Open Extensions</strong>At the bottom of the block list, click <strong>Extensions</strong>.<img src="../blocks/radio-ext-list.png" width="160" alt="The Extensions button at the bottom of the MakeCode block list." style="display:block;margin-top:0.5rem;max-width:100%;height:auto"></li><li><strong class="t">Search for TPBot</strong>Type <code>TPBot</code> in the search box and press Enter.<img src="../blocks/radio-ext-search.png" width="220" alt="The Extensions search box with TPBot typed in it." style="display:block;margin-top:0.5rem;max-width:100%;height:auto"></li><li><strong class="t">Click the TPBot card</strong>Click the picture of the blue car.<img src="../blocks/radio-ext-card.png" width="150" alt="The TPBot extension card." style="display:block;margin-top:0.5rem;max-width:100%;height:auto"></li><li><strong class="t">The teal drawer appears</strong>A teal <strong>TPBot</strong> drawer joins the list.<img src="../blocks/radio-ext-drawer.png" width="160" alt="The teal TPBot drawer in the block list, above Extensions." style="display:block;margin-top:0.5rem;max-width:100%;height:auto"></li></ol></div><div><h4>B. radio-broadcast</h4><p class="how">1. Type <code>radio-broadcast</code> and press Enter.</p><img src="../blocks/cars3-rb-search.png" width="420" alt="The Extensions search box with radio-broadcast typed in it." style="display:block;margin:0.5rem 0;max-width:100%;height:auto;border:1px solid #ece7dd;border-radius:6px"><p class="how">2. Click the green <strong>radio-broadcast</strong> card.</p><img src="../blocks/cars3-rb-card.png" width="200" alt="The green radio-broadcast extension card." style="display:block;margin:0.5rem 0;max-width:100%;height:auto;border:1px solid #ece7dd;border-radius:6px"><p class="how">3. The pink <strong>Radio</strong> drawer gains a <strong>Broadcast</strong> section, holding <span class="blk blk-radio">radio send</span> and <span class="blk blk-radio">on radio … received</span>. These send and hear a <strong>named message</strong>, and both projects use them.</p><img src="../blocks/cars3-rb-drawer.png" width="240" alt="The Radio drawer with its new Broadcast section." style="display:block;margin:0.5rem 0;max-width:100%;height:auto;border:1px solid #ece7dd;border-radius:6px"></div></div></div></details>
+
+        <details class="lesson" id="step-3"><summary><span class="num">3</span><span class="st">Program the remote<span>Project <code>remote</code>: hold the buttons, it sends a message.</span></span><span class="chev"></span></summary><div class="body"><h3>Build it</h3><ol><li>Put <span class="blk blk-radio">radio set group 1</span> in <span class="blk blk-basic">on start</span> and change 1 to <strong>your car's number</strong>.</li><li>In <span class="blk blk-basic">forever</span>, put <span class="blk blk-logic">if … then … else</span> from <strong>Logic</strong>. Click its <strong>+</strong> twice to make two <strong>else if</strong> gaps.</li><li>Each gap takes <span class="blk blk-input">button A is pressed</span> from <strong>Input</strong>. Click <strong>A</strong> to choose <strong>A+B</strong>, <strong>A</strong> or <strong>B</strong>. Put <strong>A+B</strong> first.</li><li>Under each one goes <span class="blk blk-radio">radio send</span>. To name a message, click its dropdown, choose <strong>Add a new msg…</strong> and type <code>forward</code>. Make <code>left</code>, <code>right</code> and <code>stop</code> the same way, in small letters.</li><li>Finish with <span class="blk blk-basic">pause (ms) 100</span>: the remote sends its message about ten times a second, which leaves the radio clear for the other seven cars.</li><li>Download it to the micro:bit that stays <strong>in your hand</strong>.</li></ol><h3>The blocks</h3><figure class="prog"><div class="frame"><img src="../blocks/cars3-remote.png" width="620" loading="lazy" alt="The remote. A+B sends forward, A sends left, B sends right, nothing pressed sends stop."></div><figcaption>The remote. A+B sends forward, A sends left, B sends right, nothing pressed sends stop.</figcaption></figure></div></details>
+
+        <details class="lesson" id="step-4"><summary><span class="num">4</span><span class="st">Program the car<span>Project <code>car-3</code>: each message sets the two wheel speeds.</span></span><span class="chev"></span></summary><div class="body"><p class="how">Use the <strong>same group number</strong> and the <strong>same four message names</strong> as the remote: pick each name from the <span class="blk blk-radio">on radio … received</span> dropdown. Download it to the <strong>second</strong> micro:bit and slot that one into the car.</p><h3>The blocks</h3><figure class="prog"><div class="frame"><img src="../blocks/cars3-car.png" width="460" loading="lazy" alt="The car. One block for each message."></div><figcaption>The car. One block for each message.</figcaption></figure><table class="key"><tr><th>Message</th><th>Left wheel, right wheel</th></tr><tr><td><code>forward</code></td><td>both +50</td></tr><tr><td><code>left</code></td><td>−50 and +50</td></tr><tr><td><code>right</code></td><td>+50 and −50</td></tr><tr><td><code>stop</code></td><td>stop the car</td></tr></table><p class="idea"><strong>The idea.</strong> These are Cars 2's turns: they spin the car on the spot. Step 6 makes them faster.</p></div></details>
+
+        <details class="lesson" id="step-5"><summary><span class="num">5</span><span class="st">Drive it<span>Try each button and write what the car did.</span></span><span class="chev"></span></summary><div class="body"><p class="how">Switch the car on, on the floor.</p><table class="key"><tr><th>You hold</th><th>Message sent</th></tr><tr><td><strong>A and B</strong></td><td><code>forward</code></td></tr><tr><td><strong>A</strong></td><td><code>left</code></td></tr><tr><td><strong>B</strong></td><td><code>right</code></td></tr><tr><td><strong>Nothing</strong></td><td><code>stop</code></td></tr></table><p class="how" style="margin-top:0.8rem">Write what the car did for each one on your handout.</p></div></details>
+
+        <details class="lesson" id="step-6"><summary><span class="num">6</span><span class="st">Tune your turning speeds<span>Spin, pivot or curve: time each one round a hairpin.</span></span><span class="chev"></span></summary><div class="body"><p class="how">A race car turns <strong>while it keeps moving</strong>. The two numbers in <code>left</code> and <code>right</code> decide how.</p><table class="key turns"><tr><th>Turn</th><th><code>left</code> wheels</th><th>What the car does</th></tr><tr><td><strong>Spin</strong></td><td>−50 and 50</td><td>turns on the spot, then sets off again</td></tr><tr><td><strong>Pivot</strong></td><td>0 and 60</td><td>one wheel still: a tight corner</td></tr><tr><td><strong>Curve</strong></td><td>30 and 70</td><td>both wheels forward: a wide, fast bend</td></tr></table><p class="how" style="margin-top:0.8rem"><strong>The hairpin test.</strong> Start at the end of one row of tables, drive round the end of the row and back to the start, and time it. Change <strong>one</strong> thing in <code>car-3</code>, download, and time it again. For <code>right</code>, swap the two numbers.</p><p class="idea"><strong>Your design decision.</strong> A faster <code>forward</code> wins on the straights and is harder to steer in the bends. The best race car balances the two.</p></div></details>
+
+        <details class="lesson" id="step-7"><summary><span class="num">7</span><span class="st">Race day<span>One lap right round the room. Driver and timer swap each run.</span></span><span class="chev"></span></summary><div class="body"><p class="how"><strong>The course:</strong> one lap right round the room, outside all three rows of tables, back to the start line. In your pair one person <strong>drives</strong> and one <strong>times</strong>; swap for the second run.</p><p class="how"><strong>The rules:</strong> drive with the remote only. A stuck car is lifted back onto the course where it stopped, facing the way it was going, and the clock keeps running.</p><ol class="race" style="margin-top:0.9rem"><li><strong>1. Time trial, run 1</strong>One car at a time, or cars set off 15 seconds apart.</li><li><strong>2. Time trial, run 2</strong>Change one number first if you want to.</li><li><strong>3. The heat</strong>Four cars start together: cars 1–4, then cars 5–8. First back over the line wins.</li><li><strong>4. The final</strong>The top two from each heat: two laps.</li></ol><p class="idea"><strong>Test, change one thing, test again.</strong> Work out your car's average speed on its best lap: speed = distance ÷ time, using the lap length Mr. Rawson gives you.</p><h3>To go further</h3><ul><li><strong>Turbo.</strong> Add a fifth message, <code>turbo</code>, sent while you <span class="blk blk-input">shake</span> the remote, that sets both wheels to 100.</li><li>Turn the headlights green on <code>forward</code> and red on <code>stop</code>, with <span class="blk blk-tp">Set headlight color to</span>.</li><li>Design a second course with tape for another pair, and time their best lap.</li></ul></div></details>
+
+        <div class="credit-note">The button remote and car programs are Mr. Rawson's. Block pictures and screenshots are from <a href="https://makecode.microbit.org" target="_blank" rel="noopener">Microsoft MakeCode</a>, with the TPBot extension by ELECFREAKS. The tilt remote is on <a href="../coding-the-cars-2/">Coding the Cars 2</a>, and the robot car lessons on <a href="../tpbot/">Coding the TPBot</a>.</div>
+
+        <footer class="site-footer">The Vault · MYP Design · Robotics &amp; Control · 2026</footer>
+    </div>
+
+    <script>
+    (function () {
+        var all = Array.prototype.slice.call(document.querySelectorAll('details.lesson'));
+        var btn = document.getElementById('toggle-all');
+        function label() { btn.textContent = all.every(function (d) { return d.open; }) ? 'Close all' : 'Open all'; }
+        function fromHash() {
+            var d = location.hash && document.getElementById(location.hash.slice(1));
+            if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); }
+        }
+        btn.addEventListener('click', function () {
+            var open = !all.every(function (d) { return d.open; });
+            all.forEach(function (d) { d.open = open; });
+        });
+        all.forEach(function (d) {
+            d.addEventListener('toggle', function () {
+                label();
+                if (d.open && history.replaceState) history.replaceState(null, '', '#' + d.id);
+            });
+        });
+        window.addEventListener('hashchange', fromHash);
+        fromHash(); label();
+    })();
+    </script>
+</body>
+</html>
