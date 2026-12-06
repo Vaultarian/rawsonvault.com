@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../swirl.js"></script>
+<script src="../mods.js" data-game></script><script src="../cursors.js"></script>
+<script src="blockcode.js?v=20261126a"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LDLC Block creator — Jos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== LDLC — Block creator =====
+   Jos (26 Nov): make your own block. Three buttons at the top: Properties, Code and Animations.
+   Code is like Scratch (the real one, not Scratch Junior), but instead of Sounds it has Animations and Costumes.
+   Drag code pieces out, click them together, and press ▶ to try your block in the little stage. */
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body { font-family:'Nunito', sans-serif; color:#fff; overflow:hidden; user-select:none;
+       background:radial-gradient(ellipse at 50% 30%, #4a0010 0%, #1a0005 55%, #000 100%); }
+button { font-family:'Nunito', sans-serif; }
+#top { position:fixed; top:0; left:0; right:0; height:64px; display:flex; align-items:center; gap:14px; padding:0 18px;
+       background:#12000acc; border-bottom:2px solid #ff2a3d55; z-index:5; }
+.back-link { font-family:'Fredoka One', cursive; color:#ffffff66; text-decoration:none; font-size:1rem; }
+.back-link:hover { color:#fff; }
+h1 { font-family:'Fredoka One', cursive; font-weight:400; font-size:1.6rem; color:#ff2a3d; text-shadow:0 0 14px #ff2a3d88; }
+#name { font:800 1rem Nunito, sans-serif; color:#fff; background:#000; border:2px solid #ff2a3d77; border-radius:8px; padding:.3rem .6rem; width:170px; }
+#addGame { font-family:'Fredoka One', cursive; font-size:1rem; color:#12000a; background:#5dff8a; border:none; border-radius:10px; padding:.4rem .9rem; cursor:pointer;
+           box-shadow:0 0 14px #5dff8a66; }
+#addGame:hover { transform:scale(1.04); }
+#toast { position:fixed; left:50%; top:80px; transform:translateX(-50%); background:#1c0008; border:2px solid #5dff8a; border-radius:12px; padding:.7rem 1.1rem;
+         font-weight:800; z-index:90; display:none; max-width:520px; text-align:center; box-shadow:0 10px 30px #000a; }
+#tabs { display:flex; gap:6px; margin-left:auto; margin-right:auto; }
+#tabs button { font-family:'Fredoka One', cursive; font-size:1.05rem; color:#fff; background:#1c0008; border:2px solid #ff2a3d;
+               border-radius:10px; padding:.35rem 1.1rem; cursor:pointer; }
+#tabs button.on { background:#ff2a3d; }
+.page { position:fixed; top:64px; left:0; right:0; bottom:0; display:none; }
+.page.on { display:flex; }
+
+/* ---- Code ---- */
+#cats { width:84px; background:#12000a; border-right:2px solid #ff2a3d33; overflow-y:auto; padding:6px 0; }
+.cat { display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 2px; cursor:pointer; font-size:.72rem; font-weight:800; color:#ccc; }
+.cat i { width:22px; height:22px; border-radius:50%; border:2px solid #0004; }
+.cat.on { background:#ff2a3d22; color:#fff; }
+#palette { width:290px; background:#1a0108; border-right:2px solid #ff2a3d33; overflow-y:auto; padding:10px 10px 80px; position:relative; }
+#palette h3 { font-family:'Fredoka One', cursive; font-weight:400; font-size:1rem; margin:12px 0 8px; }
+#palette h3:first-child { margin-top:0; }
+#palette .pal-item { margin-bottom:8px; display:flex; }
+#palette .mkvar { font-weight:800; font-size:.85rem; color:#fff; background:#1c0008; border:2px solid #ff8c1a; border-radius:8px; padding:.3rem .7rem; cursor:pointer; margin-bottom:10px; }
+#trash { position:absolute; inset:0; display:none; align-items:center; justify-content:center; font-size:3rem; background:#ff2a3d22; pointer-events:none; }
+body.dragging #palette.over #trash { display:flex; }
+#ws { flex:1; position:relative; overflow:auto;
+      background-color:#160006; background-image:radial-gradient(#ffffff14 1px, transparent 1px); background-size:22px 22px; }
+#wsIn { position:relative; width:3000px; height:2000px; }
+.stack { position:absolute; }
+#right { width:360px; background:#12000a; border-left:2px solid #ff2a3d33; padding:12px; display:flex; flex-direction:column; gap:8px; }
+#stage { width:336px; height:210px; border:2px solid #ff2a3d; border-radius:6px; background:#000; display:block; outline:none; }
+.runrow { display:flex; gap:8px; align-items:center; }
+.runrow button { font-size:1.2rem; width:44px; height:36px; border-radius:8px; border:2px solid #ff2a3d; background:#1c0008; color:#fff; cursor:pointer; }
+#go { color:#5dff8a !important; }
+#halt { color:#ff2a3d !important; }
+.hint { font-size:.82rem; color:#ffffffaa; line-height:1.35; }
+
+/* ---- the code pieces ---- */
+.blk { display:inline-flex; flex-direction:column; align-items:flex-start; position:relative; cursor:grab; }
+.row { display:flex; align-items:center; gap:5px; padding:7px 10px; min-height:38px; font-weight:800; font-size:.88rem; color:#fff;
+       border-radius:5px; white-space:nowrap; border:1px solid #0003; text-shadow:0 1px 0 #0003; }
+.blk.hat > .row:first-child { border-radius:18px 18px 5px 5px; padding-top:12px; }
+.blk.cap > .row { border-radius:5px 5px 2px 2px; }
+.blk.rep, .blk.bool { display:inline-flex; vertical-align:middle; }
+.blk.rep > .row { border-radius:999px; padding:3px 10px; min-height:28px; }
+.blk.bool > .row { clip-path:polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); padding:3px 18px; min-height:28px; border:none; }
+.mouth { display:flex; flex-direction:column; min-height:26px; min-width:40px; margin-left:16px; padding:2px 0; }
+.arm { display:flex; }
+.armBar { width:16px; }
+.c-bottom { height:18px; width:110px; border-radius:0 0 5px 5px; }
+.c-mid { border-radius:0 5px 5px 0; }
+.stackList { display:flex; flex-direction:column; align-items:flex-start; }
+.in { font:800 .85rem Nunito, sans-serif; color:#222; background:#fff; border:none; border-radius:999px; padding:2px 8px; min-width:34px; width:46px; text-align:center; }
+.in.text { width:74px; }
+.dd { font:800 .82rem Nunito, sans-serif; color:#fff; background:#0002; border:1px solid #0004; border-radius:999px; padding:2px 8px; cursor:pointer; white-space:nowrap; }
+.boolSlot { display:inline-block; width:40px; height:24px; background:#0003; clip-path:polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); }
+.slotHot { outline:3px solid #fff; outline-offset:1px; }
+#ghost { position:absolute; height:6px; background:#fff; border-radius:3px; box-shadow:0 0 8px #fff; display:none; z-index:3; pointer-events:none; }
+#drag { position:fixed; z-index:50; pointer-events:none; filter:drop-shadow(0 8px 10px #000a); }
+.pop { position:fixed; z-index:60; background:#1c0008; border:2px solid #ff2a3d; border-radius:10px; padding:4px; max-height:60vh; overflow:auto;
+       box-shadow:0 10px 30px #000a; display:flex; flex-direction:column; }
+.pop button { text-align:left; font:800 .9rem Nunito, sans-serif; color:#fff; background:none; border:none; padding:.35rem .8rem; border-radius:6px; cursor:pointer; white-space:nowrap; }
+.pop button:hover, .pop button.on { background:#ff2a3d; }
+
+/* ---- Properties and Animations ---- */
+.sheet { flex:1; overflow-y:auto; padding:22px 30px; display:flex; gap:30px; flex-wrap:wrap; align-content:flex-start; align-items:flex-start; }
+.card { background:#1c0008; border:2px solid #ff2a3d55; border-radius:14px; padding:16px 18px; min-width:300px; }
+.psub { margin-left:18px; padding-left:12px; border-left:3px solid #ff2a3d77; font-weight:700; color:#ffd9de; }   /* the little things that come down */
+.pk { display:flex; align-items:center; gap:8px; }
+.unit { font-weight:700; font-size:.85rem; color:#ffffffaa; }
+.pnote { font-size:.82rem; color:#ffffffaa; margin:2px 0 6px 30px; max-width:300px; }
+.pdd { background:#ff2a3d55 !important; font-size:.9rem; padding:.25rem .8rem; }
+.two { display:inline-flex; border:2px solid #ff2a3d66; border-radius:8px; overflow:hidden; }
+.two button { font-weight:800; color:#fff; background:#1c0008; border:none; padding:.3rem .9rem; cursor:pointer; }
+.two button.on { background:#ff2a3d; }
+.card h2 { font-family:'Fredoka One', cursive; font-weight:400; font-size:1.2rem; color:#ff2a3d; margin-bottom:10px; }
+.prow { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:5px 0; font-weight:800; }
+.sw { position:relative; width:46px; height:26px; flex:none; }
+.sw input { opacity:0; width:100%; height:100%; position:absolute; cursor:pointer; margin:0; }
+.sw b { position:absolute; inset:0; background:#444; border-radius:99px; transition:.15s; pointer-events:none; }
+.sw b::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; background:#fff; border-radius:50%; transition:.15s; }
+.sw input:checked + b { background:#ff2a3d; }
+.sw input:checked + b::after { left:23px; }
+.prow input[type=range] { accent-color:#ff2a3d; width:150px; }
+.prow .num { font:800 .9rem Nunito, sans-serif; width:64px; background:#000; color:#fff; border:2px solid #ff2a3d77; border-radius:6px; padding:2px 6px; }
+.swatches { display:flex; gap:6px; flex-wrap:wrap; }
+.swatches button { width:28px; height:28px; border-radius:6px; border:2px solid #0006; cursor:pointer; }
+.swatches button.on { outline:3px solid #fff; }
+.costumes { display:grid; grid-template-columns:repeat(5, 76px); gap:8px; }
+.costumes button { background:#000; border:2px solid #ff2a3d44; border-radius:10px; padding:4px; cursor:pointer; color:#fff; font-size:.7rem; font-weight:800; }
+.costumes button.on { border-color:#ff2a3d; background:#ff2a3d33; }
+.costumes canvas { width:62px; height:62px; display:block; margin:0 auto 2px; }
+.alist { display:flex; flex-wrap:wrap; gap:6px; }
+.alist button { font-weight:800; color:#fff; background:#1c0008; border:2px solid #9966ff; border-radius:8px; padding:.3rem .7rem; cursor:pointer; }
+.alist button.on { background:#9966ff; }
+#animStage { width:220px; height:160px; background:#000; border:2px solid #ff2a3d; border-radius:8px; display:block; margin-top:10px; }
+
+/* ---- Jos (26 Nov): costumes on the right, and Paint new ---- */
+#cosSide { flex:1; min-height:0; overflow-y:auto; border-top:2px solid #ff2a3d33; padding-top:8px; }
+.cs-head { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.cs-head h2 { font-family:'Fredoka One', cursive; font-weight:400; font-size:1.1rem; color:#cf63cf; margin-right:auto; }
+.cs-head button { font-weight:800; font-size:.8rem; color:#fff; background:#1c0008; border:2px solid #cf63cf; border-radius:8px; padding:.25rem .55rem; cursor:pointer; }
+.cs-head button:hover { background:#cf63cf55; }
+.cs-list { display:grid; grid-template-columns:repeat(auto-fill, 74px); gap:7px; }
+.cs { position:relative; background:#000; border:2px solid #cf63cf44; border-radius:10px; padding:4px 3px 3px; cursor:pointer; font-size:.66rem; font-weight:800; text-align:center; color:#fff; }
+.cs.on { border-color:#cf63cf; background:#cf63cf33; }
+.cs canvas { width:56px; height:56px; display:block; margin:0 auto 2px; background:repeating-conic-gradient(#222 0 25%, #333 0 50%) 0 0 / 12px 12px; border-radius:4px; }
+.cs span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cs .x { position:absolute; top:-7px; right:-7px; width:20px; height:20px; border-radius:50%; border:none; background:#ff2a3d; color:#fff; font-size:.7rem; font-weight:900; cursor:pointer; display:none; }
+.cs .ed { position:absolute; top:-7px; left:-7px; width:20px; height:20px; border-radius:50%; border:none; background:#cf63cf; color:#fff; font-size:.65rem; cursor:pointer; display:none; }
+.cs:hover .x, .cs:hover .ed { display:block; }
+#paint { position:fixed; inset:0; background:#000c; z-index:80; display:none; align-items:center; justify-content:center; }
+#paint.on { display:flex; }
+.pbox { background:#1c0008; border:3px solid #cf63cf; border-radius:16px; padding:16px; display:flex; gap:14px; box-shadow:0 20px 60px #000; }
+.ptools { display:flex; flex-direction:column; gap:6px; }
+.ptools button { width:96px; font-weight:800; font-size:.85rem; color:#fff; background:#12000a; border:2px solid #cf63cf66; border-radius:8px; padding:.35rem; cursor:pointer; text-align:left; }
+.ptools button.on { background:#cf63cf; border-color:#cf63cf; }
+.pmid { position:relative; }
+#pc { width:420px; height:420px; display:block; border-radius:6px; cursor:crosshair; image-rendering:pixelated;
+      background:repeating-conic-gradient(#2a2a2a 0 25%, #3a3a3a 0 50%) 0 0 / 21px 21px; }
+#ptext { position:absolute; display:none; font:800 16px Nunito, sans-serif; background:#fff; color:#000; border:2px solid #cf63cf; border-radius:4px; padding:2px 4px; width:180px; }
+.pside { width:190px; display:flex; flex-direction:column; gap:10px; }
+.pside label { font-weight:800; font-size:.85rem; }
+.pcols { display:grid; grid-template-columns:repeat(6, 26px); gap:5px; }
+.pcols button { width:26px; height:26px; border-radius:6px; border:2px solid #0008; cursor:pointer; }
+.pcols button.on { outline:3px solid #fff; }
+.pside input[type=range] { accent-color:#cf63cf; width:100%; }
+.pside .pname { font:800 .95rem Nunito, sans-serif; background:#000; color:#fff; border:2px solid #cf63cf77; border-radius:8px; padding:.3rem .5rem; width:100%; }
+.pbtns { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; }
+.pbtns button { flex:1; font-weight:800; color:#fff; background:#12000a; border:2px solid #cf63cf; border-radius:8px; padding:.4rem .5rem; cursor:pointer; }
+.pbtns .save { background:#cf63cf; }
+</style>
+</head>
+<body>
+<div id="top">
+  <a class="back-link" href="levels.html">← Back</a>
+  <h1>BLOCK CREATOR</h1>
+  <input id="name" maxlength="24" title="Your block's name">
+  <button id="addGame" title="Put your block into the level creator">➕ Add to game</button>
+  <div id="tabs"><button data-t="props">Properties</button><button data-t="code" class="on">Code</button><button data-t="anims">Animations</button></div>
+</div>
+
+<div id="toast"></div>
+<div class="page" id="p-props"><div class="sheet" id="propSheet"></div></div>
+<div class="page on" id="p-code">
+  <div id="cats"></div>
+  <div id="palette"><div id="palIn"></div><div id="trash">🗑️</div></div>
+  <div id="ws"><div id="wsIn"><div id="ghost"></div></div></div>
+  <div id="right">
+    <canvas id="stage" width="672" height="420" tabindex="0"></canvas>
+    <div class="runrow"><button id="go" title="Go: start your code">▶</button><button id="halt" title="Stop">■</button>
+      <span class="hint">Click the stage, then the arrow keys move the hero (the white one).</span></div>
+    <p class="hint">Drag code pieces from the middle into the big space and click them together.
+      Drag one back to the middle to throw it away. Code under a yellow <b>when</b> piece runs when that happens.</p>
+    <div id="cosSide"></div>
+  </div>
+</div>
+<div class="page" id="p-anims"><div class="sheet" id="animSheet"></div></div>
+
+<!-- Jos (26 Nov): Paint new: paint your own costume -->
+<div id="paint"><div class="pbox">
+  <div class="ptools" id="ptools"></div>
+  <div class="pmid"><canvas id="pc" width="200" height="200"></canvas><input id="ptext" placeholder="Type, then Enter"></div>
+  <div class="pside">
+    <label>Name <input class="pname" id="pname" maxlength="20"></label>
+    <label>Colour</label><div class="pcols" id="pcols"></div>
+    <label>Size <input type="range" id="psize" min="1" max="30" value="6"></label>
+    <label style="display:flex;align-items:center;gap:8px">Filled shapes <span class="sw"><input type="checkbox" id="pfill"><b></b></span></label>
+    <div class="pbtns"><button id="pundo">↶ Undo</button><button id="pclear">Clear</button></div>
+    <div class="pbtns"><button id="pcancel">Cancel</button><button id="psave" class="save">Save costume</button></div>
+  </div>
+</div></div>
+
+<script>
+'use strict';
+/* ---------------------------------------------------------------------------------------------
+   The code pieces. Each one: its kind (category), its shape, its words, and the boxes in it.
+   Shapes: hat (a "when" piece, it starts a script), stack (a normal piece), c (it has a mouth, like repeat),
+   c2 (if / else: two mouths), cap (nothing can go under it), rep (a round one that gives a number or word),
+   bool (a pointy one that gives yes or no).
+   In the words, %name is a box: n = number, t = word, d = drop bar, b = a yes/no hole.
+   --------------------------------------------------------------------------------------------- */
+const CATS = [
+  ['move',  'Movement',   '#4c97ff'],
+  ['anim',  'Animations', '#9966ff'],
+  ['cost',  'Costumes',   '#cf63cf'],
+  ['event', 'Events',     '#ffbf00'],
+  ['ctrl',  'Control',    '#ffab19'],
+  ['sense', 'Sensing',    '#5cb1d6'],
+  ['op',    'Operators',  '#59c059'],
+  ['var',   'Variables',  '#ff8c1a']
+];
+const COLOR = Object.fromEntries(CATS.map(c => [c[0], c[2]]));
+const DARKER = { move:'#3373cc', anim:'#774dcb', cost:'#bd42bd', event:'#cc9900', ctrl:'#cf8b17', sense:'#2e8eb8', op:'#389438', var:'#db6e00' };
+const KEYS = ['space', 'up arrow', 'down arrow', 'left arrow', 'right arrow', 'any', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
+              'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const ANIMS = ['spin', 'bounce', 'wobble', 'pulse', 'shake', 'glitch', 'squash', 'jump', 'flip', 'run'];   // Jos: run = flick through the costumes
+const KILLS = ['explode', 'shrink away', 'melt', 'fall apart', 'glitch away', 'spin away'];
+const SHAPES = ['square', 'circle', 'triangle', 'star', 'slope', 'diamond'];
+/* the block pictures you can use as a costume (they come from block-creator-faces.png). Jos (26 Nov): a costume can be
+   anything: one of these, or one you paint yourself (Paint new). */
+const BLOCKPICS = [['Tile', 0, 0], ['Trigger', 0, 1], ['Door', 0, 2], ['Text block', 0, 3], ['Follow', 1, 0],
+                  ['Shake', 1, 1], ['Glitch', 1, 2], ['Camera', 1, 3], ['Repeating trigger', 2, 0], ['Edit controls', 2, 1]];
+const BACKGROUNDS = ['Dark', 'Night sky', 'Lava', 'Grass', 'Grid'];
+const D = (opts, v) => ({ t:'d', opts, v:v === undefined ? (typeof opts === 'string' ? '' : opts[0]) : v });
+const N = v => ({ t:'n', v }), TX = v => ({ t:'t', v }), B = () => ({ t:'b' });
+const DEFS = [
+  // Movement (Jos: move forward ^ by ___, with a rise bar: forward, backward, up, down; follow hero; tilt)
+  { op:'move',     cat:'move', s:'stack', w:'move %dir by %n blocks', a:{ dir:D(['forward', 'backward', 'up', 'down']), n:N(1) } },
+  { op:'turnR',    cat:'move', s:'stack', w:'tilt ↻ %n degrees', a:{ n:N(15) } },
+  { op:'turnL',    cat:'move', s:'stack', w:'tilt ↺ %n degrees', a:{ n:N(15) } },
+  { op:'goTo',     cat:'move', s:'stack', w:'go to %where', a:{ where:D(['hero', 'random spot', 'middle']) } },
+  { op:'goXY',     cat:'move', s:'stack', w:'go to x: %x y: %y', a:{ x:N(0), y:N(0) } },
+  { op:'glide',    cat:'move', s:'stack', w:'glide %s secs to x: %x y: %y', a:{ s:N(1), x:N(0), y:N(0) } },
+  { op:'follow',   cat:'move', s:'stack', w:'follow %who at speed %n', a:{ who:D(['hero', 'mouse']), n:N(3) } },
+  { op:'unfollow', cat:'move', s:'stack', w:'stop following', a:{} },
+  { op:'tiltTo',   cat:'move', s:'stack', w:'set tilt to %n', a:{ n:N(90) } },
+  { op:'pointAt',  cat:'move', s:'stack', w:'point towards %who', a:{ who:D(['hero', 'mouse']) } },
+  { op:'chX',      cat:'move', s:'stack', w:'change x by %n', a:{ n:N(1) } },
+  { op:'setX',     cat:'move', s:'stack', w:'set x to %n', a:{ n:N(0) } },
+  { op:'chY',      cat:'move', s:'stack', w:'change y by %n', a:{ n:N(1) } },
+  { op:'setY',     cat:'move', s:'stack', w:'set y to %n', a:{ n:N(0) } },
+  { op:'edge',     cat:'move', s:'stack', w:'if on edge, bounce', a:{} },
+  { op:'xPos',     cat:'move', s:'rep',   w:'x position', a:{} },
+  { op:'yPos',     cat:'move', s:'rep',   w:'y position', a:{} },
+  { op:'tilt',     cat:'move', s:'rep',   w:'tilt', a:{} },
+  // Animations (instead of Sounds)
+  { op:'play',     cat:'anim', s:'stack', w:'play animation %a', a:{ a:D(ANIMS) } },
+  { op:'playDone', cat:'anim', s:'stack', w:'play animation %a until done', a:{ a:D(ANIMS) } },
+  { op:'stopAnims',cat:'anim', s:'stack', w:'stop all animations', a:{} },
+  { op:'kill',     cat:'anim', s:'stack', w:'play kill animation %k', a:{ k:D(KILLS) } },
+  { op:'aSpeed',   cat:'anim', s:'stack', w:'set animation speed to %n %', a:{ n:N(100) } },
+  { op:'chSize',   cat:'anim', s:'stack', w:'change size by %n', a:{ n:N(10) } },
+  { op:'setSize',  cat:'anim', s:'stack', w:'set size to %n %', a:{ n:N(100) } },
+  { op:'show',     cat:'anim', s:'stack', w:'show', a:{} },
+  { op:'hide',     cat:'anim', s:'stack', w:'hide', a:{} },
+  { op:'setFx',    cat:'anim', s:'stack', w:'set %fx effect to %n', a:{ fx:D(['colour', 'ghost', 'glitch', 'pixelate']), n:N(0) } },
+  { op:'chFx',     cat:'anim', s:'stack', w:'change %fx effect by %n', a:{ fx:D(['colour', 'ghost', 'glitch', 'pixelate']), n:N(25) } },
+  { op:'clearFx',  cat:'anim', s:'stack', w:'clear effects', a:{} },
+  { op:'size',     cat:'anim', s:'rep',   w:'size', a:{} },
+  // Costumes
+  { op:'nextCos',  cat:'cost', s:'stack', w:'next costume', a:{} },
+  { op:'setCos',   cat:'cost', s:'stack', w:'set costume to %c', a:{ c:D('COSTS') } },
+  { op:'setBg',    cat:'cost', s:'stack', w:'change background to %b', a:{ b:D(BACKGROUNDS) } },
+  { op:'nextBg',   cat:'cost', s:'stack', w:'next background', a:{} },
+  { op:'addShape', cat:'cost', s:'stack', w:'add %sh in background', a:{ sh:D(SHAPES) } },
+  { op:'clearBg',  cat:'cost', s:'stack', w:'clear background shapes', a:{} },
+  { op:'setShape', cat:'cost', s:'stack', w:'change shape to %sh', a:{ sh:D(SHAPES) } },
+  { op:'cosNum',   cat:'cost', s:'rep',   w:'costume number', a:{} },
+  { op:'bgNum',    cat:'cost', s:'rep',   w:'background number', a:{} },
+  // Events
+  { op:'whenStart',cat:'event', s:'hat', w:'when the level starts ▶', a:{} },
+  { op:'whenTouch',cat:'event', s:'hat', w:'when the hero touches me', a:{} },
+  { op:'whenKey',  cat:'event', s:'hat', w:'when %k key pressed', a:{ k:D(KEYS) } },
+  { op:'whenClick',cat:'event', s:'hat', w:'when this block is clicked', a:{} },
+  { op:'whenGrp',  cat:'event', s:'hat', w:'when trigger with group ID %n goes off', a:{ n:N(1) } },
+  { op:'whenGet',  cat:'event', s:'hat', w:'when I receive %m', a:{ m:D('MSGS') } },
+  { op:'send',     cat:'event', s:'stack', w:'send %m', a:{ m:D('MSGS') } },
+  { op:'sendWait', cat:'event', s:'stack', w:'send %m and wait', a:{ m:D('MSGS') } },
+  // Control
+  { op:'wait',     cat:'ctrl', s:'stack', w:'wait %n seconds', a:{ n:N(1) } },
+  { op:'repeat',   cat:'ctrl', s:'c',     w:'repeat %n', a:{ n:N(10) } },
+  { op:'forever',  cat:'ctrl', s:'c',     w:'forever', a:{}, end:true },
+  { op:'if',       cat:'ctrl', s:'c',     w:'if %b then', a:{ b:B() } },
+  { op:'ifElse',   cat:'ctrl', s:'c2',    w:'if %b then', a:{ b:B() } },
+  { op:'waitUntil',cat:'ctrl', s:'stack', w:'wait until %b', a:{ b:B() } },
+  { op:'repUntil', cat:'ctrl', s:'c',     w:'repeat until %b', a:{ b:B() } },
+  { op:'stop',     cat:'ctrl', s:'cap',   w:'stop %what', a:{ what:D(['all', 'this script']) } },
+  { op:'copy',     cat:'ctrl', s:'stack', w:'make a copy of myself', a:{} },
+  { op:'whenCopy', cat:'ctrl', s:'hat',   w:'when I start as a copy', a:{} },
+  { op:'delCopy',  cat:'ctrl', s:'cap',   w:'delete this copy', a:{} },
+  // Sensing
+  { op:'touching', cat:'sense', s:'bool', w:'touching %what ?', a:{ what:D(['hero', 'edge', 'mouse']) } },
+  { op:'keyDown',  cat:'sense', s:'bool', w:'key %k pressed?', a:{ k:D(KEYS) } },
+  { op:'ground',   cat:'sense', s:'bool', w:'hero on the ground?', a:{} },
+  { op:'dist',     cat:'sense', s:'rep',  w:'distance to %what', a:{ what:D(['hero', 'mouse']) } },
+  { op:'heroX',    cat:'sense', s:'rep',  w:'hero x', a:{} },
+  { op:'heroY',    cat:'sense', s:'rep',  w:'hero y', a:{} },
+  { op:'timer',    cat:'sense', s:'rep',  w:'timer', a:{} },
+  { op:'resetT',   cat:'sense', s:'stack', w:'reset timer', a:{} },
+  // Operators
+  { op:'add',  cat:'op', s:'rep', w:'%a + %b', a:{ a:N(''), b:N('') } },
+  { op:'sub',  cat:'op', s:'rep', w:'%a - %b', a:{ a:N(''), b:N('') } },
+  { op:'mul',  cat:'op', s:'rep', w:'%a × %b', a:{ a:N(''), b:N('') } },
+  { op:'div',  cat:'op', s:'rep', w:'%a ÷ %b', a:{ a:N(''), b:N('') } },
+  { op:'rand', cat:'op', s:'rep', w:'pick random %a to %b', a:{ a:N(1), b:N(10) } },
+  { op:'gt',   cat:'op', s:'bool', w:'%a > %b', a:{ a:TX(''), b:TX(50) } },
+  { op:'lt',   cat:'op', s:'bool', w:'%a < %b', a:{ a:TX(''), b:TX(50) } },
+  { op:'eq',   cat:'op', s:'bool', w:'%a = %b', a:{ a:TX(''), b:TX(50) } },
+  { op:'and',  cat:'op', s:'bool', w:'%a and %b', a:{ a:B(), b:B() } },
+  { op:'or',   cat:'op', s:'bool', w:'%a or %b', a:{ a:B(), b:B() } },
+  { op:'not',  cat:'op', s:'bool', w:'not %a', a:{ a:B() } },
+  { op:'join', cat:'op', s:'rep', w:'join %a %b', a:{ a:TX('apple '), b:TX('banana') } },
+  { op:'mod',  cat:'op', s:'rep', w:'%a mod %b', a:{ a:N(''), b:N('') } },
+  { op:'round',cat:'op', s:'rep', w:'round %a', a:{ a:N('') } },
+  // Variables (the pieces for each variable are made from the list of variables)
+  { op:'setVar',  cat:'var', s:'stack', w:'set %v to %n', a:{ v:D('VARS'), n:TX(0) } },
+  { op:'chVar',   cat:'var', s:'stack', w:'change %v by %n', a:{ v:D('VARS'), n:N(1) } },
+  { op:'showVar', cat:'var', s:'stack', w:'show variable %v', a:{ v:D('VARS') } },
+  { op:'hideVar', cat:'var', s:'stack', w:'hide variable %v', a:{ v:D('VARS') } }
+];
+const DEF = Object.fromEntries(DEFS.map(d => [d.op, d]));
+DEF.var = { op:'var', cat:'var', s:'rep', w:'%name', a:{} };      // a variable's own round piece
+
+/* ---------- what you made: saved in this browser ---------- */
+const KEY = 'ldlc-blockcreator-v1';
+let made = load();
+function fresh() {
+  return { name:'My block', props:{ collision:true, deadly:false, visible:true, action:true, gravity:false, bouncy:false, bounce:50,
+                                     crush:false, triggers:false, attraction:false, destroy:false, needed:false, disguise:false, dcollide:false, devilmax:false,
+                                     size:1, colour:'#ff2a3d', follow:'nothing', followSpeed:3 },
+           costume:0, costumes:[{ name:'Tile', k:'block', b:0 }], kill:'explode', scripts:[], vars:['my variable'], msgs:['message1'] };
+}
+function load() {
+  try {
+    const m = JSON.parse(localStorage.getItem(KEY));
+    if (m && m.scripts) {
+      if (!m.costumes) { m.costumes = [{ name:(BLOCKPICS[m.costume || 0] || BLOCKPICS[0])[0], k:'block', b:m.costume || 0 }]; m.costume = 0; }   // from before costumes could be anything
+      return Object.assign(fresh(), m);
+    }
+  } catch (e) {}
+  return fresh();
+}
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(made)); } catch (e) {} }, 200); }
+
+const $ = id => document.getElementById(id);
+function el(tag, attrs, kids) { const e = Object.assign(document.createElement(tag), attrs || {}); (kids || []).forEach(k => k != null && e.append(k)); return e; }
+
+/* ---------- the three buttons at the top ---------- */
+$('name').value = made.name;
+$('name').addEventListener('input', () => { made.name = $('name').value; save(); });
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.t));
+  if (b.dataset.t === 'props') drawProps();
+  if (b.dataset.t === 'anims') drawAnims();
+}));
+
+/* ---------- the LDLC drop bar (not the computer's) ---------- */
+let pop = null;
+function closePop() { if (pop) { pop.remove(); pop = null; } }
+function openPop(r, items, cur, choose) {
+  closePop();
+  pop = el('div', { className:'pop' });
+  items.forEach(([v, t]) => pop.append(el('button', { textContent:t, className:String(v) === String(cur) ? 'on' : '',
+                                                      onclick:e => { e.stopPropagation(); closePop(); choose(v); } })));
+  document.body.append(pop);
+  const h = pop.offsetHeight, w = pop.offsetWidth;
+  pop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px';
+  pop.style.top = (innerHeight - r.bottom > h + 10 ? r.bottom + 4 : Math.max(6, r.top - h - 4)) + 'px';
+}
+addEventListener('pointerdown', e => { if (pop && !pop.contains(e.target)) closePop(); }, true);
+function optionsFor(o) {
+  if (o === 'VARS') return made.vars.map(v => [v, v]);
+  if (o === 'COSTS') return made.costumes.map(c => [c.name, c.name]);
+  if (o === 'MSGS') return made.msgs.map(m => [m, m]).concat([['__new', 'New message…']]);
+  return o.map(v => [v, v]);
+}
+
+/* ---------- making and drawing code pieces ---------- */
+function newBlock(op, extra) {
+  const d = DEF[op], b = { op, a:{} };
+  Object.entries(d.a).forEach(([k, s]) => { b.a[k] = s.t === 'b' ? null : (s.t === 'd' && typeof s.opts === 'string' ? (s.opts === 'VARS' ? made.vars[0] || '' : s.opts === 'COSTS' ? made.costumes[0].name : made.msgs[0] || '') : s.v); });
+  if (d.s === 'c' || d.s === 'c2') b.inner = [];
+  if (d.s === 'c2') b.inner2 = [];
+  return Object.assign(b, extra || {});
+}
+function render(b, where) {                   // where = { list, i } in a stack, or { parent, key } in a box, or null in the palette
+  const d = DEF[b.op], col = COLOR[d.cat], dark = DARKER[d.cat];
+  const blk = el('div', { className:'blk ' + d.s });
+  blk._b = b; blk._where = where;
+  const row = el('div', { className:'row' });
+  row.style.background = col; row.style.borderColor = dark;
+  const words = b.op === 'var' ? [b.name] : d.w.split(/(%\w+)/);
+  words.forEach(part => {
+    if (!part) return;
+    if (part[0] !== '%' || b.op === 'var') { row.append(el('span', { textContent:part.trim() })); return; }
+    const k = part.slice(1), spec = d.a[k], v = b.a[k];
+    if (v && typeof v === 'object') { row.append(render(v, { parent:b, key:k })); return; }
+    if (spec.t === 'b') { const s = el('span', { className:'boolSlot' }); s._slot = { parent:b, key:k, bool:true }; row.append(s); return; }
+    if (spec.t === 'd') {
+      const btn = el('span', { className:'dd', textContent:(v === '' ? '—' : v) + ' ▾' });
+      btn.style.background = dark;
+      btn.addEventListener('pointerdown', e => e.stopPropagation());
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        openPop(btn.getBoundingClientRect(), optionsFor(spec.opts), v, nv => {
+          if (nv === '__new') { const name = askName('New message', 'message' + (made.msgs.length + 1)); if (!name) return; if (!made.msgs.includes(name)) made.msgs.push(name); nv = name; }
+          b.a[k] = nv; save(); redraw();
+        });
+      });
+      row.append(btn); return;
+    }
+    const inp = el('input', { className:'in' + (spec.t === 't' ? ' text' : ''), value:v, type:'text' });
+    inp.style.width = Math.max(34, 12 + String(v).length * 8.5) + 'px';
+    inp._slot = { parent:b, key:k, bool:false };
+    inp.addEventListener('pointerdown', e => e.stopPropagation());
+    inp.addEventListener('input', () => {
+      b.a[k] = spec.t === 'n' && inp.value.trim() !== '' && !isNaN(inp.value) ? parseFloat(inp.value) : inp.value;
+      inp.style.width = Math.max(34, 12 + inp.value.length * 8.5) + 'px'; save();
+    });
+    row.append(inp);
+  });
+  blk.append(row);
+  if (d.s === 'c' || d.s === 'c2') {
+    const mouth = (list, label) => {
+      const arm = el('div', { className:'arm' });
+      const bar = el('div', { className:'armBar' }); bar.style.background = col;
+      const m = el('div', { className:'mouth stackList' });
+      m._list = list;
+      list.forEach((x, i) => m.append(render(x, { list, i })));
+      arm.append(bar, m);
+      blk.append(arm);
+      if (label) { const r = el('div', { className:'row c-mid', textContent:label }); r.style.background = col; r.style.borderColor = dark; blk.append(r); }
+    };
+    mouth(b.inner, d.s === 'c2' ? 'else' : null);
+    if (d.s === 'c2') mouth(b.inner2);
+    const bot = el('div', { className:'c-bottom' + (d.end ? '' : '') }); bot.style.background = col;
+    blk.append(bot);
+  }
+  return blk;
+}
+function askName(title, def) {
+  const n = prompt(title + ':', def);
+  return n && n.trim() ? n.trim().slice(0, 30) : null;
+}
+
+/* ---------- the categories and the palette ---------- */
+let cat = 'move';
+function drawCats() {
+  $('cats').innerHTML = '';
+  CATS.forEach(([id, name, col]) => {
+    const i = el('i'); i.style.background = col;
+    $('cats').append(el('div', { className:'cat' + (id === cat ? ' on' : ''), onclick:() => { cat = id; drawCats(); jumpTo(id); } }, [i, el('span', { textContent:name })]));
+  });
+}
+function drawPalette() {
+  const p = $('palIn'); p.innerHTML = '';
+  CATS.forEach(([id, name]) => {
+    p.append(el('h3', { textContent:name, id:'h-' + id }));
+    if (id === 'var') {
+      p.append(el('button', { className:'mkvar', textContent:'Make a variable', onclick:() => {
+        const n = askName('New variable name', 'variable ' + (made.vars.length + 1)); if (!n || made.vars.includes(n)) return;
+        made.vars.push(n); save(); drawPalette(); jumpTo('var');
+      } }));
+      made.vars.forEach(v => { const r = render({ op:'var', name:v, a:{} }, null); r._pal = { op:'var', name:v }; p.append(el('div', { className:'pal-item' }, [r])); });
+    }
+    DEFS.filter(d => d.cat === id).forEach(d => {
+      if (id === 'var' && !made.vars.length) return;
+      const r = render(newBlock(d.op), null); r._pal = { op:d.op };
+      r.querySelectorAll('input').forEach(x => { x.readOnly = true; });
+      p.append(el('div', { className:'pal-item' }, [r]));
+    });
+  });
+}
+function jumpTo(id) { const h = $('h-' + id); if (h) $('palette').scrollTop = h.offsetTop - 6; }
+$('palette').addEventListener('scroll', () => {
+  let now = CATS[0][0];
+  CATS.forEach(([id]) => { const h = $('h-' + id); if (h && h.offsetTop - 30 <= $('palette').scrollTop) now = id; });
+  if (now !== cat) { cat = now; drawCats(); }
+});
+
+/* ---------- the big space where your code goes ---------- */
+function redraw() {
+  const w = $('wsIn');
+  w.querySelectorAll('.stack').forEach(s => s.remove());
+  made.scripts = made.scripts.filter(s => s.list.length);
+  made.scripts.forEach(s => {
+    const st = el('div', { className:'stack stackList' });
+    st.style.left = s.x + 'px'; st.style.top = s.y + 'px'; st._script = s; st._list = s.list;
+    s.list.forEach((b, i) => st.append(render(b, { list:s.list, i })));
+    w.append(st);
+  });
+  save();
+}
+
+/* ---------- dragging ---------- */
+let drag = null;   // { what:[blocks] or a reporter block, kind:'stack'|'rep'|'bool', dx, dy, el }
+function startDrag(e, blk) {
+  if (e.button !== 0) return;
+  const r = blk.getBoundingClientRect();
+  let what, kind;
+  const d = DEF[blk._b.op];
+  if (blk._pal) {                                       // a new one, out of the palette
+    const nb = blk._pal.op === 'var' ? { op:'var', name:blk._pal.name, a:{} } : newBlock(blk._pal.op);
+    what = d.s === 'rep' || d.s === 'bool' ? nb : [nb];
+  } else if (d.s === 'rep' || d.s === 'bool') {        // a round or pointy one, out of a box
+    what = blk._b;
+    if (blk._where && blk._where.parent) {
+      const spec = DEF[blk._where.parent.op].a[blk._where.key];
+      blk._where.parent.a[blk._where.key] = spec.t === 'b' ? null : spec.v;
+    } else if (blk._where && blk._where.list) blk._where.list.splice(blk._where.i, 1);
+  } else {                                              // this piece and every piece under it
+    what = blk._where.list.splice(blk._where.i);
+  }
+  kind = d.s === 'rep' ? 'rep' : d.s === 'bool' ? 'bool' : 'stack';
+  drag = { what, kind, dx:e.clientX - r.left, dy:e.clientY - r.top };
+  redraw();
+  const box = el('div', { id:'drag' });
+  if (kind === 'stack') { const sl = el('div', { className:'stackList' }); what.forEach((b, i) => sl.append(render(b, { list:what, i }))); box.append(sl); }
+  else box.append(render(what, null));
+  document.body.append(box); drag.el = box;
+  document.body.classList.add('dragging');
+  moveDrag(e);
+  e.preventDefault();
+}
+document.addEventListener('pointerdown', e => {
+  const blk = e.target.closest('.blk');
+  if (!blk || e.target.closest('input') || e.target.closest('.dd')) return;
+  if (!blk.closest('#palIn') && !blk.closest('#wsIn')) return;
+  closePop();
+  startDrag(e, blk);
+});
+let snap = null;
+function moveDrag(e) {
+  if (!drag) return;
+  drag.el.style.left = (e.clientX - drag.dx) + 'px'; drag.el.style.top = (e.clientY - drag.dy) + 'px';
+  const pr = $('palette').getBoundingClientRect();
+  $('palette').classList.toggle('over', e.clientX < pr.right);
+  document.querySelectorAll('.slotHot').forEach(x => x.classList.remove('slotHot'));
+  snap = null; $('ghost').style.display = 'none';
+  if (e.clientX < pr.right) return;
+  const x = e.clientX - drag.dx, y = e.clientY - drag.dy;
+  if (drag.kind !== 'stack') {                          // round and pointy ones go into a box
+    let best = null, bd = 40;
+    document.querySelectorAll('#wsIn input.in, #wsIn .boolSlot').forEach(s => {
+      if (!s._slot || (drag.kind === 'rep' && s._slot.bool)) return;   // a round one can't go in a pointy hole
+      const r = s.getBoundingClientRect(), dd = Math.hypot(r.left - x, r.top + r.height / 2 - (y + 14));
+      if (dd < bd) { bd = dd; best = s; }
+    });
+    if (best) { best.classList.add('slotHot'); snap = { slot:best._slot }; }
+    return;
+  }
+  const top = drag.what[0], last = drag.what[drag.what.length - 1];
+  const isHat = DEF[top.op].s === 'hat', isCap = DEF[last.op].s === 'cap' || DEF[last.op].end;
+  let best = null, bd = 34;
+  const consider = (px, py, s) => { const dd = Math.hypot(px - x, py - y); if (dd < bd) { bd = dd; best = s; } };
+  const wr = $('wsIn').getBoundingClientRect();
+  document.querySelectorAll('#wsIn .stackList').forEach(list => {
+    if (!list._list) return;
+    const kids = [...list.children].filter(c => c.classList.contains('blk'));
+    const lr = list.getBoundingClientRect();
+    if (!isHat && list.classList.contains('mouth') && !kids.length) consider(lr.left, lr.top, { list:list._list, i:0, gx:lr.left, gy:lr.top });
+    if (!isHat && list.classList.contains('mouth') && kids.length) consider(lr.left, lr.top - 4, { list:list._list, i:0, gx:lr.left, gy:lr.top });
+    kids.forEach((k, i) => {
+      const kd = DEF[k._b.op];
+      if (isHat || kd.s === 'cap' || kd.end) return;
+      const r = k.getBoundingClientRect();
+      consider(r.left, r.bottom, { list:list._list, i:i + 1, gx:r.left, gy:r.bottom });
+    });
+    // on top of a whole script (not a hat on top, and nothing can go above a hat)
+    if (list._script && kids.length && !isCap && DEF[kids[0]._b.op].s !== 'hat') {
+      const r = kids[0].getBoundingClientRect(), h = drag.el.getBoundingClientRect().height;
+      consider(r.left, r.top - h, { list:list._list, i:0, gx:r.left, gy:r.top, above:list._script, h });
+    }
+  });
+  if (best) {
+    snap = best;
+    const g = $('ghost'); g.style.display = 'block'; g.style.width = '90px';
+    g.style.left = (best.gx - wr.left) + 'px'; g.style.top = (best.gy - wr.top - 3) + 'px';
+  }
+}
+document.addEventListener('pointermove', moveDrag);
+document.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const pr = $('palette').getBoundingClientRect(), wr = $('wsIn').getBoundingClientRect();
+  const onPalette = e.clientX < pr.right;
+  if (!onPalette) {
+    if (snap && snap.slot) snap.slot.parent.a[snap.slot.key] = drag.what;
+    else if (snap && drag.kind === 'stack') {
+      snap.list.splice(snap.i, 0, ...drag.what);
+      if (snap.above) snap.above.y -= snap.h;
+    } else {
+      const x = e.clientX - drag.dx - wr.left, y = e.clientY - drag.dy - wr.top;
+      made.scripts.push({ x:Math.max(0, Math.round(x)), y:Math.max(0, Math.round(y)), list:drag.kind === 'stack' ? drag.what : [drag.what] });
+    }
+  }
+  drag.el.remove(); drag = null; snap = null;
+  document.body.classList.remove('dragging'); $('palette').classList.remove('over'); $('ghost').style.display = 'none';
+  redraw();
+});
+
+/* ---------------------------------------------------------------------------------------------
+   The little stage: try your block. 16 × 10 squares. Your block, and the hero (white) that the arrow keys move.
+   Each script runs a little bit every frame, so a forever loop doesn't freeze the page.
+   --------------------------------------------------------------------------------------------- */
+const cv = $('stage'), g = cv.getContext('2d');
+const SQ = 42, COLS = 16, ROWS = 10;
+const faces = new Image(); faces.src = 'block-creator-faces.png';
+let sp, hero, threads = [], keys = new Set(), mouse = { x:8, y:5 }, startT = 0, running = false, bgShapes = [];
+function resetStage() {
+  sp = { x:7, y:4, tilt:0, size:made.props.size * 100, shown:made.props.visible, cos:made.costume, bg:0, anims:[], fx:{ colour:0, ghost:0, glitch:0, pixelate:0 },
+         follow:null, fspeed:3, aspeed:100, shape:'square', dead:null, vars:Object.fromEntries(made.vars.map(v => [v, 0])), seen:new Set(), touchWas:false };
+  hero = { x:2, y:8 }; bgShapes = []; threads = []; startT = performance.now();
+}
+resetStage();
+function hats(op, test) {
+  made.scripts.forEach(s => { const h = s.list[0]; if (h && h.op === op && (!test || test(h))) threads.push({ gen:runList(s.list.slice(1)), script:s }); });
+}
+function go() { resetStage(); running = true; hats('whenStart'); }
+$('go').onclick = go;
+$('halt').onclick = () => { threads = []; running = false; sp.follow = null; };
+const now = () => performance.now() / 1000;
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const touchingHero = () => Math.abs(sp.x - hero.x) < (sp.size / 100 + .8) / 2 + .1 && Math.abs(sp.y - hero.y) < (sp.size / 100 + .8) / 2 + .1;
+function val(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v !== 'object') return v;
+  const a = k => val(v.a[k]);
+  switch (v.op) {
+    case 'var': return sp.vars[v.name] === undefined ? 0 : sp.vars[v.name];
+    case 'xPos': return Math.round(sp.x * 100) / 100;
+    case 'yPos': return Math.round(sp.y * 100) / 100;
+    case 'tilt': return sp.tilt;
+    case 'size': return Math.round(sp.size);
+    case 'cosNum': return sp.cos + 1;
+    case 'bgNum': return sp.bg + 1;
+    case 'touching': return a('what') === 'hero' ? touchingHero() : a('what') === 'edge' ? (sp.x <= 0 || sp.y <= 0 || sp.x >= COLS - 1 || sp.y >= ROWS - 1) :
+                            Math.abs(mouse.x - sp.x - .5) < .6 && Math.abs(mouse.y - sp.y - .5) < .6;
+    case 'keyDown': return a('k') === 'any' ? keys.size > 0 : keys.has(a('k'));
+    case 'ground': return hero.y >= ROWS - 2;
+    case 'dist': { const t = a('what') === 'hero' ? hero : { x:mouse.x - .5, y:mouse.y - .5 }; return Math.round(Math.hypot(t.x - sp.x, t.y - sp.y) * 100) / 100; }
+    case 'heroX': return hero.x;
+    case 'heroY': return hero.y;
+    case 'timer': return Math.round((performance.now() - startT) / 100) / 10;
+    case 'add': return num(a('a')) + num(a('b'));
+    case 'sub': return num(a('a')) - num(a('b'));
+    case 'mul': return num(a('a')) * num(a('b'));
+    case 'div': return num(a('b')) === 0 ? 0 : num(a('a')) / num(a('b'));
+    case 'mod': { const b = num(a('b')); return b === 0 ? 0 : ((num(a('a')) % b) + b) % b; }
+    case 'round': return Math.round(num(a('a')));
+    case 'rand': { const lo = num(a('a')), hi = num(a('b')); return Number.isInteger(lo) && Number.isInteger(hi) ? lo + Math.floor(Math.random() * (hi - lo + 1)) : lo + Math.random() * (hi - lo); }
+    case 'gt': return num(a('a')) > num(a('b'));
+    case 'lt': return num(a('a')) < num(a('b'));
+    case 'eq': return String(a('a')).toLowerCase() === String(a('b')).toLowerCase();
+    case 'and': return !!a('a') && !!a('b');
+    case 'or': return !!a('a') || !!a('b');
+    case 'not': return !a('a');
+    case 'join': return String(a('a')) + String(a('b'));
+  }
+  return '';
+}
+const STOP = Symbol('stop');
+function* waitSecs(s) { const end = now() + s; while (now() < end) yield; }
+function* runList(list) { for (const b of list) { const r = yield* runBlock(b); if (r === STOP) return STOP; } }
+function animLen(n) { return ({ run:1, spin:.8, bounce:.6, wobble:.7, pulse:.6, shake:.5, glitch:.6, squash:.5, jump:.6, flip:.6 })[n] || .6; }
+function* runBlock(b) {
+  const a = k => val(b.a[k]);
+  const clampSp = () => { sp.x = Math.max(0, Math.min(COLS - 1, sp.x)); sp.y = Math.max(0, Math.min(ROWS - 1, sp.y)); };
+  switch (b.op) {
+    case 'move': {
+      const n = num(a('n')), t = sp.tilt * Math.PI / 180, dir = a('dir');
+      if (dir === 'up') sp.y -= n; else if (dir === 'down') sp.y += n;
+      else { const k = dir === 'backward' ? -n : n; sp.x += Math.cos(t) * k; sp.y += Math.sin(t) * k; }
+      clampSp(); break;
+    }
+    case 'turnR': sp.tilt = (sp.tilt + num(a('n'))) % 360; break;
+    case 'turnL': sp.tilt = (sp.tilt - num(a('n'))) % 360; break;
+    case 'tiltTo': sp.tilt = num(a('n')); break;
+    case 'goTo': { const w = a('where'); if (w === 'hero') { sp.x = hero.x; sp.y = hero.y; } else if (w === 'middle') { sp.x = 7.5; sp.y = 4.5; }
+                   else { sp.x = Math.floor(Math.random() * COLS); sp.y = Math.floor(Math.random() * ROWS); } break; }
+    case 'goXY': sp.x = num(a('x')); sp.y = num(a('y')); clampSp(); break;
+    case 'glide': {
+      const x0 = sp.x, y0 = sp.y, x1 = num(a('x')), y1 = num(a('y')), s = Math.max(.01, num(a('s'))), t0 = now();
+      while (now() < t0 + s) { const k = (now() - t0) / s; sp.x = x0 + (x1 - x0) * k; sp.y = y0 + (y1 - y0) * k; yield; }
+      sp.x = x1; sp.y = y1; clampSp(); break;
+    }
+    case 'follow': sp.follow = a('who'); sp.fspeed = num(a('n')); break;
+    case 'unfollow': sp.follow = null; break;
+    case 'pointAt': { const t = a('who') === 'hero' ? hero : { x:mouse.x - .5, y:mouse.y - .5 }; sp.tilt = Math.round(Math.atan2(t.y - sp.y, t.x - sp.x) * 180 / Math.PI); break; }
+    case 'chX': sp.x += num(a('n')); clampSp(); break;
+    case 'setX': sp.x = num(a('n')); clampSp(); break;
+    case 'chY': sp.y += num(a('n')); clampSp(); break;
+    case 'setY': sp.y = num(a('n')); clampSp(); break;
+    case 'edge': if (sp.x <= 0 || sp.x >= COLS - 1) sp.tilt = 180 - sp.tilt; if (sp.y <= 0 || sp.y >= ROWS - 1) sp.tilt = -sp.tilt; clampSp(); break;
+    case 'play': sp.anims.push({ n:a('a'), t:0, len:animLen(a('a')) }); break;
+    case 'playDone': { const an = { n:a('a'), t:0, len:animLen(a('a')) }; sp.anims.push(an); while (sp.anims.includes(an)) yield; break; }
+    case 'stopAnims': sp.anims = []; break;
+    case 'kill': sp.dead = { n:a('k'), t:0 }; yield* waitSecs(1.1); sp.shown = false; sp.dead = null; break;
+    case 'aSpeed': sp.aspeed = Math.max(1, num(a('n'))); break;
+    case 'chSize': sp.size = Math.max(5, sp.size + num(a('n'))); break;
+    case 'setSize': sp.size = Math.max(5, num(a('n'))); break;
+    case 'show': sp.shown = true; break;
+    case 'hide': sp.shown = false; break;
+    case 'setFx': sp.fx[a('fx')] = num(a('n')); break;
+    case 'chFx': sp.fx[a('fx')] = (sp.fx[a('fx')] || 0) + num(a('n')); break;
+    case 'clearFx': sp.fx = { colour:0, ghost:0, glitch:0, pixelate:0 }; break;
+    case 'nextCos': sp.cos = (sp.cos + 1) % made.costumes.length; break;
+    case 'setCos': { const i = made.costumes.findIndex(c => c.name === a('c')); if (i >= 0) sp.cos = i; break; }
+    case 'setBg': { const i = BACKGROUNDS.indexOf(a('b')); if (i >= 0) sp.bg = i; break; }
+    case 'nextBg': sp.bg = (sp.bg + 1) % BACKGROUNDS.length; break;
+    case 'addShape': bgShapes.push({ sh:a('sh'), x:Math.random() * COLS, y:Math.random() * ROWS, s:.6 + Math.random() * 1.2, c:'hsl(' + Math.floor(Math.random() * 360) + ',80%,55%)' }); break;
+    case 'clearBg': bgShapes = []; break;
+    case 'setShape': sp.shape = a('sh'); break;
+    case 'send': hats('whenGet', h => h.a.m === a('m')); break;
+    case 'sendWait': { const before = threads.length; hats('whenGet', h => h.a.m === a('m')); const mine = threads.slice(before); while (mine.some(t => !t.done)) yield; break; }
+    case 'wait': yield* waitSecs(num(a('n'))); break;
+    case 'repeat': { const n = Math.round(num(a('n'))); for (let i = 0; i < n; i++) { if ((yield* runList(b.inner)) === STOP) return STOP; yield; } break; }
+    case 'forever': for (;;) { if ((yield* runList(b.inner)) === STOP) return STOP; yield; }
+    case 'if': if (val(b.a.b)) { if ((yield* runList(b.inner)) === STOP) return STOP; } break;
+    case 'ifElse': if ((yield* runList(val(b.a.b) ? b.inner : b.inner2)) === STOP) return STOP; break;
+    case 'waitUntil': while (!val(b.a.b)) yield; break;
+    case 'repUntil': while (!val(b.a.b)) { if ((yield* runList(b.inner)) === STOP) return STOP; yield; } break;
+    case 'stop': if (a('what') === 'all') { threads = []; running = false; } return STOP;
+    case 'copy': flash('Copies work in a level, not in this little stage yet'); break;
+    case 'delCopy': return STOP;
+    case 'resetT': startT = performance.now(); break;
+    case 'setVar': sp.vars[a('v')] = isNaN(a('n')) || a('n') === '' ? a('n') : num(a('n')); break;
+    case 'chVar': sp.vars[a('v')] = num(sp.vars[a('v')]) + num(a('n')); break;
+    case 'showVar': sp.seen.add(a('v')); break;
+    case 'hideVar': sp.seen.delete(a('v')); break;
+  }
+}
+let flashMsg = null;
+function flash(t) { flashMsg = { t, until:now() + 2.5 }; }
+
+/* keys and the mouse on the stage */
+const KEYNAME = e => e.key === ' ' ? 'space' : e.key.startsWith('Arrow') ? e.key.slice(5).toLowerCase() + ' arrow' : e.key.toLowerCase();
+cv.addEventListener('keydown', e => {
+  const k = KEYNAME(e);
+  if (!keys.has(k)) { keys.add(k); hats('whenKey', h => h.a.k === k || h.a.k === 'any'); }
+  e.preventDefault();
+});
+cv.addEventListener('keyup', e => keys.delete(KEYNAME(e)));
+cv.addEventListener('blur', () => keys.clear());
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mouse = { x:(e.clientX - r.left) / r.width * COLS, y:(e.clientY - r.top) / r.height * ROWS }; });
+cv.addEventListener('pointerdown', e => {
+  cv.focus();
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * COLS, y = (e.clientY - r.top) / r.height * ROWS, half = sp.size / 200;
+  if (Math.abs(x - sp.x - .5) < half + .1 && Math.abs(y - sp.y - .5) < half + .1) hats('whenClick');
+});
+
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  // the hero: arrow keys
+  const hs = 5 * dt;
+  if (keys.has('left arrow')) hero.x = Math.max(0, hero.x - hs);
+  if (keys.has('right arrow')) hero.x = Math.min(COLS - 1, hero.x + hs);
+  if (keys.has('up arrow')) hero.y = Math.max(0, hero.y - hs);
+  if (keys.has('down arrow')) hero.y = Math.min(ROWS - 1, hero.y + hs);
+  // follow
+  if (sp.follow) {
+    const tg = sp.follow === 'hero' ? hero : { x:mouse.x - .5, y:mouse.y - .5 }, dx = tg.x - sp.x, dy = tg.y - sp.y, d = Math.hypot(dx, dy), st = sp.fspeed * dt;
+    if (d > .02) { sp.x += dx / d * Math.min(st, d); sp.y += dy / d * Math.min(st, d); }
+  }
+  // when the hero touches me (once, each time he comes in)
+  const tNow = touchingHero();
+  if (tNow && !sp.touchWas) hats('whenTouch');
+  sp.touchWas = tNow;
+  // run every script a little bit
+  const these = threads;
+  these.forEach(th => {
+    if (th.done || !threads.includes(th)) return;             // "stop all" empties the list
+    try { const r = th.gen.next(); if (r.done) th.done = true; } catch (err) { th.done = true; console.error(err); }
+  });
+  threads = threads.filter(th => !th.done);
+  sp.anims.forEach(a => { a.t += dt * sp.aspeed / 100; });
+  sp.anims = sp.anims.filter(a => a.t < a.len);
+  if (sp.dead) sp.dead.t += dt;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function drawStageBg() {
+  const W = cv.width, H = cv.height, k = sp.bg;
+  if (k === 1) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#020024'); gr.addColorStop(1, '#2b1660'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+                 g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) g.fillRect((i * 97) % W, (i * 53) % (H * .7), 2, 2); }
+  else if (k === 2) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2a0000'); gr.addColorStop(1, '#ff5a00'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  else if (k === 3) { g.fillStyle = '#7fd3ff'; g.fillRect(0, 0, W, H); g.fillStyle = '#3fbf4a'; g.fillRect(0, H - SQ, W, SQ); }
+  else if (k === 4) { g.fillStyle = '#0b0b12'; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffffff22'; g.lineWidth = 1;
+                      for (let x = 0; x <= COLS; x++) { g.beginPath(); g.moveTo(x * SQ, 0); g.lineTo(x * SQ, H); g.stroke(); }
+                      for (let y = 0; y <= ROWS; y++) { g.beginPath(); g.moveTo(0, y * SQ); g.lineTo(W, y * SQ); g.stroke(); } }
+  else { g.fillStyle = '#12000a'; g.fillRect(0, 0, W, H); }
+  bgShapes.forEach(s => { g.fillStyle = s.c; shapePath(s.sh, s.x * SQ, s.y * SQ, s.s * SQ); g.fill(); });
+}
+function shapePath(sh, x, y, s) {
+  g.beginPath();
+  if (sh === 'circle') g.arc(x + s / 2, y + s / 2, s / 2, 0, Math.PI * 2);
+  else if (sh === 'triangle') { g.moveTo(x + s / 2, y); g.lineTo(x + s, y + s); g.lineTo(x, y + s); g.closePath(); }
+  else if (sh === 'slope') { g.moveTo(x, y + s); g.lineTo(x + s, y); g.lineTo(x + s, y + s); g.closePath(); }
+  else if (sh === 'diamond') { g.moveTo(x + s / 2, y); g.lineTo(x + s, y + s / 2); g.lineTo(x + s / 2, y + s); g.lineTo(x, y + s / 2); g.closePath(); }
+  else if (sh === 'star') { for (let i = 0; i < 10; i++) { const r = i % 2 ? s * .22 : s / 2, an = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + s / 2 + Math.cos(an) * r, y + s / 2 + Math.sin(an) * r); } g.closePath(); }
+  else g.rect(x, y, s, s);
+}
+/* one costume, drawn s pixels big with its top-left at x, y (the pictures come from block-creator-faces.png) */
+const painted = {};                                   // the pictures of painted costumes, ready to draw
+function paintedImg(data) {
+  if (!painted[data]) { const im = new Image(); im.onload = refreshCostumes; im.src = data; painted[data] = im; }
+  return painted[data];
+}
+function drawBlockPic(c, b, x, y, s) {
+  const [, face, k] = BLOCKPICS[b] || BLOCKPICS[0];
+  if (!faces.complete) { c.fillStyle = '#ff2a3d'; c.fillRect(x, y, s, s); return; }
+  c.drawImage(faces, face * 200 + 12 + (k % 2) * 92, 12 + Math.floor(k / 2) * 92, 84, 84, x, y, s, s);
+}
+function drawCostume(c, i, x, y, s) {
+  const cos = made.costumes[i] || made.costumes[0];
+  if (cos.k === 'paint') { const im = paintedImg(cos.data); if (im.complete && im.naturalWidth) c.drawImage(im, x, y, s, s); return; }
+  drawBlockPic(c, cos.b, x, y, s);
+}
+function costumeCanvas(i, s) {                         // one costume on its own little canvas (for falling apart and glitching away)
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.max(4, Math.round(s));
+  drawCostume(cv.getContext('2d'), i, 0, 0, cv.width); return cv;
+}
+/* Jos (26 Nov): Glitch away: TV static, the picture slips about in strips, and it fades away while it glitches.
+   Fall apart: it really breaks into 16 pieces that tumble and fall. k goes from 0 to 1. */
+const staticCv = document.createElement('canvas'); staticCv.width = staticCv.height = 28;
+function drawKillFx(c, name, k, cx, cy, base, cos) {
+  const pic = costumeCanvas(cos, base), n = pic.width, h = base / 2;
+  const rnd = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v); };
+  if (name === 'glitch away') {
+    const tick = Math.floor(performance.now() / 100);
+    c.save(); c.globalAlpha = Math.max(0, 1 - k);
+    for (let i = 0; i < 6; i++) {                       // the picture, in strips that slip sideways
+      const sy = i * n / 6, dx = (rnd(i, tick) - .5) * base * .5 * (.3 + k);
+      c.drawImage(pic, 0, sy, n, n / 6, cx - h + dx, cy - h + i * base / 6, base, base / 6 + .5);
+    }
+    const sc = staticCv.getContext('2d'), im = sc.createImageData(28, 28);   // TV static
+    for (let p = 0; p < im.data.length; p += 4) { const v = Math.random() * 255; im.data[p] = im.data[p + 1] = im.data[p + 2] = v; im.data[p + 3] = 255; }
+    sc.putImageData(im, 0, 0);
+    c.globalAlpha = Math.max(0, (.35 + k * .55) * (1 - k * .9));
+    c.imageSmoothingEnabled = false; c.drawImage(staticCv, cx - h, cy - h, base, base); c.imageSmoothingEnabled = true;
+    c.restore();
+    return;
+  }
+  // fall apart
+  const t = k * 1.1, grav = base * 9;
+  for (let i = 0; i < 16; i++) {
+    const gx = i % 4, gy = Math.floor(i / 4), q = base / 4;
+    const vx = (rnd(i, 1) - .5) * base * 2.5 + (gx - 1.5) * base * .4, vy = -rnd(i, 2) * base * 2.2;
+    const px = cx - h + gx * q + q / 2 + vx * t, py = cy - h + gy * q + q / 2 + vy * t + .5 * grav * t * t;
+    c.save(); c.globalAlpha = Math.max(0, 1 - Math.max(0, k - .6) / .4);
+    c.translate(px, py); c.rotate((rnd(i, 3) - .5) * 8 * t);
+    c.drawImage(pic, gx * n / 4, gy * n / 4, n / 4, n / 4, -q / 2, -q / 2, q + .5, q + .5);
+    c.restore();
+  }
+}
+function draw() {
+  drawStageBg();
+  // the hero: a white square with an eye
+  g.fillStyle = '#fff'; g.fillRect(hero.x * SQ + 6, hero.y * SQ + 4, SQ - 12, SQ - 6);
+  g.fillStyle = '#000'; g.fillRect(hero.x * SQ + SQ * .55, hero.y * SQ + SQ * .25, 6, 8);
+  if (sp.shown || sp.dead) {
+    const base = SQ * sp.size / 100;
+    let ox = 0, oy = 0, rot = sp.tilt * Math.PI / 180, sx = 1, sy = 1, alpha = 1 - Math.min(100, Math.max(0, sp.fx.ghost)) / 100, glitch = sp.fx.glitch;
+    sp.anims.forEach(a => {
+      const k = a.t / a.len, w = Math.sin(k * Math.PI);
+      if (a.n === 'spin') rot += k * Math.PI * 2;
+      if (a.n === 'bounce') oy -= Math.abs(Math.sin(k * Math.PI * 2)) * base * .5;
+      if (a.n === 'jump') oy -= w * base * 1.2;
+      if (a.n === 'wobble') rot += Math.sin(k * Math.PI * 6) * .3 * (1 - k);
+      if (a.n === 'pulse') { sx *= 1 + w * .35; sy *= 1 + w * .35; }
+      if (a.n === 'shake') ox += Math.sin(k * 60) * base * .12;
+      if (a.n === 'squash') { sx *= 1 + w * .4; sy *= 1 - w * .35; }
+      if (a.n === 'flip') sx *= Math.cos(k * Math.PI * 2);
+      if (a.n === 'glitch') glitch = Math.max(glitch, 60 * (1 - k));
+    });
+    const run = sp.anims.find(a => a.n === 'run'), cosNow = run ? (sp.cos + Math.floor(run.t * 8)) % made.costumes.length : sp.cos;
+    const cx = sp.x * SQ + SQ / 2 + ox, cy = sp.y * SQ + SQ / 2 + oy;
+    const dead = sp.dead, dk = dead ? Math.min(1, dead.t / 1) : 0;
+    if (dead && (dead.n === 'glitch away' || dead.n === 'fall apart')) drawKillFx(g, dead.n, dk, cx, cy, base, cosNow);
+    else if (dead && dead.n === 'explode' && dk > .15) {
+      for (let i = 0; i < 24; i++) { const an = i * 2.4, r = dk * SQ * 3; g.fillStyle = ['#ff2a3d', '#ffd23f', '#fff'][i % 3]; g.globalAlpha = 1 - dk;
+                                     g.fillRect(cx + Math.cos(an) * r * (0.5 + (i % 5) / 8), cy + Math.sin(an) * r * (0.5 + (i % 4) / 6), 7, 7); }
+      g.globalAlpha = 1;
+    } else {
+      g.save(); g.translate(cx, cy);
+      if (dead) {
+        if (dead.n === 'shrink away') { sx *= 1 - dk; sy *= 1 - dk; }
+        if (dead.n === 'spin away') { rot += dk * 12; sx *= 1 - dk; sy *= 1 - dk; }
+        if (dead.n === 'melt') { sy *= 1 - dk * .9; g.translate(0, base * dk * .45); sx *= 1 + dk * .6; }
+        if (dead.n === 'fall apart') { g.translate(0, dk * dk * SQ * 4); rot += dk * 2; }
+        if (dead.n === 'glitch away') { glitch = 100; alpha *= 1 - dk; }
+        if (dead.n === 'explode') { sx *= 1 + dk * 2; sy *= 1 + dk * 2; alpha *= 1 - dk * 4; }
+      }
+      g.rotate(rot); g.scale(sx, sy); g.globalAlpha = Math.max(0, alpha);
+      if (sp.fx.colour) g.filter = 'hue-rotate(' + Math.round(sp.fx.colour * 3.6) + 'deg)';
+      g.save(); shapePath(sp.shape, -base / 2, -base / 2, base); g.clip();
+      const px = Math.max(0, sp.fx.pixelate);
+      if (px > 0) {
+        const tmp = document.createElement('canvas'), n = Math.max(2, Math.round(84 / (1 + px / 6)));
+        tmp.width = tmp.height = n; drawCostume(tmp.getContext('2d'), cosNow, 0, 0, n);
+        g.imageSmoothingEnabled = false; g.drawImage(tmp, -base / 2, -base / 2, base, base); g.imageSmoothingEnabled = true;
+      } else drawCostume(g, cosNow, -base / 2, -base / 2, base);
+      if (glitch > 0) {                                     // red one way, blue the other (like Jos's Glitch block). Changes slowly: no flashing
+        const o = glitch / 100 * base * .25 * (Math.floor(now() * 3) % 2 ? 1 : -1);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = .5;
+        g.fillStyle = '#ff0000'; g.fillRect(-base / 2 + o, -base / 2 + o, base, base);
+        g.fillStyle = '#0000ff'; g.fillRect(-base / 2 - o, -base / 2 - o, base, base);
+        g.globalCompositeOperation = 'source-over';
+      }
+      g.restore(); g.restore(); g.filter = 'none'; g.globalAlpha = 1;
+    }
+  }
+  // variables you showed
+  let vy = 10;
+  sp.seen.forEach(v => {
+    const t = v + ': ' + (sp.vars[v] === undefined ? 0 : sp.vars[v]);
+    g.font = '800 22px Nunito, sans-serif'; const w = g.measureText(t).width + 20;
+    g.fillStyle = '#000a'; g.fillRect(10, vy, w, 32); g.fillStyle = '#ff8c1a'; g.fillRect(10, vy, 6, 32);
+    g.fillStyle = '#fff'; g.fillText(t, 22, vy + 23); vy += 38;
+  });
+  if (flashMsg && now() < flashMsg.until) {
+    g.font = '800 20px Nunito, sans-serif'; const w = g.measureText(flashMsg.t).width + 24;
+    g.fillStyle = '#000c'; g.fillRect((cv.width - w) / 2, cv.height - 50, w, 36); g.fillStyle = '#fff'; g.fillText(flashMsg.t, (cv.width - w) / 2 + 12, cv.height - 25);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Properties: every property in the game, and like in the level creator, when you switch one on,
+   its own little settings come down underneath it (Attraction → Attraction type, Visible → Visibility, ...).
+   --------------------------------------------------------------------------------------------- */
+const KINDS = ['Tile', 'Spike', 'Small spike', 'Sawblade', 'Spring', 'Coin', 'Coin for finish', 'One way', 'Portal', 'Trigger', 'Button',
+               'Edit controls', 'Dash orb', 'Glider portal', 'Hero portal', 'Ball', 'Hill', 'Camera position', 'Repeating trigger', 'Checkpoint',
+               'Device', 'Text block', 'Follow', 'Air', 'Shake', 'Glitch', 'Door'];
+const PROPS = [['deadly', 'Deadly'], ['collision', 'Collision'], ['visible', 'Visible'], ['disguise', 'Disguise as block'], ['action', 'Do action'],
+               ['needed', 'Needed for finish'], ['gravity', 'Gravity'], ['crush', 'Crush deadly'], ['triggers', 'Go through portals and use triggers'],
+               ['dcollide', 'Collision with devils'], ['attraction', 'Attraction'], ['destroy', 'Destroy attraction'], ['devilmax', 'Devil max'],
+               ['bouncy', 'Bouncy']];
+const SWATCH = ['#ff2a3d', '#ff7a00', '#ffd23f', '#3fd44a', '#2ad4ff', '#2a7bff', '#9966ff', '#ff4fd8', '#ffffff', '#888888', '#222222'];
+const PDEF = { vis:100, ctype:'All', as:'Tile', attm:'Attraction type', atype:'Player', att:1, dtime:2, dmax:3, bounce:50, tilt:0, tiltInf:0, turn:'Up',
+               strength:5, out:'—', way:'Up', view:'Platformer', jumpH:3, speed:100, gdir:'Down', groups:'', tm:'Text', tt:'', tn:0, ts:100,
+               cmoving:false, cdir:'Right', cspeed:3, coff:false, rep:'Once', repEvery:1, by:'Hero', byg:0 };
+function sw(on, change) { const i = el('input', { type:'checkbox', checked:!!on }); i.addEventListener('change', () => change(i.checked)); return el('span', { className:'sw' }, [i, el('b')]); }
+function drawProps() {
+  const s = $('propSheet'), p = made.props, sc = $('propSheet').scrollTop; s.innerHTML = '';
+  Object.entries(PDEF).forEach(([k, v]) => { if (p[k] === undefined) p[k] = v; });
+  const again = () => { save(); drawProps(); };
+  const line = (label, ...kids) => el('div', { className:'prow' }, [el('span', { textContent:label }), el('span', { className:'pk' }, kids)]);
+  const sub = (label, ...kids) => { const r = line(label, ...kids); r.classList.add('psub'); return r; };       // a little thing that came down
+  const drop = (k, opts, redraw) => { const b = el('button', { className:'dd pdd', textContent:p[k] + ' ▾' });
+    b.onclick = () => openPop(b.getBoundingClientRect(), opts.map(o => [o, o]), p[k], v => { p[k] = v; redraw ? again() : (b.textContent = v + ' ▾', save()); }); return b; };
+  const box = (k, min, max, step) => { const n = el('input', { className:'num', type:'number', min, max, step, value:p[k] });
+    n.addEventListener('input', () => { const v = parseFloat(n.value); if (!isNaN(v)) { p[k] = Math.max(min, Math.min(max, v)); save(); } }); return n; };
+  const unit = t => el('span', { className:'unit', textContent:t });
+  const two = (k, a, b) => el('span', { className:'two' }, [a, b].map(v => el('button', { textContent:v, className:p[k] === v ? 'on' : '', onclick:() => { p[k] = v; again(); } })));
+
+  const c1 = el('div', { className:'card' }, [el('h2', { textContent:'Block properties' })]);
+  PROPS.forEach(([k, name]) => {
+    c1.append(line(name, sw(p[k], v => {
+      p[k] = v;
+      if (k === 'crush' && v) p.gravity = true;            // like the game: Crush deadly needs Gravity
+      if (k === 'gravity' && !v) p.crush = false;
+      again();
+    })));
+    if (!p[k]) return;
+    if (k === 'collision') c1.append(sub('Type', drop('ctype', ['All', 'Only player', 'Only devil'])));
+    if (k === 'visible') c1.append(sub('Visibility =', box('vis', 0, 100, 5), unit('%')));
+    if (k === 'disguise') c1.append(sub('Block', drop('as', KINDS)));
+    if (k === 'attraction') {
+      c1.append(sub('Attraction', drop('attm', ['Attraction type', 'Attraction block'], true)));
+      if (p.attm === 'Attraction block') c1.append(sub('Attraction block =', unit('Block'), box('att', 1, 9999, 1)));
+      else {
+        c1.append(sub('Attraction type =', drop('atype', ['Player', 'Anything'].concat(KINDS), true)));
+        if (p.atype === 'Anything') c1.append(el('p', { className:'pnote', textContent:'Anything: it goes for the nearest block. With Destroy attraction on, it slowly destroys the board.' }));
+      }
+    }
+    if (k === 'destroy') c1.append(sub('Destroying time =', box('dtime', .1, 120, .1), unit('seconds')));
+    if (k === 'devilmax') c1.append(sub('Devil max =', box('dmax', 1, 99, 1)));
+    if (k === 'bouncy') {
+      const r = el('input', { type:'range', min:0, max:100, value:p.bounce }), out = unit(p.bounce + ' %');
+      r.addEventListener('input', () => { p.bounce = +r.value; out.textContent = r.value + ' %'; save(); });
+      c1.append(sub('How bouncy', r, out));
+    }
+  });
+
+  const c2 = el('div', { className:'card' }, [el('h2', { textContent:'Shape and look' })]);
+  if (p.tiltInf) c2.append(line('Tilt', el('button', { className:'dd pdd', textContent:'∞', title:'Click to go back to a number', onclick:() => { p.tiltInf = 0; again(); } }), unit('it keeps turning, half a turn a second')));
+  else { const t = box('tilt', -720, 720, 5);
+         t.addEventListener('focus', () => flashHint(t, 'Press I to turn it to infinity ∞'));
+         t.addEventListener('keydown', e => { if (e.code === 'KeyI') { e.preventDefault(); p.tiltInf = 1; again(); } });
+         c2.append(line('Tilt', t, unit('degrees'))); }
+  c2.append(line('Turn', drop('turn', ['Up', 'Right', 'Down', 'Left'])));
+  c2.append(line('Size (blocks)', box('size', .25, 10, .25)));
+  c2.append(line('Colour'));
+  c2.append(el('div', { className:'swatches' }, SWATCH.map(col => { const b = el('button', { className:col === p.colour ? 'on' : '', onclick:() => { p.colour = col; again(); } }); b.style.background = col; return b; })));
+  const gi = el('input', { className:'num', style:'width:120px', value:p.groups, placeholder:'1, 2, 3' });
+  gi.addEventListener('input', () => { p.groups = gi.value.replace(/[^0-9, ]/g, ''); save(); });
+  c2.append(line('Group IDs', gi));
+  c2.append(el('p', { className:'pnote', textContent:'Pick its pictures (costumes) in Animations.' }));
+
+  const c3 = el('div', { className:'card' }, [el('h2', { textContent:'What it does' })]);
+  c3.append(line('Strength', box('strength', 1, 100, 1), unit('blocks it boots you')));
+  c3.append(line('Output =', drop('out', ['—', 'Up', 'Down', 'Left', 'Right'])));
+  c3.append(line('Way', two('way', 'Up', 'Down')));
+  c3.append(line('Set off by', drop('by', ['Hero', 'Group ID'], true)));
+  if (p.by === 'Group ID') c3.append(sub('Group ID', box('byg', 0, 999999, 1)));
+  c3.append(line('Repeat', drop('rep', ['Once', 'Each time he goes in', 'While he is inside'], true)));
+  if (p.rep === 'While he is inside') c3.append(sub('Interval', box('repEvery', .1, 30, .1), unit('seconds')));
+
+  const c4 = el('div', { className:'card' }, [el('h2', { textContent:'Movement' })]);
+  c4.append(line('Movement', drop('view', ['Platformer', 'Top view'], true)));
+  if (p.view === 'Platformer') {
+    c4.append(sub('Jump power', box('jumpH', .5, 20, .5), unit('blocks high')));
+    c4.append(sub('Set gravity', drop('gdir', ['Down', 'Up', 'Left', 'Right'])));
+  }
+  c4.append(line('Speed', box('speed', 10, 300, 10), unit('% (100 = regular)')));
+  c4.append(line('It follows', drop('follow', ['nothing', 'hero', 'mouse'], true)));
+  if (p.follow !== 'nothing') c4.append(sub('Follow speed', box('followSpeed', .5, 30, .5), unit('blocks a second')));
+
+  const c5 = el('div', { className:'card' }, [el('h2', { textContent:'Text or number' })]);
+  c5.append(line('Shows', two('tm', 'Text', 'Number')));
+  if (p.tm === 'Text') { const t = el('input', { className:'num', style:'width:150px', value:p.tt, maxLength:60 }); t.addEventListener('input', () => { p.tt = t.value; save(); }); c5.append(sub('Text', t)); }
+  else c5.append(sub('Number', box('tn', -999999, 999999, 1)));
+  c5.append(line('Text size', box('ts', 20, 500, 10), unit('%')));
+
+  const c6 = el('div', { className:'card' }, [el('h2', { textContent:'Camera' })]);
+  c6.append(line('Moving', sw(p.cmoving, v => { p.cmoving = v; again(); })));
+  if (p.cmoving) {
+    c6.append(sub('Go', drop('cdir', ['Up', 'Left', 'Down', 'Right'])));
+    c6.append(sub('Speed', box('cspeed', .5, 30, .5), unit('blocks a second')));
+    c6.append(el('div', { className:'prow psub' }, [el('span', { textContent:'If off screen, die' }), sw(p.coff, v => { p.coff = v; save(); })]));
+  }
+  s.append(c1, c2, c3, c4, c5, c6);
+  s.scrollTop = sc;
+}
+function flashHint(near, text) {
+  const r = near.getBoundingClientRect(), h = el('div', { className:'pop', style:'padding:.4rem .7rem;font-weight:800;pointer-events:none', textContent:text });
+  document.body.append(h); h.style.left = r.left + 'px'; h.style.top = (r.bottom + 6) + 'px';
+  setTimeout(() => h.remove(), 2200);
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Animations: its costumes, its kill animation, and every animation to try.
+   --------------------------------------------------------------------------------------------- */
+let tryAnim = null;
+function drawAnims() {
+  const s = $('animSheet'); s.innerHTML = '';
+  const c1 = el('div', { className:'card', style:'max-width:460px' }, [costumeStrip()]);
+  const c2 = el('div', { className:'card' }, [el('h2', { textContent:'Animations' }), el('p', { className:'hint', textContent:'Click one to watch it.' })]);
+  const list = el('div', { className:'alist' });
+  ANIMS.forEach(n => list.append(el('button', { textContent:n, onclick:() => { tryAnim = { n, t:0, kill:false }; } })));
+  c2.append(list);
+  c2.append(el('h2', { textContent:'Kill animation', style:'margin-top:14px' }));
+  const kl = el('div', { className:'alist' });
+  KILLS.forEach(n => kl.append(el('button', { textContent:n, className:n === made.kill ? 'on' : '', onclick:() => { made.kill = n; save(); tryAnim = { n, t:0, kill:true }; drawAnims(); } })));
+  c2.append(kl);
+  c2.append(el('canvas', { id:'animStage', width:440, height:320 }));
+  s.append(c1, c2);
+}
+function animFrame() {                                   // the little window in Animations
+  const c = $('animStage');
+  if (c && $('p-anims').classList.contains('on')) {
+    const x = c.getContext('2d'), W = c.width, H = c.height, S = 120;
+    x.fillStyle = '#12000a'; x.fillRect(0, 0, W, H);
+    let rot = 0, sx = 1, sy = 1, oy = 0, ox = 0, al = 1, parts = false, fx = null, cosNow = made.costume;
+    if (tryAnim) {
+      tryAnim.t += 1 / 60;
+      const len = tryAnim.kill ? 1.1 : animLen(tryAnim.n), k = Math.min(1, tryAnim.t / len), w = Math.sin(k * Math.PI), n = tryAnim.n;
+      if (n === 'spin') rot = k * Math.PI * 2;
+      if (n === 'bounce') oy = -Math.abs(Math.sin(k * Math.PI * 2)) * S * .5;
+      if (n === 'jump') oy = -w * S * .8;
+      if (n === 'wobble') rot = Math.sin(k * Math.PI * 6) * .3 * (1 - k);
+      if (n === 'pulse') { sx = sy = 1 + w * .35; }
+      if (n === 'shake') ox = Math.sin(k * 60) * S * .12;
+      if (n === 'squash') { sx = 1 + w * .4; sy = 1 - w * .35; }
+      if (n === 'flip') sx = Math.cos(k * Math.PI * 2);
+      if (n === 'glitch') ox = (Math.floor(k * 4) % 2 ? 1 : -1) * S * .08;
+      if (n === 'shrink away') { sx = sy = 1 - k; }
+      if (n === 'spin away') { rot = k * 12; sx = sy = 1 - k; }
+      if (n === 'melt') { sy = 1 - k * .9; oy = S * k * .45; sx = 1 + k * .6; }
+      if (n === 'fall apart' || n === 'glitch away') fx = { n, k };
+      if (n === 'run') cosNow = (made.costume + Math.floor(tryAnim.t * 8)) % made.costumes.length;
+      if (n === 'explode') parts = k > .1 ? k : false;
+      if (tryAnim.t > len + .6) tryAnim = null;
+      if (fx && fx.k >= 1) fx = { n:fx.n, k:1 };
+    }
+    if (fx) drawKillFx(x, fx.n, fx.k, W / 2, H / 2, S, made.costume);
+    else if (parts) {
+      for (let i = 0; i < 24; i++) { const an = i * 2.4, r = parts * 180; x.fillStyle = ['#ff2a3d', '#ffd23f', '#fff'][i % 3]; x.globalAlpha = 1 - parts;
+                                     x.fillRect(W / 2 + Math.cos(an) * r * (.5 + (i % 5) / 8), H / 2 + Math.sin(an) * r * (.5 + (i % 4) / 6), 10, 10); }
+      x.globalAlpha = 1;
+    } else {
+      x.save(); x.translate(W / 2 + ox, H / 2 + oy); x.rotate(rot); x.scale(sx, sy); x.globalAlpha = Math.max(0, al);
+      drawCostume(x, cosNow, -S / 2, -S / 2, S); x.restore(); x.globalAlpha = 1;
+    }
+  }
+  requestAnimationFrame(animFrame);
+}
+
+
+/* ---------------------------------------------------------------------------------------------
+   Jos (26 Nov): Costumes, on the right of Code (and in Animations). Click one: your block starts as it.
+   Paint new: paint your own. Block picture: use one of the game's blocks. ✏ paints over one, × throws it away.
+   --------------------------------------------------------------------------------------------- */
+function costumeStrip() {
+  const wrap = el('div');
+  wrap.append(el('div', { className:'cs-head' }, [el('h2', { textContent:'Costumes' }),
+    el('button', { textContent:'🖌️ Paint new', onclick:() => openPaint(-1) }),
+    el('button', { textContent:'🧱 Block picture', onclick:e => openPop(e.target.getBoundingClientRect(), BLOCKPICS.map((b, i) => [i, b[0]]), -1, i => {
+      made.costumes.push({ name:uniqueName(BLOCKPICS[i][0]), k:'block', b:+i }); save(); refreshCostumes();
+    }) })]));
+  const list = el('div', { className:'cs-list' });
+  made.costumes.forEach((c, i) => {
+    const cv = el('canvas', { width:56, height:56 }); drawCostume(cv.getContext('2d'), i, 0, 0, 56);
+    const tile = el('div', { className:'cs' + (i === made.costume ? ' on' : ''), title:'Click: your block starts as this one', onclick:() => { made.costume = i; save(); refreshCostumes(); } },
+                    [cv, el('span', { textContent:(i + 1) + ' ' + c.name })]);
+    tile.append(el('button', { className:'ed', textContent:'✏', title:'Paint over it', onclick:e => { e.stopPropagation(); openPaint(i); } }));
+    if (made.costumes.length > 1) tile.append(el('button', { className:'x', textContent:'×', title:'Throw it away', onclick:e => {
+      e.stopPropagation(); made.costumes.splice(i, 1); made.costume = Math.min(made.costume, made.costumes.length - 1); save(); refreshCostumes();
+    } }));
+    list.append(tile);
+  });
+  wrap.append(list);
+  return wrap;
+}
+function uniqueName(base) {
+  let n = base, k = 2;
+  while (made.costumes.some(c => c.name === n)) n = base + ' ' + k++;
+  return n;
+}
+function refreshCostumes() {
+  if (sp && !running) sp.cos = made.costume;            // the stage shows the costume it starts as
+  const side = $('cosSide'); if (side) { const sc = side.scrollTop; side.innerHTML = ''; side.append(costumeStrip()); side.scrollTop = sc; }
+  if ($('p-anims').classList.contains('on')) drawAnims();
+}
+
+/* ---------- Paint new ---------- */
+const pc = $('pc'), px = pc.getContext('2d');
+const PCOLS = ['#000000', '#ffffff', '#888888', '#ff2a3d', '#ff7a00', '#ffd23f', '#3fd44a', '#1f8f3a', '#2ad4ff', '#2a7bff', '#9966ff', '#ff4fd8',
+               '#8b4513', '#ffcc99', '#12000a', '#5dff8a', '#ff9999', 'erase'];
+const PTOOLS = [['draw', '✏️ Free draw'], ['line', '📏 Line'], ['rect', '▭ Rectangle'], ['circle', '◯ Circle'], ['arrow', '➜ Arrow'], ['text', 'T Text'],
+                ['fill', '🪣 Fill'], ['erase', '🧽 Eraser']];
+let ptool = 'draw', pcol = '#ff2a3d', pundo = [], pEditing = -1, pStart = null, pSnap = null, pLast = null;
+PTOOLS.forEach(([id, name]) => { const b = el('button', { textContent:name, onclick:() => { ptool = id; showPaintTools(); } }); b.dataset.t = id; $('ptools').append(b); });
+function showPaintTools() {
+  document.querySelectorAll('#ptools button').forEach(b => b.classList.toggle('on', b.dataset.t === ptool));
+  $('pcols').innerHTML = '';
+  PCOLS.filter(c => c !== 'erase').forEach(c => { const b = el('button', { className:c === pcol ? 'on' : '', onclick:() => { pcol = c; showPaintTools(); } }); b.style.background = c; $('pcols').append(b); });
+}
+function openPaint(i) {
+  pEditing = i; pundo = [];
+  px.clearRect(0, 0, 200, 200);
+  if (i >= 0) { drawCostume(px, i, 0, 0, 200); $('pname').value = made.costumes[i].name; }
+  else $('pname').value = uniqueName('Costume');
+  ptool = 'draw'; showPaintTools();
+  $('paint').classList.add('on');
+}
+function closePaint() { $('paint').classList.remove('on'); $('ptext').style.display = 'none'; }
+const pAt = e => { const r = pc.getBoundingClientRect(); return { x:(e.clientX - r.left) / r.width * 200, y:(e.clientY - r.top) / r.height * 200 }; };
+const keep = () => { pundo.push(px.getImageData(0, 0, 200, 200)); if (pundo.length > 30) pundo.shift(); };
+function pStyle() { const w = +$('psize').value; px.lineWidth = w; px.lineCap = 'round'; px.lineJoin = 'round'; px.strokeStyle = px.fillStyle = pcol; px.globalCompositeOperation = ptool === 'erase' ? 'destination-out' : 'source-over'; }
+function shape(a, b) {
+  pStyle(); px.beginPath();
+  if (ptool === 'line' || ptool === 'arrow') {
+    px.moveTo(a.x, a.y); px.lineTo(b.x, b.y); px.stroke();
+    if (ptool === 'arrow') {
+      const an = Math.atan2(b.y - a.y, b.x - a.x), L = 8 + px.lineWidth * 2;
+      px.beginPath(); px.moveTo(b.x, b.y);
+      px.lineTo(b.x - Math.cos(an - .5) * L, b.y - Math.sin(an - .5) * L); px.lineTo(b.x - Math.cos(an + .5) * L, b.y - Math.sin(an + .5) * L);
+      px.closePath(); px.fill();
+    }
+  } else if (ptool === 'rect') { px.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); $('pfill').checked ? px.fill() : px.stroke(); }
+  else if (ptool === 'circle') { px.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2); $('pfill').checked ? px.fill() : px.stroke(); }
+  px.globalCompositeOperation = 'source-over';
+}
+function floodFill(x, y) {
+  const im = px.getImageData(0, 0, 200, 200), d = im.data, at = (x, y) => (y * 200 + x) * 4;
+  x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= 200 || y >= 200) return;
+  const t = at(x, y), from = [d[t], d[t + 1], d[t + 2], d[t + 3]];
+  const to = [parseInt(pcol.slice(1, 3), 16), parseInt(pcol.slice(3, 5), 16), parseInt(pcol.slice(5, 7), 16), 255];
+  const same = i => Math.abs(d[i] - from[0]) + Math.abs(d[i + 1] - from[1]) + Math.abs(d[i + 2] - from[2]) + Math.abs(d[i + 3] - from[3]) < 40;
+  if (to.every((v, i) => v === from[i])) return;
+  const stack = [[x, y]];
+  while (stack.length) {
+    const [cx, cy] = stack.pop(), i = at(cx, cy);
+    if (cx < 0 || cy < 0 || cx >= 200 || cy >= 200 || !same(i)) continue;
+    d[i] = to[0]; d[i + 1] = to[1]; d[i + 2] = to[2]; d[i + 3] = 255;
+    stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+  }
+  px.putImageData(im, 0, 0);
+}
+pc.addEventListener('pointerdown', e => {
+  const p = pAt(e);
+  if (ptool === 'text') {
+    const r = pc.getBoundingClientRect(), t = $('ptext');
+    t.style.display = 'block'; t.style.left = (e.clientX - r.left) + 'px'; t.style.top = (e.clientY - r.top - 14) + 'px'; t.value = ''; t._at = p;
+    setTimeout(() => t.focus(), 0); return;
+  }
+  keep();
+  if (ptool === 'fill') { floodFill(p.x, p.y); return; }
+  pc.setPointerCapture(e.pointerId);
+  pStart = p; pLast = p; pSnap = px.getImageData(0, 0, 200, 200);
+  if (ptool === 'draw' || ptool === 'erase') { pStyle(); px.beginPath(); px.arc(p.x, p.y, px.lineWidth / 2, 0, Math.PI * 2); px.fill(); px.globalCompositeOperation = 'source-over'; }
+});
+pc.addEventListener('pointermove', e => {
+  if (!pStart) return;
+  const p = pAt(e);
+  if (ptool === 'draw' || ptool === 'erase') { pStyle(); px.beginPath(); px.moveTo(pLast.x, pLast.y); px.lineTo(p.x, p.y); px.stroke(); px.globalCompositeOperation = 'source-over'; pLast = p; }
+  else { px.putImageData(pSnap, 0, 0); shape(pStart, p); }
+});
+pc.addEventListener('pointerup', () => { pStart = null; });
+$('ptext').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Escape') { $('ptext').style.display = 'none'; return; }
+  if (e.key !== 'Enter') return;
+  const t = $('ptext'), p = t._at;
+  if (t.value.trim()) { keep(); px.fillStyle = pcol; px.font = '900 ' + (10 + +$('psize').value * 2) + 'px Nunito, sans-serif'; px.textBaseline = 'middle'; px.fillText(t.value, p.x, p.y); }
+  t.style.display = 'none';
+});
+$('pundo').onclick = () => { const u = pundo.pop(); if (u) px.putImageData(u, 0, 0); };
+$('pclear').onclick = () => { keep(); px.clearRect(0, 0, 200, 200); };
+$('pcancel').onclick = closePaint;
+$('psave').onclick = () => {
+  const name = ($('pname').value.trim() || 'Costume').slice(0, 20), data = pc.toDataURL('image/png');
+  if (pEditing >= 0) made.costumes[pEditing] = { name, k:'paint', data };
+  else { made.costumes.push({ name:uniqueName(name), k:'paint', data }); made.costume = made.costumes.length - 1; }
+  save(); closePaint(); refreshCostumes();
+};
+
+/* Jos (26 Nov): Add to game. Your block goes into the level creator (at the end of the blocks, before Start pos),
+   and its code runs when you TEST or PLAY. Press it again after a change and the game gets the new version. */
+$('addGame').onclick = () => {
+  if (!made.uid) { made.uid = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); save(); }
+  const fresh = LDLC_MY.add(made);
+  const t = $('toast');
+  t.textContent = fresh ? '✅ "' + made.name + '" is in the game! Open a level: it is at the end of the blocks.'
+                        : '✅ "' + made.name + '" is updated in the game.';
+  t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 4000);
+};
+drawCats(); drawPalette(); redraw(); refreshCostumes();
+faces.onload = refreshCostumes;
+requestAnimationFrame(frame); requestAnimationFrame(animFrame);
+</script>
+</body>
+</html>

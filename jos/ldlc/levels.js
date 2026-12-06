@@ -44,7 +44,8 @@ const LDLC = (() => {
   // PLAY can use a level once it has a Hero and a Door
   function playable(id) {
     const g = read(key('level', id));
-    const all = Array.isArray(g) ? g.flat().flatMap(c => c ? [c, c.inner] : []) : [];
+    const all = [];
+    if (Array.isArray(g)) g.flat().forEach(c => { for (let k = 0; c && k < 10000; c = c.inner, k++) all.push(c); });   // Jos (25 Nov): as many inside as you like
     return ['hero', 'door'].every(t => all.some(c => c && c.t === t));
   }
 
@@ -79,7 +80,8 @@ const LDLC = (() => {
      a link or in Dad's Google Form. Coming back in, a code is only ever read as blocks: anything that
      isn't a known block, switch or number is thrown away, and nothing in it is ever run. */
   const KINDS = ['tile', 'hero', 'door', 'spike', 'smallspike', 'sawblade', 'spring', 'coin', 'oneway',
-                 'portal', 'trigger', 'button', 'controls', 'dashorb', 'ball', 'hill', 'camera', 'repeater', 'checkpoint', 'textblock', 'devil', 'device'];
+                 'portal', 'trigger', 'button', 'controls', 'dashorb', 'ball', 'hill', 'camera', 'repeater', 'checkpoint', 'textblock', 'devil', 'device',
+                 'glideportal', 'heroportal', 'follow', 'air', 'shake', 'glitch'];   // Jos (25 Nov): these were missing, so a level code lost them
   const SWITCH = ['collision', 'deadly', 'visible', 'action', 'disguise', 'needed', 'gravity', 'crush', 'triggers', 'attraction', 'devilmax', 'destroy'];
   const WAYS = ['up', 'down', 'left', 'right'];
   const num = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
@@ -120,9 +122,29 @@ const LDLC = (() => {
     }
     if (KINDS.includes(c.as) || c.as === 'neededcoin') out.as = c.as;
     if (c.r !== undefined) out.r = Math.round(num(c.r, 0, 3, 0));
+    if (c.way === 'down') out.way = 'down';                                // Jos (25 Nov): a one way can be Down
     if (c.tilt !== undefined) out.tilt = num(c.tilt, -720, 720, 0);                                   // Tilt
     if (['player', 'devil'].includes(c.ctype)) out.ctype = c.ctype;                                   // Collision type: only player / only devil
     if (c.vis !== undefined) out.vis = num(c.vis, 0, 100, 100);                                       // Visibility %
+    // Jos (25 Nov): group IDs, colour and the Follow block go in a level code too
+    const ints = (v, most) => Array.isArray(v) ? v.filter(n => Number.isInteger(n) && n >= 0 && n <= 1e6).slice(0, most) : [];
+    if (ints(c.g, 50).length) out.g = ints(c.g, 50);
+    if (Number.isInteger(c.grp) && c.grp > 0 && c.grp < 1e6) out.grp = c.grp;                          // Jos (25 Nov): Group
+    if (c.col && typeof c.col === 'object') out.col = { h:num(c.col.h, 0, 1, 0), s:num(c.col.s, 0, 1, 0), v:num(c.col.v, 0, 1, 1) };
+    if (c.t === 'follow') {
+      ['ftid', 'ffid'].forEach(k => { if (c[k] !== undefined) out[k] = Math.round(num(c[k], 0, 1e6, 0)); });
+      ['fhero', 'fplus', 'fthero', 'fx', 'fy', 'frot'].forEach(k => { if (c[k] === true) out[k] = true; });
+      if (ints(c.fh, 50).length) out.fh = ints(c.fh, 50);
+      ['fdelay', 'fmax', 'fmatch', 'fstart', 'facc', 'ffric', 'fsteer', 'fease', 'frad', 'foff'].forEach(k => { if (c[k] !== undefined) out[k] = num(c[k], 0, 1000, 0); });
+    }
+    if (c.t === 'shake' || c.t === 'glitch') {                                                                             // Jos (26 Nov): the Shake block
+      if (c.smode === 'touch') out.smode = 'touch';
+      if (c.sstr !== undefined) out.sstr = num(c.sstr, 1, 50, 1);
+      if (c.slen !== undefined) out.slen = num(c.slen, .1, 1e6, 1);
+      if (c.slenInf === true) out.slenInf = true;
+      if (c.t === 'glitch' && c.sstrInf === true) out.sstrInf = true;
+    }
+    if (c.t === 'hero' && c.view === 'top') out.view = 'top';                                         // Jos (25 Nov): top view hero
     if (c.t === 'textblock') {                                                                         // Text block
       if (['text', 'number'].includes(c.tm)) out.tm = c.tm;
       if (c.tt !== undefined) out.tt = text(c.tt, 60);
@@ -132,6 +154,7 @@ const LDLC = (() => {
     if (c.t === 'trigger') {                                                                           // Repeat type
       if (['once', 'enter', 'inside'].includes(c.rep)) out.rep = c.rep;
       if (c.repEvery !== undefined) out.repEvery = num(c.repEvery, .1, 30, 1);
+      if (c.by === 'group') { out.by = 'group'; out.byg = Math.round(num(c.byg, 0, 1e6, 0)); }       // Jos (25 Nov): Set off by a group ID
     }
     if (c.t === 'device' && c.dmax !== undefined) out.dmax = num(c.dmax, 1, 99, 3);
     if (c.t === 'devil') {                                                                              // Devil: Attraction, Destroying time, Movement
@@ -174,7 +197,8 @@ const LDLC = (() => {
       }
       return { do:'' };
     });
-    if (!inside && c.inner) { const i = cleanCell(c.inner, true); if (i) out.inner = i; }
+    const depth = inside === true ? 1 : (inside || 0);                       // Jos (25 Nov): as many blocks inside as you like
+    if (depth < 500 && c.inner) { const i = cleanCell(c.inner, depth + 1); if (i) out.inner = i; }
     return out;
   }
   function cleanLevel(o) {

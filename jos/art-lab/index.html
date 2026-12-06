@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../swirl.js"></script>
+<script src="../mods.js" data-game></script><script src="../cursors.js"></script>
+<script src="../lang.js" data-game></script>
+<script src="snap.js"></script>
+<title>The Art Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<!-- THE ART LAB — Jos's idea (5 Dec 2026).
+     "It's basically just telling you to let out your creativity of drawing, all in one place."
+     One big card in the middle: a little example on top, the name underneath.
+     The ⬅️ and ➡️ arrows (or the arrow keys) flip to the next card.
+     Click the card (or press Enter) to go and draw.
+     To add a new card: add it to CARDS below, and write a little picture for it in PICS. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Nunito', Arial, sans-serif; color: #fff; user-select: none;
+  background: radial-gradient(circle at 50% 40%, #3a2a6e 0%, #1b1238 60%, #0e0a20 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+h1 {
+  font-family: 'Fredoka One', cursive; font-size: clamp(36px, 6vw, 64px); letter-spacing: 3px;
+  background: linear-gradient(90deg, #ff4d6d, #ffbe0b, #3ae374, #3abff8, #a259ff, #ff4d6d);
+  background-size: 200% 100%; animation: shine 6s linear infinite;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@keyframes shine { to { background-position: 200% 0; } }
+.tag { font-size: 20px; font-weight: 800; opacity: 0.85; margin: 4px 0 26px; }
+
+#stage { position: relative; width: min(1100px, 100vw); height: 470px; }
+.card {
+  position: absolute; top: 0; left: 50%; width: 360px; height: 440px; margin-left: -180px;
+  background: #fffdf6; color: #223; border-radius: 26px; padding: 18px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; align-items: center;
+  transition: transform 0.45s cubic-bezier(.2,.9,.3,1.2), opacity 0.45s, filter 0.45s;
+  cursor: pointer;
+}
+.card canvas { width: 320px; height: 260px; border-radius: 16px; background: #fff; border: 3px solid #eee; }
+.card .name { font-family: 'Fredoka One', cursive; font-size: 34px; margin-top: 14px; }
+.card .line { font-size: 17px; font-weight: 800; color: #556; text-align: center; margin-top: 4px; }
+.card.soon canvas { filter: grayscale(0.6); }
+.card .badge {
+  position: absolute; top: 12px; right: -10px; transform: rotate(8deg);
+  background: #ff9e1b; color: #fff; font-weight: 900; padding: 5px 12px; border-radius: 10px; font-size: 15px;
+}
+
+.arrow {
+  position: absolute; top: 175px; z-index: 50; width: 74px; height: 74px; border-radius: 50%;
+  border: none; cursor: pointer; font-size: 38px; color: #fff; font-weight: 900;
+  background: linear-gradient(135deg, #a259ff, #ff4d6d); box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  transition: transform 0.15s;
+}
+.arrow:hover { transform: scale(1.12); }
+.arrow:active { transform: scale(0.92); }
+#left { left: 24px; } #right { right: 24px; }
+
+#dots { display: flex; gap: 10px; margin-top: 18px; }
+#dots span { width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,0.3); cursor: pointer; transition: 0.3s; }
+#dots span.on { background: #ffbe0b; transform: scale(1.3); }
+
+#msg {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(120px);
+  background: #ff9e1b; color: #fff; font-weight: 900; font-size: 20px; padding: 12px 22px; border-radius: 14px;
+  transition: transform 0.3s;
+}
+#msg.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<a href="../index.html" style="position:fixed;top:12px;left:12px;background:#3d9595;color:white;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.85rem;padding:0.45rem 1.1rem;border-radius:50px;text-decoration:none;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,0.2);" onmouseover="this.style.background='#2d7575'" onmouseout="this.style.background='#3d9595'">← home</a>
+
+<h1>🎨 THE ART LAB</h1>
+<div class="tag">Let out your creativity!</div>
+
+<div id="stage">
+  <button class="arrow" id="left" aria-label="Back">⬅</button>
+  <button class="arrow" id="right" aria-label="Next">➡</button>
+</div>
+<div id="dots"></div>
+<div id="msg">Coming soon!</div>
+
+<script>
+(function () {
+'use strict';
+
+/* every card in the Art Lab, in order */
+const CARDS = [
+  /* the links say index.html on purpose: then they work on the website AND straight from the folder */
+  { pic: 'spin',   name: '🌀 Spirograph',   line: 'The paper spins round. You draw on it.', url: '../spirograph/index.html?from=art-lab' },
+  { pic: 'quick',  name: '🤖 Quick Draw',   line: 'Draw something. The robot guesses what it is!', url: '../quick-draw/index.html?from=art-lab' },
+  { pic: 'pixel',  name: '🟥 Pixel Draw',   line: 'Draw with little squares, one pixel at a time.', url: 'pixel/index.html' },
+  { pic: 'free',   name: '✏️ Free Draw',    line: 'A big page. Draw anything you like.', url: 'draw/index.html?mode=free' },
+  { pic: 'mirror', name: '🪞 Mirror Draw',  line: 'Up to 10 mirrors copy everything you draw.', url: 'draw/index.html?mode=mirror' },
+  { pic: 'memory', name: '🧠 Memory Draw',  line: 'Look at a picture. It hides. Draw it from memory!', url: 'draw/index.html?mode=memory' },
+];
+
+/* ---------- the little example pictures (320 x 260) ---------- */
+const PICS = {
+  spin(c, t) {                       // a spirograph pattern that slowly turns
+    c.translate(160, 130); c.rotate(t * 0.4);
+    const cols = ['#a02be0', '#22b0f0', '#ff1b5e'];
+    cols.forEach((col, k) => {
+      c.strokeStyle = col; c.lineWidth = 2; c.beginPath();
+      const R = 95 - k * 18, r = 37 + k * 6, d = 52 - k * 8;
+      for (let a = 0; a <= Math.PI * 2 * 12; a += 0.05) {
+        const x = (R - r) * Math.cos(a) + d * Math.cos((R - r) / r * a);
+        const y = (R - r) * Math.sin(a) - d * Math.sin((R - r) / r * a);
+        a ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.stroke();
+    });
+  },
+  quick(c, t) {                      // a doodled cat and the robot's guess
+    c.strokeStyle = '#223'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.arc(120, 140, 58, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(78, 100); c.lineTo(80, 55); c.lineTo(110, 84); c.stroke();
+    c.beginPath(); c.moveTo(162, 100); c.lineTo(160, 55); c.lineTo(130, 84); c.stroke();
+    c.beginPath(); c.arc(100, 130, 5, 0, 7); c.arc(140, 130, 5, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(60, 150); c.lineTo(100, 152); c.moveTo(60, 168); c.lineTo(100, 160);
+    c.moveTo(180, 150); c.lineTo(140, 152); c.moveTo(180, 168); c.lineTo(140, 160); c.stroke();
+    c.fillStyle = '#ffd54f'; c.beginPath(); c.roundRect(196, 40, 112, 70, 16); c.fill();
+    c.fillStyle = '#223'; c.font = 'bold 22px Nunito, Arial'; c.textAlign = 'center';
+    c.fillText('🤖', 252, 70); c.fillText(Math.floor(t * 1.5) % 2 ? 'a cat!' : 'a cat?', 252, 98);
+  },
+  pixel(c) {                         // a pixel heart
+    const H = ['01100110', '11111111', '11111111', '11111111', '01111110', '00111100', '00011000'];
+    const s = 22, x0 = 160 - 4 * s, y0 = 130 - 3.5 * s;
+    H.forEach((row, y) => [...row].forEach((b, x) => {
+      c.fillStyle = b === '1' ? (x + y < 4 ? '#ff7b9c' : '#ff1b5e') : '#f3f3f3';
+      c.fillRect(x0 + x * s, y0 + y * s, s - 2, s - 2);
+    }));
+  },
+  free(c) {                          // rainbow squiggles
+    c.lineCap = 'round'; c.lineWidth = 9;
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60;
+      c.strokeStyle = `hsl(${a * 330}, 90%, 55%)`;
+      c.beginPath();
+      c.moveTo(30 + a * 260, 130 + Math.sin(a * 12) * 70);
+      c.lineTo(30 + (a + 1 / 60) * 260, 130 + Math.sin((a + 1 / 60) * 12) * 70);
+      c.stroke();
+    }
+    c.fillStyle = '#ffbe0b'; c.beginPath(); c.arc(270, 50, 22, 0, 7); c.fill();
+  },
+  mirror(c) {                        // the same stroke copied 6 times round the middle
+    c.translate(160, 130); c.lineCap = 'round';
+    c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 1;
+    for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(k * Math.PI / 3) * 125, Math.sin(k * Math.PI / 3) * 125); c.stroke(); }
+    for (let k = 0; k < 6; k++) {
+      c.save(); c.rotate(k * Math.PI / 3);
+      c.strokeStyle = '#22b0f0'; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(20, 0); c.quadraticCurveTo(70, -50, 105, -10); c.stroke();
+      c.strokeStyle = '#a02be0'; c.lineWidth = 5;
+      c.beginPath(); c.arc(70, 15, 12, 0, 7); c.stroke();
+      c.restore();
+    }
+  },
+  memory(c) {
+    c.font = '110px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🧠', 160, 120);
+    c.fillStyle = '#a02be0'; c.font = 'bold 60px Fredoka One, Arial'; c.fillText('?', 245, 70);
+  },
+};
+
+/* ---------- build the cards ---------- */
+const stage = document.getElementById('stage');
+const dots = document.getElementById('dots');
+const els = CARDS.map((card, i) => {
+  const el = document.createElement('div');
+  el.className = 'card' + (card.soon ? ' soon' : '');
+  el.innerHTML = `<canvas width="640" height="520"></canvas><div class="name">${card.name}</div><div class="line">${card.line}</div>` +
+    (card.soon ? '<div class="badge">SOON</div>' : '');
+  el.addEventListener('click', () => (i === now ? open() : go(i)));
+  stage.appendChild(el);
+  const d = document.createElement('span');
+  d.addEventListener('click', () => go(i));
+  dots.appendChild(d);
+  return el;
+});
+
+let now = 0;
+function place() {
+  const n = CARDS.length;
+  els.forEach((el, i) => {
+    let off = i - now;                        // how far from the middle card
+    if (off > n / 2) off -= n;                // it goes round in a circle
+    if (off < -n / 2) off += n;
+    const far = Math.abs(off);
+    el.style.transform = `translateX(${off * 300}px) scale(${far ? 0.72 : 1}) rotateY(${off * -12}deg)`;
+    el.style.opacity = far > 1 ? 0 : far ? 0.55 : 1;
+    el.style.filter = far ? 'blur(1px)' : 'none';
+    el.style.zIndex = 10 - far;
+    el.style.pointerEvents = far > 1 ? 'none' : 'auto';
+  });
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i === now));
+}
+function go(i) { now = (i + CARDS.length) % CARDS.length; place(); }
+function open() {
+  const card = CARDS[now];
+  if (card.soon) {
+    const m = document.getElementById('msg');
+    m.classList.add('show'); setTimeout(() => m.classList.remove('show'), 1800);
+    return;
+  }
+  location.href = card.url;
+}
+document.getElementById('left').addEventListener('click', () => go(now - 1));
+document.getElementById('right').addEventListener('click', () => go(now + 1));
+document.addEventListener('keydown', e => {
+  if (document.querySelector('#alLibrary.show, #alPola.show')) return;   // the library is open
+  if (e.key === 'ArrowLeft') go(now - 1);
+  if (e.key === 'ArrowRight') go(now + 1);
+  if (e.key === 'Enter') open();
+});
+place();
+ArtLab.libraryButton();
+
+/* ---------- draw the pictures (only the spinning one moves) ---------- */
+function paint(t) {
+  els.forEach((el, i) => {
+    const pic = CARDS[i].pic;
+    if (t && pic !== 'spin' && pic !== 'quick') return;
+    const cv = el.querySelector('canvas'), c = cv.getContext('2d');
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.clearRect(0, 0, 320, 260);
+    c.fillStyle = '#223';
+    PICS[pic](c, t);
+  });
+}
+paint(0);
+(function loop(ms) { paint(ms / 1000); requestAnimationFrame(loop); })(0.001);
+})();
+</script>
+</body>
+</html>

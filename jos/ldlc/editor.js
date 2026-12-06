@@ -15,13 +15,24 @@ const T = {
   heroH:      0.8,   // how tall the hero is, in blocks
   stride:     0.1,   // seconds per step of his running legs
   respawn:    0.6,   // seconds before he tries again
+  choke:      3,     // Jos (25 Nov): seconds inside a block before he suffocates
   knockSlow:  30,    // how fast a sideways knock dies away
   portalSpit: 12,    // how hard a portal spits you out of its Output side
   sawSpin:    8,     // how fast a sawblade spins
   moveSpeed:  .22,   // Movement speed 1 = 0.22 blocks a second, measured from Jos's recording
   portalFlip: 0.30,  // Jos: the portal switches colours every 0.30 seconds
+  glitchEvery: 340,  // Jos (26 Nov): the glitch changes at most 3 times a second, so it never flashes (epilepsy)
+  glitchFast: 1000 / 15,   // Jos (26 Nov): the thin bits of the glitch change 15 times a second
+  glitchBy:   0.25,  // Jos (26 Nov): Glitch strength 1 pulls the red and blue this many blocks apart (was 0.05: "10 should be 50")
+  shakeBy:    0.05,  // Jos (26 Nov): Shake strength 1 moves the screen this many blocks (10 = half a block, 50 = 2.5 blocks)
   pickSwap:   0.9,   // two blocks in one square: keep the mouse still this long and it picks the other
-  dash:       14     // Jos's dash orb: how fast it shoots you, blocks per second
+  dash:       14,    // Jos's dash orb: how fast it shoots you, blocks per second
+  glideFall:  1.5,   // Jos (24 Nov): on the hang glider you go down 1.5 blocks a second (0.2 was too slow)
+  glideDrag:  8,     // Jos (24 Nov): let go of an arrow and you keep going a bit, then slow down and sink (blocks per second, per second)
+  glideSpeed: 5,     // how fast the hang glider flies with the arrows, blocks per second (Carl's choice)
+  glideCome:  1.0,   // seconds for the hang glider to fly down from the top corner to you
+  glideLift:  0.5,   // seconds it lifts you back up into the air
+  glideUp:    3      // how fast it lifts you, blocks per second (so about 1.5 blocks up)
 };
 
 /* Jos's list of blocks, in his order */
@@ -42,6 +53,8 @@ const BLOCKS = [
   { id:'button',     name:'Button',        ready:true },
   { id:'controls',   name:'Edit controls', ready:true },
   { id:'dashorb',    name:'Dash orb',      ready:true },   // Jos: the green dash orb from Geometry Dash
+  { id:'glideportal', name:'Glider portal', ready:true },  // Jos (24 Nov): orange. Go through it and a hang glider picks you up
+  { id:'heroportal', name:'Hero portal',   ready:true },   // Jos (24 Nov): blue. Go through it and the hang glider flies away
   { id:'ball',       name:'Ball',          ready:true },   // Jos (8 Nov): like a sawblade that doesn't spin
   { id:'hill',       name:'Hill',          ready:true },   // Jos (8 Nov): a slope the ball rolls down
   { id:'camera',     name:'Camera position', ready:true }, // Jos (8 Nov): moves the camera when the hero touches it
@@ -50,8 +63,15 @@ const BLOCKS = [
   { id:'devil',      name:'Devil',         ready:true },   // Jos (12 Nov): a 😈 that chases you (or any block you choose) when you test
   { id:'device',     name:'Device',        ready:true },   // Jos (12 Nov): float it up, and any devil that touches you dies
   { id:'textblock',  name:'Text block',    ready:true },   // Jos (12 Nov): shows a word/sentence (blue) or a number (green); triggers can change it
+  { id:'follow',     name:'Follow',        ready:true },
+  { id:'air',        name:'Air',           ready:true },   // Jos (25 Nov): put it inside a block and that block turns into air   // Jos (23 Nov): blocks with one group ID follow blocks with another (or the hero)
+  { id:'shake',      name:'Shake',         ready:true },   // Jos (26 Nov): shakes the screen, from the start or when you touch it
+  { id:'glitch',     name:'Glitch',        ready:true },   // Jos (26 Nov): like Shake, but the screen glitches
   { id:'startpos',   name:'Start pos',     ready:true }    // Jos: an editor command, hidden without the secret word
 ];
+/* Jos (26 Nov): your own blocks, from the Block creator ("Add to game"). They go at the end, before Start pos. */
+LDLC_MY.list().forEach(m => BLOCKS.splice(BLOCKS.length - 1, 0, { id:'my-' + m.uid, name:m.name || 'My block', ready:true, my:true }));
+const isMine = type => typeof type === 'string' && type.startsWith('my-');
 const NAME = {};
 BLOCKS.forEach(b => { NAME[b.id] = b.name; });
 
@@ -69,20 +89,52 @@ const DEFAULTS = {
   button:     { collision:false, deadly:false, action:true },
   portal:     { collision:false, deadly:false, action:true },
   dashorb:    { collision:false, deadly:false, action:true },
+  glideportal:{ collision:false, deadly:false, action:true },
+  heroportal: { collision:false, deadly:false, action:true },
   ball:       { collision:false, deadly:false, gravity:false, crush:false, triggers:false },   // Jos: only deadly if you turn it on
   hill:       { collision:true,  deadly:false },
   camera:     { visible:false, action:true },   // Jos: invisible when you play, like the trigger
   checkpoint: { collision:false, deadly:false, action:true },
   textblock:  { collision:false, deadly:false },
-  devil:      { collision:false, deadly:false, attraction:true, destroy:false, triggers:false },   // Jos (13 Nov): triggers = Go through portals and use triggers
+  devil:      { collision:false, deadly:false, attraction:true, destroy:false, triggers:false, dcollide:false },   // Jos (21 Nov): dcollide = Collision with other devils   // Jos (13 Nov): triggers = Go through portals and use triggers
   device:     { collision:false, deadly:false, action:true, devilmax:false },   // Jos (12 Nov): Devil max starts off   // Jos (12 Nov): Attraction is on by default
-  repeater:   { visible:false, action:true }    // Jos: invisible when you play, like the trigger
+  repeater:   { visible:false, action:true },   // Jos: invisible when you play, like the trigger
+  follow:     { visible:false, action:true },   // Jos (23 Nov): invisible when you play, like the trigger
+  shake:      { visible:false, action:true },   // Jos (26 Nov): invisible when you play, like the Follow block
+  glitch:     { visible:false, action:true },   // Jos (26 Nov): the same as Shake
+  air:        { collision:false, deadly:false, visible:false, action:true }   // Jos (25 Nov): invisible in TEST and PLAY, you see it while you edit
 };
+LDLC_MY.list().forEach(m => {                       // Jos (26 Nov): your own blocks start with the properties you gave them
+  const p = m.props || {};
+  DEFAULTS['my-' + m.uid] = { collision:!!p.collision, deadly:!!p.deadly, visible:p.visible !== false, action:true };
+});
 /* the part of a deadly block that actually gets you, inside its square: x, y, width, height */
 const HITBOX = {
   spike:      [.06, .68, .88, .32],
   smallspike: [.32, .7,  .36, .3]
 };
+/* Jos (23 Nov): COL. A block can be given any colour: hue, saturation and brightness (each 0 to 1).
+   It is drawn through a filter, so every block keeps its own picture, in that colour. */
+const BASIC = [['Red', { h:0, s:1, v:1 }], ['Orange', { h:.08, s:1, v:1 }], ['Yellow', { h:.15, s:1, v:1 }],
+               ['Green', { h:.33, s:1, v:1 }], ['Blue', { h:.62, s:1, v:1 }], ['Purple', { h:.76, s:1, v:1 }]];
+const OLD_NAMES = { red:0, orange:.08, yellow:.15, green:.33, cyan:.5, blue:.62, purple:.76, pink:.88 };
+function hsvOf(col) {                         // colours from earlier on 23 Nov were names
+  if (!col) return null;
+  if (typeof col === 'object') return col;
+  if (col === 'white') return { h:0, s:0, v:1 };
+  if (col === 'black') return { h:0, s:0, v:.25 };
+  return { h:OLD_NAMES[col] || 0, s:1, v:1 };
+}
+function hsvToRgb(h, s, v) {
+  const i = Math.floor(h * 6) % 6, f = h * 6 - Math.floor(h * 6), p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i];
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+function tint(col) {
+  const c = hsvOf(col); if (!c) return 'none';
+  return 'grayscale(1) sepia(1) saturate(' + (c.s * 7).toFixed(2) + ') hue-rotate(' + Math.round(c.h * 360 - 38) + 'deg) brightness(' +
+         (c.v * (1 + (1 - c.s) * 1.4)).toFixed(2) + ')';
+}
 const ONLY_ONE = ['hero', 'door'];   // placing another one moves it
 
 /* the normal controls. An Edit controls block swaps these for its own when you touch it.
@@ -134,7 +186,7 @@ needSize = !applySize(levelId) && !playAll;
    Advanced: the advanced commands are on, you also get Camera position, Hill and Ball, and you can put down
    more than one Hero and more than one Door (they all do the same). */
 let difficulty = 'regular';
-const BLOCK_NEEDS = { checkpoint:'regular', dashorb:'regular', controls:'regular', ball:'advanced', hill:'advanced', camera:'advanced', repeater:'advanced' };
+const BLOCK_NEEDS = { checkpoint:'regular', dashorb:'regular', glideportal:'regular', heroportal:'regular', controls:'regular', ball:'advanced', hill:'advanced', camera:'advanced', repeater:'advanced' };
 function blockAllowed(id) {
   const need = BLOCK_NEEDS[id];
   return !need || (need === 'regular' ? difficulty !== 'beginner' : difficulty === 'advanced');
@@ -167,10 +219,14 @@ function props(cell) {
                        DEFAULTS[cell.t] || {}, cell.p || {});
 }
 /* Jos: one block can go inside another, like a spring inside the floor.
-   A square holds its block, and the block can hold one more inside it (.inner). */
+   A square holds its block, and the block can hold one more inside it (.inner).
+   Jos (25 Nov): as many blocks as you like can go inside one block: the real block, then .inner, then its .inner…
+   You see the real block and the first three inside. Hover and the 4th time an arrow shows: click it for the rest. */
+const STACK_MAX = Infinity, SHOWN_INSIDE = 3;
 function stackAt(x, y) {
-  const c = grid[y][x];
-  return c ? (c.inner ? [c, c.inner] : [c]) : [];
+  const out = [];
+  for (let c = grid[y][x]; c && out.length < 10000; c = c.inner) out.push(c);
+  return out;
 }
 function allBlocks() {
   const out = [];
@@ -183,11 +239,14 @@ function takeOut(x, y, id) {        // take one block out of its square (the inn
   const c = grid[y][x];
   if (!c) return null;
   if (c.id === id) { grid[y][x] = c.inner || null; delete c.inner; return c; }
-  if (c.inner && c.inner.id === id) { const b = c.inner; delete c.inner; return b; }
+  for (let up = c; up.inner; up = up.inner) {
+    if (up.inner.id === id) { const b = up.inner; if (b.inner) up.inner = b.inner; else delete up.inner; delete b.inner; return b; }
+  }
   return null;
 }
-function putIn(x, y, b) {           // put a block into a square: on its own, or inside the one there
-  if (grid[y][x]) grid[y][x].inner = b; else grid[y][x] = b;
+function putIn(x, y, b) {           // put a block into a square: on its own, or inside the last one there
+  const s = stackAt(x, y);
+  if (s.length) s[s.length - 1].inner = b; else grid[y][x] = b;
 }
 function find(type) {
   const f = allBlocks().find(f => f.c.t === type);
@@ -378,6 +437,20 @@ function drawOneWay(c, x, y, s) {
   const w = s * .26, gap = (s - 3 * w) / 4;
   for (let i = 0; i < 3; i++) c.fillRect(x + gap + i * (w + gap), y + s * .1, w, s * .1);
 }
+/* Jos (25 Nov): the air block. Light grey with dark grey stripes going across it diagonally, and they move,
+   like the spinning red and white pole outside a barber's shop, but flat. */
+function drawAir(c, x, y, s, time) {
+  c.save();
+  c.beginPath(); c.rect(x, y, s, s); c.clip();
+  c.fillStyle = '#d6d6dc'; c.fillRect(x, y, s, s);
+  c.fillStyle = '#6e6e78';
+  const gap = s * .5, band = s * .2, slide = (time * s * .6) % gap;
+  for (let k = -3; k < 4; k++) {
+    const x0 = x + k * gap + slide;
+    c.beginPath(); c.moveTo(x0, y + s); c.lineTo(x0 + band, y + s); c.lineTo(x0 + band + s, y); c.lineTo(x0 + s, y); c.closePath(); c.fill();
+  }
+  c.restore();
+}
 function drawTrigger(c, x, y, s) {
   /* green square with a black "!" — only in the creator, never when you play */
   c.fillStyle = COL.green;
@@ -388,6 +461,53 @@ function drawTrigger(c, x, y, s) {
   c.lineTo(x + s * .54, y + s * .6); c.lineTo(x + s * .46, y + s * .6);
   c.fill();
   c.fillRect(x + s * .44, y + s * .67, s * .12, s * .12);
+}
+/* Jos (23 Nov): the Follow block. Green like the trigger, with a little square following a big one. */
+function drawFollow(c, x, y, s) {
+  c.fillStyle = COL.green;
+  roundRect(c, x + s * .08, y + s * .08, s * .84, s * .84, s * .12); c.fill();
+  c.fillStyle = '#000';
+  c.fillRect(x + s * .56, y + s * .3, s * .24, s * .24);                 // the one in front
+  c.fillRect(x + s * .2, y + s * .5, s * .15, s * .15);                  // the one following it
+  c.strokeStyle = '#000'; c.lineWidth = Math.max(1, s * .05); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x + s * .38, y + s * .56); c.lineTo(x + s * .52, y + s * .46); c.stroke();
+  c.beginPath(); c.moveTo(x + s * .44, y + s * .43); c.lineTo(x + s * .52, y + s * .46); c.lineTo(x + s * .5, y + s * .54); c.stroke();
+  c.lineCap = 'butt';
+}
+/* Jos (26 Nov): one of your own blocks. While you play, it draws itself (its costume, animations, effects);
+   in the creator it shows the costume it starts as. A block you took out of the game shows a grey "?". */
+function drawMine(c, type, x, y, s, d) {
+  if (d && d.mine) { d.mine.draw(c, x, y, s); return; }
+  const m = LDLC_MY.byType[type];
+  if (!m) { c.fillStyle = '#555'; c.fillRect(x + s * .1, y + s * .1, s * .8, s * .8); c.fillStyle = '#fff'; c.font = '900 ' + Math.round(s * .5) + 'px Nunito'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x + s / 2, y + s / 2); c.textAlign = 'start'; c.textBaseline = 'alphabetic'; return; }
+  LDLC_MY.drawCostume(c, m, m.costume || 0, x, y, s);
+}
+/* Jos (26 Nov): the Shake block. Green like the Follow block, with a black line like a heartbeat:
+   flat in the middle, down to the bottom, up to the top, down to the middle, and flat again. */
+function drawShake(c, x, y, s) {
+  c.fillStyle = COL.green;
+  roundRect(c, x + s * .08, y + s * .08, s * .84, s * .84, s * .12); c.fill();
+  c.strokeStyle = '#000'; c.lineWidth = Math.max(1, s * .07); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(x + s * .18, y + s * .5); c.lineTo(x + s * .36, y + s * .5);   // flat
+  c.lineTo(x + s * .45, y + s * .76);                                     // down to the bottom
+  c.lineTo(x + s * .56, y + s * .24);                                     // up to the top
+  c.lineTo(x + s * .65, y + s * .5);                                      // down to the middle
+  c.lineTo(x + s * .82, y + s * .5);                                      // flat
+  c.stroke();
+  c.lineCap = 'butt'; c.lineJoin = 'miter';
+}
+/* Jos (26 Nov): the Glitch block. Black and white squares, with red coming off the lower right corner
+   and blue coming off the upper left corner. */
+function drawGlitchBlock(c, x, y, s) {
+  const a = x + s * .14, b = y + s * .14, w = s * .72, k = s * .07;
+  c.fillStyle = '#ff2a3d'; c.fillRect(a + k, b + k, w, w);                // red, out of the lower right
+  c.fillStyle = '#2a7bff'; c.fillRect(a - k, b - k, w, w);                // blue, out of the upper left
+  const n = 4, q = w / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    c.fillStyle = (i + j) % 2 ? '#000' : '#fff';
+    c.fillRect(a + i * q, b + j * q, q + .5, q + .5);
+  }
 }
 function drawRepeater(c, x, y, s) {
   /* Jos (8 Nov): the repeating trigger: the trigger's "!" with arrows curling round it. Drawn, not an emoji. Only in the creator. */
@@ -587,7 +707,8 @@ function drawSunk(c, x, y, s, k, draw) {
   draw();
   c.restore();
 }
-function drawHero(c, x, y, h, face, frame) {
+const RED_HERO = '#ff1a1a';
+function drawHero(c, x, y, h, face, frame, red) {   // Jos (25 Nov): red = all red except his black eye
   /* Jos's hero: a little blocky person — head, body, two legs — with tiny devil horns.
      frame 0 = legs together, frame 1 = legs wide apart (running, like Jos's video).
      x, y = top-left of his box, h = how tall he is. */
@@ -596,12 +717,12 @@ function drawHero(c, x, y, h, face, frame) {
   c.translate(x + w / 2, y);
   c.scale(f, 1);                              // face the way he's going
   const drop = frame ? u : 0;                 // he dips a bit mid-stride
-  c.fillStyle = COL.tile;                     // horns
+  c.fillStyle = red ? RED_HERO : COL.tile;    // horns
   c.beginPath();
   c.moveTo(-2.5 * u, drop + u);     c.lineTo(-2 * u, drop - 1.5 * u); c.lineTo(-1 * u, drop + u);
   c.moveTo(1 * u, drop + u);        c.lineTo(2 * u, drop - 1.5 * u);  c.lineTo(2.5 * u, drop + u);
   c.fill();
-  c.fillStyle = '#fff';
+  c.fillStyle = red ? RED_HERO : '#fff';
   c.fillRect(-2.5 * u, drop, 5 * u, 5 * u);   // head
   c.fillRect(-4.5 * u, drop + 5 * u, 9 * u, 13 * u);   // body
   if (frame) {                                // legs wide apart
@@ -649,6 +770,62 @@ function drawDashOrb(c, x, y, s, time) {
   c.beginPath(); c.moveTo(m - R * .28, n - R * .48); c.lineTo(m + R * .36, n); c.lineTo(m - R * .28, n + R * .48);
   c.strokeStyle = '#0d5a16'; c.lineWidth = s * .2; c.stroke();
   c.strokeStyle = '#fff'; c.lineWidth = s * .11; c.stroke();
+}
+
+/* Jos (24 Nov): the glider portal (orange) and the hero portal (blue).
+   An oval, with a circle above it. The circle has a little picture in it: a hang glider, or the hero.
+   The oval has rings that go inside one another, getting smaller, and they go back and forth. */
+const MODE_COL = { glider:['#ffb347', '#ff7a00', '#7a3300'], hero:['#8cc4ff', '#2f7bff', '#0d2f73'] };   // light, main, dark
+function drawModePortal(c, x, y, s, time, kind) {
+  const [light, main, dark] = MODE_COL[kind];
+  const cx = x + s / 2, oy = y + s * .66, rx = s * .27, ry = s * .32;   // the oval
+  const by = y + s * .17, br = s * .15;                                // the circle above it
+  // the oval: a dark middle, then rings that go in and out
+  c.fillStyle = dark; c.beginPath(); c.ellipse(cx, oy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+  const swing = (Math.sin(time * 2.5) + 1) / 2;                       // 0 to 1 and back: the back and forth
+  for (let k = 0; k < 4; k++) {
+    const f = 1 - (k + swing) / 4.4;                                   // each ring smaller than the one outside it
+    c.strokeStyle = k % 2 ? light : main; c.lineWidth = Math.max(1, s * .045);
+    c.beginPath(); c.ellipse(cx, oy, rx * f, ry * f, 0, 0, Math.PI * 2); c.stroke();
+  }
+  c.strokeStyle = main; c.lineWidth = Math.max(1, s * .06);           // the edge of the oval
+  c.beginPath(); c.ellipse(cx, oy, rx, ry, 0, 0, Math.PI * 2); c.stroke();
+  // the circle above, with its picture
+  c.fillStyle = light; c.beginPath(); c.arc(cx, by, br, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = main; c.lineWidth = Math.max(1, s * .04); c.stroke();
+  if (kind === 'glider') drawGliderIcon(c, cx, by, br * 1.5, dark);
+  else { const h = br * 1.55; drawHero(c, cx - h * 9 / 46, by - h / 2, h, 1, 0); }
+}
+/* a little hang glider, seen from above: a wide triangle wing with a line down the middle */
+function drawGliderIcon(c, cx, cy, w, col) {
+  c.fillStyle = col;
+  c.beginPath(); c.moveTo(cx, cy - w * .32); c.lineTo(cx + w * .5, cy + w * .22); c.lineTo(cx, cy + w * .1); c.lineTo(cx - w * .5, cy + w * .22); c.closePath(); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, w * .06);
+  c.beginPath(); c.moveTo(cx, cy - w * .26); c.lineTo(cx, cy + w * .08); c.stroke();
+}
+/* the real hang glider in the level, seen from the side. x, y = the middle of the bar the hero holds.
+   face = which way it flies. It is about 1.7 blocks wide. */
+function drawHangGlider(c, x, y, face, tilt) {
+  const u = cell;
+  c.save();
+  c.translate(x, y); c.scale(face || 1, 1); c.rotate(tilt || 0);
+  // the A frame: two lines from the wing down to the bar, and the bar
+  c.strokeStyle = '#e8e8e8'; c.lineWidth = Math.max(1, u * .04); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-u * .22, 0); c.lineTo(0, -u * .55); c.lineTo(u * .22, 0); c.lineTo(-u * .22, 0); c.stroke();
+  // the wing: long and thin, the front a bit higher
+  c.fillStyle = '#ff7a00';
+  c.beginPath();
+  c.moveTo(u * .9, -u * .68);
+  c.quadraticCurveTo(0, -u * .82, -u * .85, -u * .5);
+  c.lineTo(-u * .85, -u * .44);
+  c.quadraticCurveTo(0, -u * .6, u * .9, -u * .6);
+  c.closePath(); c.fill();
+  c.fillStyle = '#ffe066';                                             // a yellow stripe along it
+  c.beginPath();
+  c.moveTo(u * .9, -u * .68); c.quadraticCurveTo(0, -u * .82, -u * .85, -u * .5);
+  c.lineTo(-u * .85, -u * .53); c.quadraticCurveTo(0, -u * .86, u * .9, -u * .72);
+  c.closePath(); c.fill();
+  c.restore();
 }
 
 /* ---------- turning blocks ----------
@@ -733,6 +910,7 @@ function drawDevilBlock(c, x, y, s) {
   c.textAlign = 'start'; c.textBaseline = 'alphabetic';
 }
 function drawBlock(c, type, x, y, s, time, r, d) {
+  if (isMine(type)) { drawMine(c, type, x, y, s, d); return; }   // Jos (26 Nov): one of your own blocks
   if (r && TURNS.includes(type)) { turn(c, x, y, s, r, () => drawBlock(c, type, x, y, s, time)); return; }
   if (type === 'textblock') { drawTextBlock(c, x, y, s, d); return; }
   if (type === 'devil') { drawDevilBlock(c, x, y, s); return; }
@@ -750,11 +928,17 @@ function drawBlock(c, type, x, y, s, time, r, d) {
   else if (type === 'camera') drawCameraBlock(c, x, y, s);
   else if (type === 'checkpoint') drawCheckpoint(c, x, y, s, time || 0, null);
   else if (type === 'repeater') drawRepeater(c, x, y, s);
+  else if (type === 'follow') drawFollow(c, x, y, s);
+  else if (type === 'shake') drawShake(c, x, y, s);
+  else if (type === 'glitch') drawGlitchBlock(c, x, y, s);
+  else if (type === 'air') drawAir(c, x, y, s, time || 0);
   else if (type === 'button') drawButton(c, x, y, s);
   else if (type === 'door') drawDoor(c, x, y, s);
   else if (type === 'portal') drawPortal(c, x, y, s, time);
   else if (type === 'startpos') drawStartPos(c, x, y, s);
   else if (type === 'dashorb') drawDashOrb(c, x, y, s, time || 0);
+  else if (type === 'glideportal') drawModePortal(c, x, y, s, time || 0, 'glider');
+  else if (type === 'heroportal') drawModePortal(c, x, y, s, time || 0, 'hero');
   else if (type === 'ball') drawBall(c, x, y, s);
   else if (type === 'hill') drawHill(c, x, y, s);
   else if (type === 'hero') {
@@ -775,6 +959,8 @@ const SWITCHES = {
   spring:     ['deadly', 'collision', 'visible', 'disguise', 'action'],
   coin:       ['deadly', 'collision', 'visible', 'disguise', 'action', 'needed'],   // Jos: Needed for finish
   dashorb:    ['deadly', 'collision', 'visible', 'disguise', 'action'],
+  glideportal:['deadly', 'collision', 'visible', 'disguise', 'action'],
+  heroportal: ['deadly', 'collision', 'visible', 'disguise', 'action'],
   button:     ['deadly', 'collision', 'visible', 'disguise', 'action'],
   portal:     ['deadly', 'collision', 'visible', 'disguise', 'action'],
   door:       ['visible', 'disguise'],
@@ -785,14 +971,19 @@ const SWITCHES = {
   hill:       ['collision', 'visible', 'disguise'],
   checkpoint: ['visible', 'action'],
   textblock:  ['collision', 'visible'],
-  devil:      ['visible', 'attraction', 'destroy', 'triggers'],
+  devil:      ['visible', 'dcollide', 'attraction', 'destroy', 'triggers'],
   device:     ['visible', 'action', 'devilmax'],
   camera:     ['visible', 'action'],          // Jos: the regular Visible and Do action, then its own camera settings
-  repeater:   ['visible', 'action']             // Jos: like the trigger
+  repeater:   ['visible', 'action'],            // Jos: like the trigger
+  follow:     ['visible', 'action'],            // Jos (23 Nov)
+  shake:      ['visible', 'action'],            // Jos (26 Nov)
+  glitch:     ['visible', 'action'],            // Jos (26 Nov)
+  air:        ['visible', 'action']             // Jos (25 Nov): Do action off = it doesn't turn anything into air
 };
+LDLC_MY.list().forEach(m => { SWITCHES['my-' + m.uid] = ['deadly', 'collision', 'visible']; });   // Jos (26 Nov)
 const LABEL = { deadly:'Deadly', collision:'Collision', disguise:'Disguise as block',
                 action:'Do action', visible:'Visible', needed:'Needed for finish', attraction:'Attraction', destroy:'Destroy attraction', devilmax:'Devil max',
-                gravity:'Gravity', crush:'Crush deadly', triggers:'Go through portals and use triggers' };
+                gravity:'Gravity', crush:'Crush deadly', triggers:'Go through portals and use triggers', dcollide:'Collision' };
 /* Jos: Crush deadly needs gravity, so turning it on turns Gravity on, and turning Gravity off turns it off */
 function ballHasGravity(c) {
   const p = props(c);
@@ -807,7 +998,10 @@ function tieBall(p, k, v) {
 const DISGUISES_ALL = BLOCKS.filter(b => b.id !== 'startpos').map(b => [b.id, b.name])
                         .concat([['neededcoin', 'Coin for finish']]);
 const disguises = () => DISGUISES_ALL.filter(d => d[0] === 'neededcoin' || blockAllowed(d[0]));
-const LINKERS = ['trigger', 'button', 'repeater'];    // the blocks you can connect to other blocks
+const LINKERS = ['trigger', 'button', 'repeater'];
+const BIG_BOX = ['follow', 'shake', 'glitch'];   // Jos (26 Nov): like a trigger, a click only selects them; Edit object opens their box
+/* Jos (25 Nov): a one way is Up (go up through it and stay on top) or Down (drop down through it, and you can't go back up).
+   Down doesn't flip it over: the dashes stay where they are, only the way you can go through changes. */    // the blocks you can connect to other blocks
 const KEYS = [['ArrowLeft', '← arrow'], ['ArrowRight', '→ arrow'], ['ArrowUp', '↑ arrow'],
               ['ArrowDown', '↓ arrow'], ['Space', 'Space'], ['KeyA', 'A'], ['KeyD', 'D'],
               ['KeyW', 'W'], ['KeyS', 'S']];
@@ -829,13 +1023,46 @@ function forgetLinksTo(ids) {
 }
 /* two blocks in one square: the name shows, and if you keep the mouse still it swaps to the other */
 let hoverSince = 0;
+let chosenIn = null;                 // Jos (25 Nov): a block picked from the rise bar: { x, y, id }, until the mouse leaves its square
+function pickStep(x, y, s) {         // 0 = on top, 1 to 3 = inside, 4 = the arrow (only when more than 3 are inside)
+  const held = hover && hover.x === x && hover.y === y ? (performance.now() - hoverSince) / 1000 : 0;
+  const steps = Math.min(s.length, SHOWN_INSIDE + 1) + (s.length > SHOWN_INSIDE + 1 ? 1 : 0);
+  return Math.floor(held / T.pickSwap) % steps;
+}
 function pickAt(x, y) {
   const s = stackAt(x, y);
   if (s.length < 2) return s[0] || null;
+  if (chosenIn && chosenIn.x === x && chosenIn.y === y) { const b = s.find(c => c.id === chosenIn.id); if (b) return b; }
   // Jos's editor command: Trigger to block always picks the inside block, or always the outside one
   if (editorOn && tool === 'link') return s[editorPick === 'in' ? 1 : 0];
-  const held = hover && hover.x === x && hover.y === y ? (performance.now() - hoverSince) / 1000 : 0;
-  return s[Math.floor(held / T.pickSwap) % 2];
+  const k = pickStep(x, y, s);
+  return s[k > SHOWN_INSIDE ? 0 : k];    // Jos (25 Nov): it goes round all of them
+}
+function moreAt(x, y) {              // the arrow is showing on this square right now
+  const s = stackAt(x, y);
+  if (s.length <= SHOWN_INSIDE + 1 || (editorOn && tool === 'link')) return false;
+  if (chosenIn && chosenIn.x === x && chosenIn.y === y) return false;
+  return pickStep(x, y, s) > SHOWN_INSIDE;
+}
+function squareOnScreen(x, y) {      // where a square is on the screen
+  const r = cv.getBoundingClientRect(), c = camNow(), z = c.z || 1;
+  return { left:r.left + (x - c.x) * cell * z, top:r.top + (y - c.y) * cell * z, size:cell * z };
+}
+const atTopOfScreen = (x, y) => squareOnScreen(x, y).top < innerHeight * .3;   // Jos: at the top it drops down instead
+/* Jos (25 Nov): click the arrow and the rest of the blocks inside come up in a rise bar (a drop bar at the top of the screen) */
+function stackList(a) {
+  const s = stackAt(a.x, a.y), q = squareOnScreen(a.x, a.y);
+  const items = s.slice(SHOWN_INSIDE + 1).map((c, i) => ({ value:c.id, label:NAME[c.t] + ' (inside ' + (i + SHOWN_INSIDE + 1) + ')', block:c }));
+  openDrop({ left:q.left, top:q.top, right:q.left + q.size, bottom:q.top + q.size }, items, id => {
+    chosenIn = { x:a.x, y:a.y, id };
+    const f = byId(id); if (!f) return;
+    if (tool === 'cursor') {
+      if (openId && openId !== id) closePanel();
+      picked = id;
+      if (!(LINKERS.includes(f.c.t) || BIG_BOX.includes(f.c.t))) openPanel(id); else if (openId === id) renderPanel();
+    } else if (tool === 'link') linkClick(f.c, stackAt(a.x, a.y));
+    else say('Now click it ' + NAME[f.c.t]);
+  }, atTopOfScreen(a.x, a.y) ? 'down' : 'up');
 }
 /* Jos (12 Nov): every block on the board has a number (Block 1, Block 2, ...), shown on the board while you choose what the devil is attracted to */
 let showNums = false;
@@ -843,7 +1070,9 @@ function blockNumbers() { const m = new Map(); let n = 0; allBlocks().forEach(f 
 function drawBlockNumbers() {
   const nums = blockNumbers();
   allBlocks().forEach(f => {
-    const r = cell * (f.layer ? .17 : .27), cx = (f.x + (f.layer ? .78 : .5)) * cell, cy = (f.y + (f.layer ? .78 : .5)) * cell;
+    if (f.layer > SHOWN_INSIDE) return;                       // hidden in the rise bar
+    const sp = INNER_SPOT[f.layer], r = cell * (f.layer ? .17 : .27);
+    const cx = (f.x + (sp ? sp[0] + INNER_SIZE / 2 : .5)) * cell, cy = (f.y + (sp ? sp[1] + INNER_SIZE / 2 : .5)) * cell;
     ctx.fillStyle = 'rgba(18,0,10,.88)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
     ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(r * 1.2) + 'px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -889,8 +1118,263 @@ function drawIcons(time) {
 document.querySelectorAll('.tool[data-tool]').forEach(btn => {
   btn.addEventListener('click', () => setTool(btn.dataset.tool));
 });
+/* ---------- Jos (23 Nov): the bar along the bottom ----------
+   Always there while you build: COL, Deselect, Copy, Paste, Copy and paste, Group ID (squares, no emoji, Jos 23 Nov).
+   They are greyed out until a block is selected (Paste only needs something copied). */
+const barEl = document.getElementById('editBar');
+let barKey = '', pasteMode = false, groupBoxOpen = false, groupN = 0, barPop = null;
+let picked = null;                 // Jos (23 Nov): the block the Cursor selected (Edit object opens its properties)
+const pasted = new Set();          // Jos (23 Nov): blocks just made by Copy and paste: highlighted blue until you deselect them
+function barIds() {
+  if (tool === 'select') return new Set(sel);
+  if (tool === 'cursor') return openIds ? new Set(openIds) : picked ? groupOf(picked) : openId ? new Set([openId]) : new Set();
+  return new Set();
+}
+function closeBarPop() { if (barPop) { barPop.remove(); barPop = null; } groupBoxOpen = false; }
+function endPaste() { if (pasteMode) { pasteMode = false; hideBanner(); if (tool === 'select') selectionBanner(); } }
+function updateBar() {
+  updateGroupBtn();
+  const show = !play;                          // Jos (23 Nov): the bar stays there the whole time
+  const ids = barIds();
+  const key = show + '|' + tool + '|' + [...ids].join() + '|' + !!blockClip;
+  if (key === barKey) return;
+  const idsChanged = barKey.split('|')[2] !== [...ids].join();
+  barKey = key;
+  barEl.hidden = !show;
+  if (!show || idsChanged) closeBarPop();
+  if (idsChanged && pasted.size && ![...ids].every(id => pasted.has(id))) pasted.clear();   // deselected: not blue any more
+  barEl.querySelectorAll('button').forEach(b => { b.disabled = b.dataset.bar === 'paste' ? !blockClip : !ids.size; });
+}
+function copyIds(ids) {
+  const list = allBlocks().filter(f => ids.has(f.c.id));
+  if (!list.length) return false;
+  if (list.length === 1) copyBlock(list[0].c);
+  else copyMany(ids, { x:Math.min(...list.map(f => f.x)), y:Math.min(...list.map(f => f.y)) });
+  return true;
+}
+/* Jos (23 Nov): Edit object. A trigger (or a button or repeating trigger) shows all its properties in a big box.
+   Any other block shows them on the side, like before. */
+function editObject() {
+  const ids = barIds(); if (!ids.size) return;
+  if (oneGroup(ids)) { openGroup(ids); return; }          // Jos (25 Nov): every block in the group, one under another
+  if (ids.size === 1) openPanel([...ids][0]); else openSelection(ids);
+  const cells = panelCells();
+  if (cells.length && cells.every(c => LINKERS.includes(c.t) || BIG_BOX.includes(c.t))) panel.classList.add('big');
+  else panel.classList.remove('big');
+}
+/* Jos (23 Nov): Copy and paste copies the block and pastes it straight away, in the nearest empty space next to it.
+   The new block is selected and highlighted blue until you deselect it. */
+function copyAndPaste(ids) {
+  const list = allBlocks().filter(f => ids.has(f.c.id));
+  if (!list.length) return;
+  const x0 = Math.min(...list.map(f => f.x)), y0 = Math.min(...list.map(f => f.y));
+  const w = Math.max(...list.map(f => f.x)) - x0 + 1, h = Math.max(...list.map(f => f.y)) - y0 + 1;
+  const fits = (ox, oy) => list.every(f => { const x = f.x + ox, y = f.y + oy; return x >= 0 && y >= 0 && x < T.cols && y < T.rows && !stackAt(x, y).length; });
+  const tries = [[w, 0], [0, h], [-w, 0], [0, -h]];
+  for (let r = 1; r < Math.max(T.cols, T.rows); r++)
+    for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) if (Math.max(Math.abs(ox), Math.abs(oy)) === r) tries.push([ox, oy]);
+  const spot = tries.find(([ox, oy]) => fits(ox, oy));
+  if (!spot) { say('There is no room to paste it 😈'); return; }
+  const before = new Set(allBlocks().map(f => f.c.id));
+  copyIds(ids);
+  const at = { x:x0 + spot[0], y:y0 + spot[1] };
+  if (blockClip.many) pasteMany(at); else pasteAt(at);
+  const made = allBlocks().filter(f => !before.has(f.c.id)).map(f => f.c.id);
+  if (!made.length) return;
+  closePanel(); pasted.clear(); made.forEach(id => pasted.add(id));
+  if (tool === 'select') { sel.clear(); made.forEach(id => sel.add(id)); selectionBanner(); }
+  else if (tool === 'cursor') picked = made[0];
+  barKey = '';
+}
+function startPaste() {
+  if (!blockClip) return;
+  closeBarPop(); pasteMode = true;
+  banner('Click an empty square to paste', [['Cancel', endPaste]]);
+}
+function popAbove(btn, kids) {
+  closeBarPop();
+  barPop = el('div', { className:'bar-pop' }, kids);
+  document.body.append(barPop);
+  const r = btn.getBoundingClientRect();
+  barPop.style.left = Math.max(8, Math.min(innerWidth - barPop.offsetWidth - 8, r.left + r.width / 2 - barPop.offsetWidth / 2)) + 'px';
+  barPop.style.top = (r.top - barPop.offsetHeight - 10) + 'px';
+}
+/* Jos (23 Nov): COL is a big box (not the whole screen). A colour wheel with a dot you drag, a slider up and down for
+   brightness, Basic colours on the side, and HSV at the bottom: Hue, Saturation and Brightness as numbers, with sliders. */
+let colView = 'wheel', colSaveT = null;
+function colourPop() {
+  const ids = barIds();
+  const mine = () => allBlocks().filter(f => ids.has(f.c.id)).map(f => f.c);
+  const first = mine().map(c => hsvOf(c.col)).find(Boolean);
+  const cur = first ? Object.assign({}, first) : { h:1, s:1, v:1 };
+  const apply = () => {
+    mine().forEach(c => { c.col = { h:Math.round(cur.h * 1000) / 1000, s:Math.round(cur.s * 1000) / 1000, v:Math.round(cur.v * 1000) / 1000 }; });
+    clearTimeout(colSaveT); colSaveT = setTimeout(save, 250);
+    show();
+  };
+  const W = 220, R = W / 2;
+  const wheel = el('canvas', { width:W, height:W, className:'col-wheel' }), wctx = wheel.getContext('2d');
+  const paintWheel = () => {
+    const img = wctx.createImageData(W, W);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const dx = x - R + .5, dy = y - R + .5, d = Math.hypot(dx, dy), k = (y * W + x) * 4;
+      if (d > R) continue;
+      const [r, g, b] = hsvToRgb((Math.atan2(-dy, dx) / (2 * Math.PI) + 1) % 1, d / R, cur.v);
+      img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = d > R - 1 ? 120 : 255;
+    }
+    wctx.putImageData(img, 0, 0);
+    const a = cur.h * 2 * Math.PI, px = R + Math.cos(a) * cur.s * R, py = R - Math.sin(a) * cur.s * R;   // the little dot
+    wctx.lineWidth = 3; wctx.strokeStyle = '#000'; wctx.beginPath(); wctx.arc(px, py, 8, 0, 7); wctx.stroke();
+    wctx.lineWidth = 2; wctx.strokeStyle = '#fff'; wctx.beginPath(); wctx.arc(px, py, 8, 0, 7); wctx.stroke();
+  };
+  let dragging = false;
+  const fromMouse = e => {
+    const r = wheel.getBoundingClientRect(), dx = (e.clientX - r.left) * W / r.width - R, dy = (e.clientY - r.top) * W / r.height - R;
+    cur.h = (Math.atan2(-dy, dx) / (2 * Math.PI) + 1) % 1; cur.s = Math.min(1, Math.hypot(dx, dy) / R); apply();
+  };
+  wheel.addEventListener('pointerdown', e => { dragging = true; wheel.setPointerCapture(e.pointerId); fromMouse(e); });
+  wheel.addEventListener('pointermove', e => { if (dragging) fromMouse(e); });
+  wheel.addEventListener('pointerup', () => { dragging = false; });
+  const slider = (key, vertical) => {
+    const r = el('input', { type:'range', min:0, max:1, step:.01, value:cur[key], className:vertical ? 'col-vslide' : 'col-hslide' });
+    r.addEventListener('input', () => { cur[key] = parseFloat(r.value); apply(); });
+    return r;
+  };
+  const preview = el('div', { className:'col-preview' });
+  const area = el('div', { className:'col-area' });
+  const viewBtn = el('button', { className:'col-btn' });
+  const show = () => {
+    const [r, g, b] = hsvToRgb(cur.h % 1, cur.s, cur.v);
+    preview.style.background = 'rgb(' + r + ',' + g + ',' + b + ')';
+    viewBtn.textContent = colView === 'wheel' ? 'HSV' : 'Wheel';
+    if (colView === 'wheel') { if (!area.contains(wheel)) build(); paintWheel(); }
+    else area.querySelectorAll('.hsv-num').forEach(n => { n.textContent = cur[n.dataset.k].toFixed(2); });
+  };
+  const build = () => {
+    area.innerHTML = '';
+    if (colView === 'wheel') area.append(el('div', { className:'col-wheelrow' }, [wheel, slider('v', true)]));
+    else area.append(el('div', { className:'hsv-rows' }, [['h', 'Hue'], ['s', 'Saturation'], ['v', 'Brightness']].map(([k, name]) =>
+      el('div', { className:'hsv-row' }, [el('span', { className:'hsv-name', textContent:name }),
+                                          (n => { n.dataset.k = k; return n; })(el('span', { className:'hsv-num', textContent:cur[k].toFixed(2) })), slider(k, false)]))));
+  };
+  viewBtn.onclick = () => { colView = colView === 'wheel' ? 'hsv' : 'wheel'; build(); show(); };
+  const basics = el('div', { className:'col-basics' }, [el('div', { className:'col-sub', textContent:'Basic colours' })].concat(
+    BASIC.map(([name, c]) => { const [r, g, b] = hsvToRgb(c.h, c.s, c.v);
+      return el('button', { className:'col-basic', onclick:() => { Object.assign(cur, c); build(); apply(); } },
+                [el('span', { className:'col-dot', style:'background:rgb(' + r + ',' + g + ',' + b + ')' }), el('span', { textContent:name })]); })));
+  const card = el('div', { className:'col-card' }, [
+    el('button', { className:'grp-close', textContent:'✕', title:'Close', onclick:closeBarPop }),
+    el('div', { className:'bar-title', textContent:'COL' }),
+    el('div', { className:'col-main' }, [area, basics]),
+    el('div', { className:'col-bottom' }, [viewBtn, preview,
+      el('button', { className:'col-btn col-none', textContent:'No colour', onclick:() => { mine().forEach(c => { delete c.col; }); save(); say('Back to its own colour'); } })])
+  ]);
+  closeBarPop();
+  barPop = el('div', { className:'col-full' }, [card]);
+  barPop.addEventListener('pointerdown', e => { if (e.target === barPop) closeBarPop(); });   // click outside the box to close it
+  document.body.append(barPop); barPop.dataset.for = 'col';
+  build(); show();
+}
+/* Jos (25 Nov): Up by one. Drag over the selected blocks (as many drags as you like, in different places).
+   Press Done and the first one you dragged over gets group ID 1, the next 2, then 3… */
+let groupOrder = null;              // { ids: the blocks you can drag over, order: the ones dragged over, in order, dragging, ask, done }
+function startGroupOrder(ids) {
+  closeBarPop();
+  groupOrder = { ids, order:[], dragging:false, ask:'Drag over the blocks in order: 1, 2, 3…', done:numberInOrder };
+  groupOrderBanner();
+}
+function groupOrderBanner() {
+  const n = groupOrder.order.length;
+  banner(n ? n + ' in order · drag more, or press Done' : groupOrder.ask,
+         [['✅ Done', finishGroupOrder], ['✕ Cancel', endGroupOrder]]);
+}
+function groupOrderAdd(a) {
+  if (!a) return;
+  const f = stackAt(a.x, a.y).find(c => groupOrder.ids.has(c.id));
+  if (!f || groupOrder.order.includes(f.id)) return;
+  groupOrder.order.push(f.id); groupOrderBanner();
+}
+function finishGroupOrder() {
+  const o = groupOrder; if (!o) return;
+  if (!o.order.length) { say('You did not drag over any blocks 😈'); return; }
+  endGroupOrder();
+  o.done(o.order);
+}
+function numberInOrder(order) {
+  order.forEach((id, i) => { const f = byId(id); if (f) f.c.g = [...new Set((f.c.g || []).concat([i + 1]))].sort((a, b) => a - b); });
+  save(); say('Group IDs 1 to ' + order.length + ' added');
+}
+/* Jos (25 Nov): Up by one under Target ID and under Follow ID in the Follow block.
+   First drag over blocks with group IDs (they are purple), in order, and press Done. Then drag over the Follow blocks you
+   selected, in order, and press Done. The first Follow block gets the first block's group ID, the next gets the next one… */
+function startFollowOrder(key, follows) {
+  const withIds = new Set(allBlocks().filter(f => f.c.g && f.c.g.length).map(f => f.c.id));
+  if (!withIds.size) { say('No blocks have a group ID yet 😈'); return; }
+  const label = key === 'ftid' ? 'Target ID' : 'Follow ID';
+  closePanel();
+  const give = (blocks, order) => {
+    const n = Math.min(blocks.length, order.length);
+    for (let i = 0; i < n; i++) {
+      const b = byId(blocks[i]), f = byId(order[i]);
+      if (b && f) f.c[key] = b.c.g[0];                    // a block with lots of group IDs gives its first one
+    }
+    save();
+    say(n + ' Follow block' + (n === 1 ? '' : 's') + ' got a ' + label +
+        (blocks.length !== order.length ? ' (you chose ' + blocks.length + ' blocks and ' + order.length + ' Follow blocks)' : ''));
+  };
+  groupOrder = { ids:withIds, order:[], dragging:false, ask:'What blocks do you want, in order? Drag over them', done:blocks => {
+    if (follows.length === 1) { give(blocks, follows); return; }
+    groupOrder = { ids:new Set(follows), order:[], dragging:false, ask:'What order do you want the Follow blocks in? Drag over them',
+                   done:order => give(blocks, order) };
+    groupOrderBanner();
+  } };
+  groupOrderBanner();
+}
+function endGroupOrder() { groupOrder = null; hideBanner(); if (tool === 'select' && sel.size) selectionBanner(); }
+function groupPop(btn) {
+  const ids = barIds();
+  const draw = () => {
+    const mine = allBlocks().filter(f => ids.has(f.c.id));        // Jos (25 Nov): the Hero can have a group ID too
+    const have = [...new Set(mine.flatMap(f => f.c.g || []))].sort((a, b) => a - b);
+    const kids = [el('div', { className:'bar-title', textContent:'Add group ID' }),
+      el('div', { className:'grp-row' }, [
+        stepper(groupN, v => { groupN = v; draw(); }),
+        el('button', { className:'grp-add', textContent:'Add', onclick:() => {
+          if (!mine.length) return;
+          mine.forEach(f => { f.c.g = [...new Set((f.c.g || []).concat([groupN]))].sort((a, b) => a - b); }); save(); draw();
+        } }),
+        el('button', { className:'grp-add', textContent:'Up by one', title:'Drag over the blocks in order: 1, 2, 3…', onclick:() => {
+          if (!mine.length) return;
+          startGroupOrder(new Set(mine.map(f => f.c.id)));
+        } })]),
+      el('div', { className:'grp-box' }, have.length ? have.map(n => el('button', { className:'grp-chip', textContent:String(n), title:'Take group ID ' + n + ' away',
+        onclick:() => { mine.forEach(f => { f.c.g = (f.c.g || []).filter(x => x !== n); if (!f.c.g.length) delete f.c.g; }); save(); draw(); } }))
+        : [el('span', { className:'grp-empty', textContent:'No group IDs yet' })])];
+    // Jos (23 Nov): the Group ID box fills the whole screen, and the box at the bottom is really big
+    closeBarPop();
+    kids.unshift(el('button', { className:'grp-close', textContent:'✕', title:'Close', onclick:closeBarPop }));
+    barPop = el('div', { className:'grp-full' }, [el('div', { className:'grp-card' }, kids)]);
+    document.body.append(barPop); groupBoxOpen = true; barPop.dataset.for = 'group';
+  };
+  draw();
+}
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (barPop) closeBarPop(); else if (panel.classList.contains('big')) closePanel(); });
+barEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const ids = barIds(), what = b.dataset.bar;
+  if (what !== 'col' && what !== 'group') closeBarPop();
+  if (what === 'deselect') pasted.clear();
+  if (what === 'col') colourPop();
+  if (what === 'edit') editObject();
+  if (what === 'group') { if (barPop && barPop.dataset.for === 'group') { closeBarPop(); return; } groupPop(b); barPop.dataset.for = 'group'; }
+  if (what === 'deselect') { sel.clear(); closePanel(); picked = null; if (tool === 'select') selectionBanner(); }
+  if (what === 'copy') copyIds(ids);
+  if (what === 'paste') startPaste();
+  if (what === 'copypaste') copyAndPaste(ids);
+});
 function setTool(t) {
-  tool = t;
+  tool = t; groupOrder = null;
+  closeBarPop(); pasteMode = false; picked = null; pasted.clear();
   sel.clear(); boxDrag = moveDrag = null;
   linkFrom = []; linking = false;
   hideBanner();
@@ -946,7 +1430,7 @@ let zoomInfo = { base:13, whole:13 };          // the normal block size, and the
 function fit() {
   const r = wrap.getBoundingClientRect();
   const testing = document.body.classList.contains('testing');
-  const padX = testing ? 0 : 104, padY = testing ? 0 : 126;   // room round the level for the ✏️ edge buttons
+  const padX = testing ? 0 : 104, padY = testing ? 0 : 262;   // room round the level for the ✏️ edge buttons (and Jos's bar along the bottom, 23 Nov)
   const availW = Math.max(40, r.width - padX), availH = Math.max(40, r.height - padY);
   const oneScreen = Math.floor(Math.min(availW / SIZE.oneScreen[0], availH / SIZE.oneScreen[1]));
   const whole = Math.floor(Math.min(availW / T.cols, availH / T.rows));
@@ -1032,7 +1516,7 @@ function paint(a, click) {
     if ((same.r || 0) !== r) { same.r = r; save(); }
     return;
   }
-  if (here.length >= 2) { say('That square already has 2 blocks in it 😈'); return; }
+  if (here.length >= STACK_MAX) { say('That square already has ' + STACK_MAX + ' blocks in it 😈'); return; }
   if (onlyOne(chosen)) {
     const was = find(chosen);
     if (was) takeOut(was.x, was.y, was.c.id);
@@ -1050,7 +1534,7 @@ function turnKey() {
     chosenTurn = (chosenTurn + 1) % 4;
     return;
   }
-  const ids = tool === 'select' ? [...sel] : tool === 'cursor' && openId ? [openId] : [];
+  const ids = tool === 'select' ? [...sel] : tool === 'cursor' && (picked || openId) ? [picked || openId] : [];
   let turned = 0;
   ids.forEach(id => {
     const f = byId(id);
@@ -1072,6 +1556,12 @@ cv.addEventListener('pointerdown', e => {
   if (play || chomp) return;
   if (e.button === 2) return;                   // Jos (12 Nov): a right click opens the Copy / Paste menu, it doesn't select or drag
   const a = cellAt(e), c = a && pickAt(a.x, a.y);
+  if (groupOrder) { groupOrder.dragging = true; groupOrderAdd(a); return; }   // Jos (25 Nov): Up by one
+  if (a && (tool === 'cursor' || tool === 'link' || tool === 'shape') && moreAt(a.x, a.y)) { stackList(a); return; }
+  if (pasteMode) {                              // Jos (23 Nov): Paste from the bar: the next click pastes
+    if (!a || stackAt(a.x, a.y).length) { say('Click an EMPTY square to paste 😈'); return; }
+    pasteMode = false; hideBanner(); pasteAt(a); return;
+  }
   cv.setPointerCapture(e.pointerId);
   if (camPick && !keys.Space) {                 // choosing where the camera goes
     if (a) { camPick.ids.forEach(id => { const f = byId(id); if (f) f.c.cam = { x:a.x, y:a.y }; }); save(); endCamPick(); }
@@ -1087,8 +1577,8 @@ cv.addEventListener('pointerdown', e => {
     // Jos: the cursor shows a block's properties, and can drag that one block somewhere else.
     // The properties open when you let go: opening them makes the level smaller, which would
     // move the blocks out from under the mouse in the middle of a drag.
-    if (c) moveDrag = { from:a, off:{ x:0, y:0 }, ids:new Set([c.id]), open:c.id };
-    else closePanel();
+    if (c) moveDrag = { from:a, off:{ x:0, y:0 }, ids:groupOf(c.id), open:c.id };     // Jos (25 Nov): drag one of a group and they all move
+    else { closePanel(); picked = null; }
     return;
   }
   if (tool === 'link') {
@@ -1108,8 +1598,9 @@ cv.addEventListener('pointermove', e => {
     edCam.x = panning.cx - (e.clientX - panning.x) / cell; edCam.y = panning.cy - (e.clientY - panning.y) / cell; clampCam(edCam);
   }
   const h = cellAt(e);
-  if (!h || !hover || h.x !== hover.x || h.y !== hover.y) hoverSince = performance.now();
+  if (!h || !hover || h.x !== hover.x || h.y !== hover.y) { hoverSince = performance.now(); chosenIn = null; }
   hover = h;
+  if (groupOrder) { if (groupOrder.dragging) groupOrderAdd(h); return; }
   if (painting && !onlyOne(chosen)) paint(hover);
   if (boxDrag) { const p = pointAt(e); boxDrag.x1 = p.x; boxDrag.y1 = p.y; }
   if (moveDrag && hover) moveDrag.off = { x:hover.x - moveDrag.from.x, y:hover.y - moveDrag.from.y };
@@ -1117,14 +1608,23 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerup', () => {
   painting = false;
+  if (groupOrder) { groupOrder.dragging = false; return; }
   if (shapeDrag !== null) { shapeDrag = null; save(); }
-  if (panning) { if (!panning.moved && panning.closeIfClick) closePanel(); panning = null; return; }
+  if (panning) { if (!panning.moved && panning.closeIfClick) { closePanel(); picked = null; } panning = null; return; }
   if (boxDrag) { finishBox(); boxDrag = null; }
   if (moveDrag) {
     const still = !moveDrag.off.x && !moveDrag.off.y;
     moveBlocks(moveDrag.ids, moveDrag.off);
-    if (moveDrag.open) openPanel(moveDrag.open);
-    else if (moveDrag.click && still) openSelection();
+    // Jos (23 Nov): a click selects the block. Jos (25 Nov): a regular block shows its properties straight away.
+    // A trigger (or a button, repeating trigger or Follow block) only gets selected: use the buttons, and Edit object opens its big box.
+    if (moveDrag.open) {
+      if (openId && openId !== moveDrag.open) closePanel();
+      picked = moveDrag.open;
+      const f = byId(picked), big = f && (LINKERS.includes(f.c.t) || BIG_BOX.includes(f.c.t));
+      if (still && f && f.c.grp && groupOf(picked).size > 1) openGroup(groupOf(picked));    // Jos (25 Nov): a group shows all its blocks
+      else if (still && f && !big) openPanel(picked);
+      else if (openId === picked) renderPanel();
+    }
     moveDrag = null;
   }
 });
@@ -1262,14 +1762,65 @@ function menuButton(label, enabled, go) {
 }
 function copyBlock(c) {
   const one = JSON.parse(JSON.stringify(c));
-  delete one.id; delete one.inner; delete one.pair;                    // its own number, the block inside it, and its portal partner stay out
+  delete one.id; delete one.inner; delete one.pair; delete one.grp;    // its own number, the block inside it, its portal partner and its group stay out
   blockClip = { block:one, from:linksTo(c.id).map(f => ({ trigger:f.c.id, link:JSON.parse(JSON.stringify(f.l)) })) };
   try { sessionStorage.setItem('jos-ldlc-clip', JSON.stringify(blockClip)); } catch (e) {}
   say('📋 Copied ' + NAME[c.t]);
 }
+/* Jos (21 Nov): select lots of blocks, right-click one of them and Copy: it copies ALL of them, and Paste puts them all back
+   in the same pattern. The block you right-clicked goes in the square you paste on, and the others go round it, the same
+   distance away as before. Triggers in the copy work their own copied blocks; portals copied together stay partners. */
+function copyMany(ids, at) {
+  const list = allBlocks().filter(f => ids.has(f.c.id));
+  const items = list.map(f => {
+    const one = JSON.parse(JSON.stringify(f.c));
+    delete one.inner;                                            // the block inside it is in the copy on its own (if it was selected)
+    if (one.pair && !ids.has(one.pair)) delete one.pair;         // a portal copied without its partner gets a new partner later
+    return { dx:f.x - at.x, dy:f.y - at.y, layer:f.layer, block:one };
+  });
+  // triggers that are NOT in the copy, but are connected to blocks in it: they connect to the pasted blocks too (like one block)
+  const from = [];
+  list.forEach(f => linksTo(f.c.id).forEach(g => { if (!ids.has(g.c.id)) from.push({ trigger:g.c.id, old:f.c.id, link:JSON.parse(JSON.stringify(g.l)) }); }));
+  blockClip = { many:items, from };
+  try { sessionStorage.setItem('jos-ldlc-clip', JSON.stringify(blockClip)); } catch (e) {}
+  say('📋 Copied ' + items.length + ' blocks');
+}
+function pasteMany(a) {
+  const items = blockClip.many.filter(it => {
+    if (ONLY_ONE.includes(it.block.t) && find(it.block.t)) return false;     // there can only be one hero and one door: they stay out
+    return blockAllowed(it.block.t);
+  });
+  const left = blockClip.many.length - items.length;
+  if (!items.length) { say('None of those blocks can go in again 😈'); return; }
+  // every square they go in has to be on the level and empty (the inside blocks go inside the copied ones)
+  const clash = items.some(it => {
+    const x = a.x + it.dx, y = a.y + it.dy;
+    return x < 0 || y < 0 || x >= T.cols || y >= T.rows || stackAt(x, y).length;
+  });
+  if (clash) { say('There isn\'t room for all ' + items.length + ' blocks there. Try somewhere with more empty squares 😈'); return; }
+  const newId = {}, newGrp = new Map();
+  items.forEach(it => { newId[it.block.id] = nextId++; });
+  const made = [];
+  items.slice().sort((p, q) => p.layer - q.layer).forEach(it => {                 // the outside blocks first, then the ones inside them
+    const t = Object.assign(JSON.parse(JSON.stringify(it.block)), { id:newId[it.block.id] });
+    if (t.links) t.links = t.links.map(l => newId[l.id] ? Object.assign(l, { id:newId[l.id] }) : l);   // a copied trigger works the copied blocks
+    if (t.pair) { if (newId[t.pair]) t.pair = newId[t.pair]; else delete t.pair; }
+    if (t.grp) { if (!newGrp.has(t.grp)) newGrp.set(t.grp, nextGrp()); t.grp = newGrp.get(t.grp); }   // Jos (25 Nov): a pasted group is a new group
+    putIn(a.x + it.dx, a.y + it.dy, t); made.push(t.id);
+  });
+  blockClip.from.forEach(f => {
+    const trig = byId(f.trigger);
+    if (trig && newId[f.old]) trig.c.links = (trig.c.links || []).concat([Object.assign(JSON.parse(JSON.stringify(f.link)), { id:newId[f.old] })]);
+  });
+  save();
+  sel.clear(); made.forEach(id => sel.add(id));                                   // the pasted blocks are selected, so you can drag them straight away
+  if (tool === 'select') selectionBanner();
+  say('📋 Pasted ' + made.length + ' blocks' + (left ? ' (' + left + ' could not go in again)' : ''));
+}
 /* Jos (12 Nov): Paste only goes into an EMPTY square, and makes a new block there, so you never paste over a block. */
 function pasteAt(a) {
   if (!blockClip || !a || stackAt(a.x, a.y).length) return;
+  if (blockClip.many) { pasteMany(a); return; }
   const b = blockClip.block;
   if (ONLY_ONE.includes(b.t) && find(b.t)) { say('There can only be one ' + NAME[b.t] + ' 😈'); return; }
   if (!blockAllowed(b.t)) { say('This level can\'t have a ' + NAME[b.t]); return; }
@@ -1291,8 +1842,10 @@ cv.addEventListener('contextmenu', e => {
   if (!a) return;
   blockMenu.innerHTML = '';
   // on a block: Copy, and Paste greyed out (you don't paste over a block). On an empty square: Copy greyed out, Paste if you have copied something.
-  blockMenu.append(menuButton('Copy', !!c, () => copyBlock(c)),
-                   menuButton('Paste', !c && !!blockClip, () => pasteAt(a)));
+  const many = c && sel.size > 1 && sel.has(c.id);              // Jos (21 Nov): right-click one of lots of selected blocks: copy them all
+  const n = blockClip && blockClip.many ? blockClip.many.length : 0;
+  blockMenu.append(menuButton(many ? 'Copy ' + sel.size + ' blocks' : 'Copy', !!c, () => many ? copyMany(new Set(sel), a) : copyBlock(c)),
+                   menuButton(n ? 'Paste ' + n + ' blocks' : 'Paste', !c && !!blockClip, () => pasteAt(a)));
   blockMenu.style.display = 'flex';
   blockMenu.style.left = Math.min(e.clientX, innerWidth - 200) + 'px';
   blockMenu.style.top = Math.min(e.clientY, innerHeight - 110) + 'px';
@@ -1354,6 +1907,7 @@ function finishBox() {
       for (let x = 0; x < T.cols; x++)
         if (x < x1 && x + 1 > x0 && y < y1 && y + 1 > y0) stackAt(x, y).forEach(b => sel.add(b.id));
   }
+  withGroups(sel).forEach(id => sel.add(id));      // Jos (25 Nov): a block in a group brings its whole group
   selectionBanner();
 }
 function selectionBanner() {
@@ -1377,13 +1931,13 @@ function moveBlocks(ids, off) {
   }
   moving.sort((a, b) => b.layer - a.layer).forEach(m => takeOut(m.x, m.y, m.c.id));
   moving.sort((a, b) => a.layer - b.layer);      // put them back down outer first, so they stay stacked
-  // a square only holds 2 blocks: if there isn't room, what was there gets squashed
+  // a square only holds STACK_MAX blocks (Jos, 25 Nov: the real one and 3 inside): if there isn't room, what was there gets squashed
   const coming = {};
   moving.forEach(m => { const k = (m.x + off.x) + ',' + (m.y + off.y); coming[k] = (coming[k] || 0) + 1; });
   const squashed = new Set();
   Object.keys(coming).forEach(k => {
     const [x, y] = k.split(',').map(Number);
-    if (stackAt(x, y).length + coming[k] > 2) { stackAt(x, y).forEach(b => squashed.add(b.id)); grid[y][x] = null; }
+    if (stackAt(x, y).length + coming[k] > STACK_MAX) { stackAt(x, y).forEach(b => squashed.add(b.id)); grid[y][x] = null; }
   });
   moving.forEach(m => putIn(m.x + off.x, m.y + off.y, m.c));
   if (squashed.size) forgetLinksTo(squashed);
@@ -1514,8 +2068,9 @@ function placeBanner() {            // over the middle of the level, so it doesn
 function hideBanner() { bannerEl.classList.remove('show'); }
 
 /* ---------- the Block properties panel ---------- */
-const panel = document.getElementById('panel');
+let panel = document.getElementById('panel');
 let openId = null, openIds = null, hoverLink = null;
+let groupView = null, groupRendering = false;   // Jos (25 Nov): a group's blocks, shown one under another
 let copyFrom = null;   // Do same with other triggers: { id:the block, l:the one being copied, to:the ticked ones }   // openIds = lots of selected blocks at once
 
 function el(tag, attrs, kids) {
@@ -1533,14 +2088,49 @@ function toggle(label, on, change) {
   return el('label', { className:'p-row p-switch' },
             [el('span', { className:'p-label', textContent:label }), box, el('span', { className:'knob' })]);
 }
+/* Jos (25 Nov): every drop bar is an LDLC one, not the computer's. It drops down, or rises up if there's no room
+   underneath, and if there still isn't enough room it goes across. */
 function pick(options, value, change) {
-  const s = el('select');
-  if (value === null) s.append(el('option', { value:'__mixed', textContent:'Mixed', disabled:true }));
-  options.forEach(([v, t]) => s.append(el('option', { value:v, textContent:t })));
-  s.value = value === null ? '__mixed' : value;
-  s.addEventListener('change', () => change(s.value));
-  return s;
+  let cur = value;
+  const label = () => { const o = options.find(([v]) => String(v) === String(cur)); return cur === null ? 'Mixed' : o ? o[1] : '—'; };
+  const b = el('button', { className:'ldd', type:'button' });
+  const show = () => { b.textContent = ''; b.append(el('span', { className:'ldd-text', textContent:label() }), el('span', { className:'ldd-arrow', textContent:'▾' })); };
+  show();
+  b.addEventListener('click', () => {
+    const r = b.getBoundingClientRect();
+    b.dispatchEvent(new Event('focus'));
+    openDrop(r, options.map(([v, t]) => ({ value:v, label:t, on:String(v) === String(cur) })), v => { cur = v; show(); change(v); },
+             innerHeight - r.bottom < Math.min(260, r.top) ? 'up' : 'down', () => b.dispatchEvent(new Event('blur')));
+  });
+  return b;
 }
+let dropEl = null, dropClosed = null;
+function closeDrop() { if (dropEl) { dropEl.remove(); dropEl = null; const f = dropClosed; dropClosed = null; if (f) f(); } }
+function openDrop(r, items, choose, way, closed) {
+  closeDrop();
+  const ITEM = 34, pad = 12, room = Math.max(ITEM, (way === 'up' ? r.top : innerHeight - r.bottom) - pad * 2);
+  const rows = Math.max(1, Math.min(items.length, Math.floor(room / ITEM)));
+  dropEl = el('div', { className:'ldd-pop' + (way === 'up' ? ' up' : '') });
+  dropEl.style.gridTemplateRows = 'repeat(' + rows + ', ' + ITEM + 'px)';
+  dropClosed = closed || null;
+  items.forEach(it => {
+    const row = el('button', { className:'ldd-item' + (it.on ? ' on' : ''), type:'button', onclick:e => { e.stopPropagation(); closeDrop(); choose(it.value); } });
+    if (it.block) {                                          // a little picture of the block
+      const ic = el('canvas', { width:44, height:44, className:'ldd-icon' });
+      drawBlock(ic.getContext('2d'), looksLike(it.block), 2, 2, 40, clock, it.block.r);
+      row.append(ic);
+    }
+    row.append(el('span', { textContent:it.label }));
+    dropEl.append(row);
+  });
+  document.body.append(dropEl);
+  const w = dropEl.offsetWidth, h = dropEl.offsetHeight;
+  dropEl.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  dropEl.style.top = Math.max(8, way === 'up' ? r.top - h - 4 : Math.min(innerHeight - h - 8, r.bottom + 4)) + 'px';
+}
+addEventListener('pointerdown', e => { if (dropEl && !dropEl.contains(e.target)) closeDrop(); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && dropEl) { e.stopPropagation(); closeDrop(); } }, true);
+addEventListener('wheel', e => { if (dropEl && !dropEl.contains(e.target)) closeDrop(); }, { passive:true });
 function number(value, min, max, step, change) {
   const n = el('input', { type:'number', min, max, step, value:value === null ? '' : value });
   if (value === null) n.placeholder = 'Mixed';
@@ -1572,9 +2162,10 @@ function tiltNumber(value, inf, change, setInf) {
   });
   return n;
 }
-function openPanel(id) { openId = id; openIds = null; copyFrom = null; renderPanel(); }
+function openPanel(id) { groupView = null; if (id !== openId) followPage = 1; openId = id; openIds = null; copyFrom = null; if (tool === 'cursor') picked = id; panel.classList.remove('big'); renderPanel(); }
 /* Jos: the selected blocks' properties, all at once. Only if they all have the same properties. */
 function openSelection(ids = sel) {
+  groupView = null;
   if (ids.size === 1) { openPanel([...ids][0]); return; }
   const cells = [...ids].map(byId).filter(Boolean).map(f => f.c);
   const list = c => (SWITCHES[c.t] || []).join();
@@ -1591,19 +2182,84 @@ function panelCells() {
 /* the same for every block → that; different → null, which shows as "in the middle" or Mixed */
 function common(vals) { return vals.every(v => v === vals[0]) ? vals[0] : null; }
 function closePanel() {
+  panel.classList.remove('big');
   if (!panel.classList.contains('open')) return;
-  openId = null; openIds = null; hoverLink = null; copyFrom = null;
+  openId = null; openIds = null; hoverLink = null; copyFrom = null; groupView = null;
   panel.classList.remove('open');
   panel.innerHTML = '';
   fit();
 }
+/* ---------- Jos (25 Nov): Group ----------
+   Select lots of blocks and press Group (next to Crop and shape): they become one group, outlined in green.
+   Click one and you get all of them, drag one and they all move. Ungroup splits them up again.
+   Edit object on a group shows every block, one under another: "This block: Tile", its properties, then the next. */
+function nextGrp() { return allBlocks().reduce((m, f) => Math.max(m, f.c.grp || 0), 0) + 1; }
+function groupOf(id) {                  // the block and every block in its group
+  const f = byId(id), g = f && f.c.grp;
+  return g ? new Set(allBlocks().filter(b => b.c.grp === g).map(b => b.c.id)) : new Set([id]);
+}
+function withGroups(ids) { const out = new Set(); ids.forEach(id => groupOf(id).forEach(i => out.add(i))); return out; }
+function oneGroup(ids) {                // is this exactly one whole group?
+  const list = [...ids].map(byId).filter(Boolean), g = list.length > 1 && list[0].c.grp;
+  return !!g && list.every(f => f.c.grp === g) && groupOf(list[0].c.id).size === list.length;
+}
+function openGroup(ids) {
+  openId = null; openIds = new Set(ids); copyFrom = null; groupView = [...ids]; panel.classList.remove('big'); renderPanel();
+}
+const groupBtn = document.getElementById('groupBtn');
+function updateGroupBtn() {
+  const ids = tool === 'select' ? sel : new Set();
+  const can = ids.size > 1, grouped = can && oneGroup(ids);
+  const key = can + '|' + grouped;
+  if (groupBtn.dataset.k === key) return;
+  groupBtn.dataset.k = key;
+  groupBtn.disabled = !can;
+  groupBtn.title = !can ? 'Select lots of blocks first' : grouped ? 'Split them up again' : 'Make them one group';
+  groupBtn.innerHTML = (grouped ? GROUP_ICON.apart : GROUP_ICON.together) + '<span>' + (grouped ? 'Ungroup' : 'Group') + '</span>';
+}
+const GROUP_ICON = {   // Jos: a circle top left and a square bottom right, together; apart, with little lines coming out
+  together:'<svg class="grp-ic" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="10" y="10" width="11" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+  apart:'<svg class="grp-ic" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 13.5l-2 2M13.5 10.5l2-2M12 12l1.5-1.5M12 12l-1.5 1.5M3 14l2-1M14 3l-1 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+};
+groupBtn.addEventListener('click', () => {
+  if (groupBtn.disabled) return;
+  if (oneGroup(sel)) { allBlocks().forEach(f => { if (sel.has(f.c.id)) delete f.c.grp; }); say('Ungrouped'); }
+  else { const g = nextGrp(); allBlocks().forEach(f => { if (sel.has(f.c.id)) f.c.grp = g; }); say('Grouped ' + sel.size + ' blocks'); }
+  save(); groupBtn.dataset.k = '';
+});
 function renderPanel() {
+  if (!groupView) { renderPanelOne(); return; }
+  const ids = groupView.filter(id => byId(id));
+  if (!ids.length) { closePanel(); return; }
+  const real = panel, scroll = real.scrollTop, wasOpen = real.classList.contains('open');
+  const parts = [];
+  groupRendering = true;
+  try {
+    ids.forEach(id => {
+      openId = id; openIds = null; panel = el('div');
+      renderPanelOne();
+      const head = panel.querySelector('.p-head');
+      if (head) { const t = head.querySelector('.p-title'); if (t) t.textContent = 'This block: ' + NAME[byId(id).c.t]; const x = head.querySelector('.p-close'); if (x) x.remove(); }
+      parts.push(el('div', { className:'grp-part' }, [...panel.childNodes]));
+    });
+  } finally { panel = real; groupRendering = false; }
+  openId = null; openIds = new Set(ids);
+  real.innerHTML = ''; real.classList.add('open'); real.classList.remove('follow', 'big');
+  real.append(el('div', { className:'p-head' }, [el('span', { className:'p-title', textContent:'Group · ' + ids.length + ' blocks' }),
+                                                el('button', { className:'p-close', textContent:'✕', title:'Close', onclick:closePanel })]));
+  const sc = el('div', { className:'grp-scroll' }, parts);
+  real.append(sc); real.scrollTop = scroll;
+  if (!wasOpen) fit();
+}
+function renderPanelOne() {
   const cells = panelCells();
   if (!cells.length) { closePanel(); return; }
   const c = cells[0], many = cells.length > 1, wasOpen = panel.classList.contains('open');
-  const scroll = panel.scrollTop;
+  const inner = panel.querySelector('.p-scroll'), scroll = inner ? inner.scrollTop : panel.scrollTop;
   panel.innerHTML = '';
   panel.classList.add('open');
+  const isFollow = cells.every(x => x.t === 'follow');
+  panel.classList.toggle('follow', isFollow);
 
   const icon = el('canvas', { width:80, height:80, className:'p-icon' });
   drawIcon(icon.getContext('2d'), c.t, 0, many ? 0 : c.r);
@@ -1611,6 +2267,7 @@ function renderPanel() {
     icon, el('span', { className:'p-title', textContent:many ? cells.length + ' blocks' : NAME[c.t] }),
     el('button', { className:'p-close', textContent:'✕', title:'Close', onclick:closePanel })
   ]));
+  if (isFollow && followPage === 2) { followPage2(cells); followArrows(); if (inner) panel.querySelector('.p-scroll').scrollTop = scroll; if (!wasOpen && !groupRendering) fit(); return; }
 
   panel.append(el('div', { className:'p-sub', textContent:'Block properties' }));
   // Jos: turn one on and every selected block goes on; the same with off
@@ -1634,6 +2291,10 @@ function renderPanel() {
                                     v => { cells.forEach(x => { x.ctype = v === 'all' ? undefined : v; }); save(); })));
     }
     if (k === 'attraction' && on === true) attractionSection(cells);
+    if (k === 'visible' && cells.every(x => x.t === 'oneway'))          // Jos (25 Nov): Up or Down, you can only choose one
+      panel.append(row('Way', el('div', { className:'ldd-two' }, [['up', 'Up'], ['down', 'Down']].map(([v, t]) =>
+        el('button', { type:'button', textContent:t, className:common(cells.map(x => x.way || 'up')) === v ? 'on' : '',
+                       onclick:() => { cells.forEach(x => { x.way = v === 'up' ? undefined : v; }); save(); renderPanel(); } })))));
     if (k === 'destroy' && on === true) {                    // Jos (12 Nov): Destroying time = how long a block takes to go
       panel.append(row('Destroying time =', number(common(cells.map(x => x.dtime === undefined ? 2 : x.dtime)), .1, 120, .1,
                                                    v => { cells.forEach(x => { x.dtime = v; }); save(); }),
@@ -1687,6 +2348,9 @@ function renderPanel() {
     if (cells.every(x => x.t === 'camera')) cameraSection(cells);
     if (cells.every(x => x.t === 'textblock')) textSection(cells);
     if (cells.every(x => x.t === 'devil')) devilSection(cells);
+    if (cells.every(x => x.t === 'follow')) followSection(cells);
+    if (cells.every(x => x.t === 'shake')) shakeSection(cells);
+    if (cells.every(x => x.t === 'glitch')) shakeSection(cells, 'Glitch');
     manyTriggersSection(cells);
   } else {
     if (c.t === 'controls') controlsSection(c);
@@ -1694,12 +2358,24 @@ function renderPanel() {
     if (c.t === 'devil') devilSection([c]);
     if (c.t === 'trigger') repeatSection(c);
     if (c.t === 'camera') cameraSection([c]);
+    if (c.t === 'follow') followSection([c]);
+    if (c.t === 'shake') shakeSection([c]);
+    if (c.t === 'glitch') shakeSection([c], 'Glitch');   // Jos (26 Nov): the Glitch block has the same box as Shake
     if (c.t === 'hero') heroSection(c);
     if (LINKERS.includes(c.t)) linksSection(c);
     triggersSection(c);
   }
-  panel.scrollTop = scroll;
-  if (!wasOpen) fit();
+  if (isFollow) { followArrows(); panel.querySelector('.p-scroll').scrollTop = scroll; }
+  else panel.scrollTop = scroll;
+  if (!wasOpen && !groupRendering) fit();
+}
+/* Jos (23 Nov): the Follow block has two pages. A green arrow on the left and on the right of the box goes between them. */
+let followPage = 1;
+function followArrows() {
+  const wrap = el('div', { className:'p-scroll' }, [...panel.childNodes]);
+  const arrow = (dir, to) => el('button', { className:'fol-arrow ' + dir, title:to === 2 ? 'Speed and moving' : 'Back to Follow',
+    disabled:followPage === to, innerHTML:dir === 'left' ? '&#9664;' : '&#9654;', onclick:() => { followPage = to; renderPanel(); } });
+  panel.append(arrow('left', 1), wrap, arrow('right', 2));
 }
 
 /* Jos (8 Nov): an Edit controls block has a Do list, like a trigger: Change controls, or Set gravity.
@@ -1784,6 +2460,12 @@ function textSection(cells) {
    Each time he goes in: it plays once when he goes in; go out and in again and it plays once more.
    While he is inside: it plays over and over, every Interval seconds, and stops when he goes out. */
 function repeatSection(c) {
+  /* Jos (25 Nov): Set off by. Hero: like always. Group ID: only blocks with that group ID set it off (not the hero),
+     so a trigger can follow the hero and go off when the snake touches it. */
+  panel.append(el('div', { className:'p-sub', textContent:'Set off by' }));
+  panel.append(row('Set off by', pick([['hero', 'Hero'], ['group', 'Group ID']], c.by || 'hero',
+    v => { if (v === 'group') c.by = 'group'; else { delete c.by; delete c.byg; } save(); renderPanel(); })));
+  if (c.by === 'group') panel.append(row('Group ID', stepper(c.byg || 0, v => { c.byg = v; save(); })));
   panel.append(el('div', { className:'p-sub', textContent:'Repeat type' }));
   panel.append(row('Repeat', pick([['once', 'Once'], ['enter', 'Each time he goes in'], ['inside', 'While he is inside']], c.rep || 'once',
     v => { c.rep = v; if (v === 'inside' && !c.repEvery) c.repEvery = 1; save(); renderPanel(); })));
@@ -1867,14 +2549,173 @@ function devilSection(cells) {
   panel.append(row('Speed', number(common(cells.map(x => x.speed === undefined ? 100 : x.speed)), 10, 300, 10, v => { cells.forEach(x => { x.speed = v; }); save(); }),
                    el('span', { className:'p-or', textContent:'% (100 = regular)' })));
 }
+/* Jos (23 Nov): a little box with a number in it, and a left and right arrow. It can't go below 0. */
+function stepper(value, change) {
+  const box = el('span', { className:'stp-num', textContent:value === null ? '–' : String(value) });
+  const by = d => { const v = Math.max(0, (value || 0) + d); if (v !== value) change(v); };
+  return el('span', { className:'stp' }, [
+    el('button', { className:'stp-arrow', textContent:'◀', title:'Down one', disabled:value === 0, onclick:() => by(-1) }), box,
+    el('button', { className:'stp-arrow', textContent:'▶', title:'Up one', onclick:() => by(1) })]);
+}
+function tickLabel(label, on, change) {
+  const box = el('input', { type:'checkbox', checked:!!on });
+  if (on === null) box.indeterminate = true;
+  box.addEventListener('change', () => change(box.checked));
+  return el('label', { className:'tick' }, [box, el('span', { textContent:label })]);
+}
+function slideRow(cells, key, name, def, min, max, step, unit, withBox) {
+  const v = common(cells.map(x => x[key] === undefined ? def : x[key]));
+  const show = val => (Math.round(val * 100) / 100) + (unit ? ' ' + unit : '');
+  const range = el('input', { type:'range', min, max, step, value:v === null ? def : v, className:'fol-slide' });
+  const out = withBox ? el('input', { type:'number', min, max, step, value:v === null ? '' : v, className:'fol-box' })
+                      : el('span', { className:'fol-val', textContent:v === null ? 'Mixed' : show(v) });
+  const set = val => { val = Math.max(min, Math.min(max, val)); cells.forEach(x => { if (val === def) delete x[key]; else x[key] = val; }); clearTimeout(colSaveT); colSaveT = setTimeout(save, 250); return val; };
+  range.addEventListener('input', () => { const val = set(parseFloat(range.value)); if (withBox) out.value = val; else out.textContent = show(val); });
+  if (withBox) out.addEventListener('input', () => { const n = parseFloat(out.value); if (!isNaN(n)) range.value = set(n); });
+  return el('div', { className:'fol-row' }, [el('span', { className:'fol-name', textContent:name }), range, out].concat(withBox && unit ? [el('span', { className:'p-or', textContent:unit })] : []));
+}
+/* Jos (26 Nov): the Shake block. Two buttons, you can only choose one: Automatic (it shakes from the start) or
+   Touch (it shakes when the hero touches it). One slider, Strength: 1.00 to 10.00. The box beside it shows the number,
+   and you can type in it up to 50: the secret hack. */
+const SHAKE_DEF = 1, SHAKE_SLIDE = 10, SHAKE_MOST = 50;
+function shakeSection(cells, name) {
+  name = name || 'Shake';
+  panel.append(el('div', { className:'p-sub', textContent:name }));
+  const mode = common(cells.map(x => x.smode || 'auto'));
+  panel.append(row(name, el('div', { className:'ldd-two' }, [['auto', 'Automatic'], ['touch', 'Touch']].map(([v, t]) =>
+    el('button', { type:'button', textContent:t, className:mode === v ? 'on' : '',
+                   onclick:() => { cells.forEach(x => { x.smode = v === 'auto' ? undefined : v; }); save(); renderPanel(); } })))));
+  const two = n => (Math.round(n * 100) / 100).toFixed(2);
+  // Jos (26 Nov): Glitch only: press I in the Strength box for ∞, and it does PLEASE STAND BY
+  const glitch = name === 'Glitch', sInf = glitch && common(cells.map(x => !!x.sstrInf)) === true;
+  const setSInf = on => { cells.forEach(x => { if (on) x.sstrInf = true; else delete x.sstrInf; }); save(); renderPanel(); };
+  if (sInf) {
+    panel.append(el('div', { className:'fol-row' }, [el('span', { className:'fol-name', textContent:'Strength' }),
+      el('button', { className:'p-cmd', textContent:'∞', title:'Click to go back to a number', style:'font-size:1.2rem;min-width:3.2rem', onclick:() => setSInf(false) }),
+      el('span', { className:'p-or', textContent:'PLEASE STAND BY' })]));
+    shakeLength(cells, two);
+    return;
+  }
+  const v = common(cells.map(x => x.sstr === undefined ? SHAKE_DEF : x.sstr));
+  const range = el('input', { type:'range', min:1, max:SHAKE_SLIDE, step:.01, value:v === null ? SHAKE_DEF : Math.min(SHAKE_SLIDE, v), className:'fol-slide' });
+  const box = el('input', { type:'number', min:1, max:SHAKE_MOST, step:.01, value:v === null ? '' : two(v), className:'fol-box' });
+  if (v === null) box.placeholder = 'Mixed';
+  const set = n => { n = Math.max(1, Math.min(SHAKE_MOST, n)); cells.forEach(x => { if (n === SHAKE_DEF) delete x.sstr; else x.sstr = n; });
+                     clearTimeout(colSaveT); colSaveT = setTimeout(save, 250); return n; };
+  range.addEventListener('input', () => { box.value = two(set(parseFloat(range.value))); });
+  box.addEventListener('input', () => { const n = parseFloat(box.value); if (!isNaN(n)) range.value = Math.min(SHAKE_SLIDE, set(n)); });
+  box.addEventListener('change', () => { const n = parseFloat(box.value); if (!isNaN(n)) box.value = two(Math.max(1, Math.min(SHAKE_MOST, n))); });
+  if (glitch) {
+    box.addEventListener('focus', () => say('Press I to turn it to infinity ∞'));
+    box.addEventListener('keydown', e => { if (e.code !== 'KeyI') return; e.preventDefault(); e.stopPropagation(); setSInf(true); });
+  }
+  panel.append(el('div', { className:'fol-row' }, [el('span', { className:'fol-name', textContent:'Strength' }), range, box]));
+  shakeLength(cells, two);
+}
+/* Jos (26 Nov): Length = how many seconds it shakes. The slider goes up to 10, the box takes any number,
+   and pressing I in the box makes it infinity: it shakes for ever. Click the ∞ to go back to a number. */
+const SHAKE_LEN = 1, SHAKE_LEN_SLIDE = 10;
+function shakeLength(cells, two) {
+  const inf = common(cells.map(x => !!x.slenInf));
+  const setInf = on => { cells.forEach(x => { if (on) x.slenInf = true; else delete x.slenInf; }); save(); renderPanel(); };
+  if (inf === true) {
+    panel.append(el('div', { className:'fol-row' }, [el('span', { className:'fol-name', textContent:'Length' }),
+      el('button', { className:'p-cmd', textContent:'∞', title:'Click to go back to a number', style:'font-size:1.2rem;min-width:3.2rem', onclick:() => setInf(false) }),
+      el('span', { className:'p-or', textContent:'it shakes for ever' })]));
+    return;
+  }
+  const v = common(cells.map(x => x.slen === undefined ? SHAKE_LEN : x.slen));
+  const range = el('input', { type:'range', min:.1, max:SHAKE_LEN_SLIDE, step:.01, value:v === null ? SHAKE_LEN : Math.min(SHAKE_LEN_SLIDE, v), className:'fol-slide' });
+  const box = el('input', { type:'number', min:.1, step:.01, value:v === null ? '' : two(v), className:'fol-box' });
+  if (v === null) box.placeholder = 'Mixed';
+  const set = n => { n = Math.max(.1, n); cells.forEach(x => { if (n === SHAKE_LEN) delete x.slen; else x.slen = n; });
+                     clearTimeout(colSaveT); colSaveT = setTimeout(save, 250); return n; };
+  range.addEventListener('input', () => { box.value = two(set(parseFloat(range.value))); });
+  box.addEventListener('input', () => { const n = parseFloat(box.value); if (!isNaN(n)) range.value = Math.min(SHAKE_LEN_SLIDE, set(n)); });
+  box.addEventListener('change', () => { const n = parseFloat(box.value); if (!isNaN(n)) box.value = two(Math.max(.1, n)); });
+  box.addEventListener('focus', () => say('Press I to turn it to infinity ∞'));
+  box.addEventListener('keydown', e => { if (e.code !== 'KeyI') return; e.preventDefault(); e.stopPropagation(); setInf(true); });
+  panel.append(el('div', { className:'fol-row' }, [el('span', { className:'fol-name', textContent:'Length' }), range, box,
+                                                   el('span', { className:'p-or', textContent:'seconds' })]));
+}
+/* the Follow block's numbers, and what they start on */
+const FOLLOW_DEF = { fdelay:0, fmax:3, fmatch:0, fstart:3, facc:0, ffric:0, fsteer:10, fease:0, frad:2, foff:0 };
+function followPage2(cells) {
+  panel.append(el('div', { className:'p-sub', textContent:'Speed and moving' }));
+  panel.append(slideRow(cells, 'fdelay', 'Delay', 0, 0, 5, .1, 'seconds', true));
+  panel.append(slideRow(cells, 'fmax', 'Max speed', 3, .5, 30, .5, 'blocks a second'));
+  panel.append(slideRow(cells, 'fmatch', 'Match range', 0, 0, 10, .1, 'blocks'));
+  panel.append(slideRow(cells, 'fstart', 'Start speed', 3, 0, 30, .5, 'blocks a second'));
+  panel.append(slideRow(cells, 'facc', 'Acceleration', 0, 0, 50, .5, ''));
+  panel.append(slideRow(cells, 'ffric', 'Friction', 0, 0, 10, .1, ''));
+  panel.append(slideRow(cells, 'fsteer', 'Steer force', 10, .5, 20, .5, ''));
+  panel.append(slideRow(cells, 'fease', 'Easing', 0, 0, 10, .1, 'blocks'));
+  panel.append(el('p', { className:'p-note', textContent:'Delay: it goes where the block was that long ago. Match range: this close, it moves at the same speed as the block it follows. ' +
+    'Start speed: how fast it starts. Acceleration: how fast it speeds up, up to Max speed (0 = Max speed straight away). Friction: slows it down. ' +
+    'Steer force: how quickly it can turn. Easing: it slows down when it is this close.' }));
+}
+const heroList = () => allBlocks().filter(f => f.c.t === 'hero');      // Hero 1 is the top-left one, like the camera
+/* Jos (23 Nov): the Follow block: Target ID follows Follow ID. Tick Hero and it follows the hero instead. */
+function followSection(cells) {
+  const upByOne = key => el('button', { className:'p-cmd', textContent:'Up by one', title:'Drag over blocks with group IDs, then the Follow blocks, in order',
+                                        onclick:() => startFollowOrder(key, cells.map(x => x.id)) });   // Jos (25 Nov)
+  const set = (k, v) => { cells.forEach(x => { if (v === 0 || v === false) delete x[k]; else x[k] = v; }); save(); renderPanel(); };
+  const tid = common(cells.map(x => x.ftid || 0)), fid = common(cells.map(x => x.ffid || 0));
+  const hero = common(cells.map(x => !!x.fhero)), fx = common(cells.map(x => !!x.fx)), fy = common(cells.map(x => !!x.fy));
+  const thero = common(cells.map(x => !!x.fthero)), plus = common(cells.map(x => !!x.fplus));
+  panel.append(el('div', { className:'p-sub', textContent:'Follow' }));
+  // Jos (25 Nov): Hero is underneath Target ID (the hero gets moved) and underneath Follow ID (it goes to the hero).
+  // + Hero, beside Follow ID: it goes to the blocks with the Follow ID AND the hero. Only when Follow ID is a block, not Hero.
+  const plusBtn = el('button', { type:'button', className:'p-cmd fol-plus' + (plus ? ' on' : ''), textContent:'+ Hero', disabled:!!hero,
+                                 title:hero ? 'Untick Hero to use + Hero' : 'Follow the blocks with the Follow ID and the hero',
+                                 onclick:() => set('fplus', !plus) });
+  const cols = el('div', { className:'fol-cols' }, [
+    el('div', { className:'fol-col' }, [el('div', { className:'fol-label', textContent:'Target ID' }),
+      thero ? el('span', { className:'stp-hero', textContent:'Hero' }) : stepper(tid, v => set('ftid', v)), thero ? null : upByOne('ftid'),
+      tickLabel('Hero', thero, v => set('fthero', v))].filter(Boolean)),
+    el('div', { className:'fol-col' }, [el('div', { className:'fol-label', textContent:'Follow ID' }),
+      el('div', { className:'fol-idrow' }, [hero ? el('span', { className:'stp-hero', textContent:'Hero' }) : stepper(fid, v => set('ffid', v)), plusBtn]),
+      hero ? null : upByOne('ffid'),
+      tickLabel('Hero', hero, v => { cells.forEach(x => { if (v) { x.fhero = true; delete x.fplus; } else delete x.fhero; }); save(); renderPanel(); })].filter(Boolean))
+  ]);
+  panel.append(cols);
+  panel.append(el('div', { className:'fol-ticks' }, [
+    tickLabel('X only', fx, v => { cells.forEach(x => { if (v) { x.fx = true; delete x.fy; } else delete x.fx; }); save(); renderPanel(); }),
+    tickLabel('Y only', fy, v => { cells.forEach(x => { if (v) { x.fy = true; delete x.fx; } else delete x.fy; }); save(); renderPanel(); })
+  ]));
+  const heroes = heroList();
+  if ((hero || plus) && heroes.length > 1) {
+    panel.append(el('p', { className:'p-note', textContent:'Each hero has a number on it. Tick the heroes to follow. None ticked = the nearest hero.' }));
+    const fh = cells[0].fh || [];
+    panel.append(el('div', { className:'fol-ticks' }, heroes.map((f, i) => tickLabel('Hero ' + (i + 1), fh.includes(f.c.id), v => {
+      cells.forEach(x => { const now = new Set(x.fh || []); if (v) now.add(f.c.id); else now.delete(f.c.id); x.fh = [...now]; if (!x.fh.length) delete x.fh; });
+      save(); renderPanel();
+    }))));
+  }
+  const rot = common(cells.map(x => !!x.frot));
+  panel.append(el('div', { className:'fol-ticks' }, [tickLabel('Rotate around', rot, v => {
+    cells.forEach(x => { if (v) x.frot = true; else delete x.frot; }); save(); renderPanel(); })]));      // Jos (23 Nov)
+  if (rot) panel.append(slideRow(cells, 'frad', 'Distance away', 2, .5, 10, .1, 'blocks'));
+  panel.append(slideRow(cells, 'foff', 'Offset', 0, 0, 10, .1, 'blocks'));
+  const n = id => allBlocks().filter(f => (f.c.g || []).includes(id)).length;
+  const what = (thero ? 'The hero follows ' : (tid === null ? 'Blocks with the Target ID' : 'Blocks with group ID ' + tid) + ' follow ') +
+               (hero ? 'the hero' : (fid === null ? 'blocks with the Follow ID' : 'blocks with group ID ' + fid) + (plus ? ' and the hero' : '')) +
+               (fx ? ', left and right only.' : fy ? ', up and down only.' : '.') +
+               (rot ? ' When it gets there, it goes round and round it.' : '') + ' The green arrow → has speed and moving.';
+  panel.append(el('p', { className:'p-note', textContent:what }));
+  if (!thero && tid !== null && !n(tid)) panel.append(el('p', { className:'p-note', textContent:'No blocks have group ID ' + tid + ' yet. Select them, then press Group ID at the bottom.' }));
+}
 function heroSection(c) {
   panel.append(el('div', { className:'p-sub', textContent:'Running and jumping' }));
   panel.append(row('Jump power', number(c.jumpH === undefined ? JUMP_H : c.jumpH, .5, 20, .5, v => { c.jumpH = v; save(); }),
                    el('span', { className:'p-or', textContent:'blocks high' })));
   panel.append(row('Speed', number(c.speed === undefined ? 100 : c.speed, 10, 300, 10, v => { c.speed = v; save(); }),
                    el('span', { className:'p-or', textContent:'% (100 = normal)' })));
+  /* Jos (25 Nov): Platformer or Top view, like the devil. Top view: no gravity, the arrows move him up, down, left and right */
+  panel.append(row('Movement', pick([['platformer', 'Platformer'], ['top', 'Top view']], c.view || 'platformer',
+                                    v => { c.view = v === 'top' ? 'top' : undefined; save(); renderPanel(); })));
   /* Jos (8 Nov): which way gravity pulls him from the start */
-  panel.append(row('Set gravity', pick(GNAMES, c.gravity || 'down', v => { c.gravity = v === 'down' ? undefined : v; save(); })));
+  if (c.view !== 'top') panel.append(row('Set gravity', pick(GNAMES, c.gravity || 'down', v => { c.gravity = v === 'down' ? undefined : v; save(); })));
 }
 
 function linksSection(c) {
@@ -2096,12 +2937,12 @@ function actionBox(link, a, j, target, saved = save, steps = false) {
   }
   if (steps && a.do) box.append(row('Wait after', number(a.wait || 0, 0, 30, .1, v => { a.wait = v; saved(); }),
                                     el('span', { className:'p-or', textContent:'seconds' })));   // Jos (9 Nov): a delay between every step
-  if (a.do === 'size') box.append(row('New size', number(a.size, .5, 6, .5, v => { a.size = v; saved(); })));
+  if (a.do === 'size') box.append(row('New size', number(a.size, 0, 6, .5, v => { a.size = v; saved(); })));
   if (a.do === 'move') {
     box.append(row('Go', pick([['left', 'Left'], ['right', 'Right'], ['up', 'Up'], ['down', 'Down']], a.dir,
                               v => { a.dir = v; saved(); })));
     box.append(row('How many blocks', number(a.n, a.chSpeed ? 0 : 1, 31, 1, v => { a.n = v; saved(); })));
-    box.append(row('Speed', number(a.speed, 1, 50, 1, v => { a.speed = v; saved(); })));
+    box.append(row('Speed', number(a.speed, 1, 100, 1, v => { a.speed = v; saved(); })));   // Jos (21 Nov): up to 100
     /* Jos (12 Nov): when another trigger is also connected to this block, its Movement can Change speed: the block speeds up
        (or slows down) by this much, decimals too. The ordinary Go / How many blocks / Speed still work beside it. */
     if (linksTo(target.id).length > 1 || a.chSpeed) {
@@ -2270,8 +3111,11 @@ function makeThings() {
         const pr = props(c);
         list.push({ id:c.id, t:c.t, x, y, w:1, h:1, pr, as:pr.disguise ? (c.as || 'tile') : null,
                     cam:c.cam, cmoving:c.cmoving, cdir:c.cdir, cspeed:c.cspeed, coff:c.coff,
-                    tm:c.tm || 'text', tt:c.tt || '', tn:c.tn === undefined ? null : c.tn, ts:c.ts || 100, ctype:c.ctype, att:c.att, attm:c.attm, atype:c.atype, dtime:c.dtime === undefined ? 2 : c.dtime, view:c.view || 'platformer', djump:c.jumpH === undefined ? 3 : c.jumpH, dspeed:c.speed === undefined ? 100 : c.speed, dmax:c.dmax === undefined ? 3 : c.dmax, shape:c.shape || null, tilt:c.tilt || 0, spin:c.tiltInf ? c.tiltInf * 180 : 0, vis:c.vis === undefined ? 100 : c.vis, rep:c.rep || 'once', repEvery:c.repEvery || 1,
-                    links:c.links || [], does:c.does || (c.controls ? [Object.assign({ do:'controls' }, c.controls)] : []), pair:c.pair, r:c.r || 0, out:c.out || '',
+                    tm:c.tm || 'text', tt:c.tt || '', tn:c.tn === undefined ? null : c.tn, ts:c.ts || 100, ctype:c.ctype, att:c.att, attm:c.attm, atype:c.atype, dtime:c.dtime === undefined ? 2 : c.dtime, view:c.view || 'platformer', djump:c.jumpH === undefined ? 3 : c.jumpH, dspeed:c.speed === undefined ? 100 : c.speed, dmax:c.dmax === undefined ? 3 : c.dmax, shape:c.shape || null, tilt:c.tilt || 0, spin:c.tiltInf ? c.tiltInf * 180 : 0, vis:c.vis === undefined ? 100 : c.vis, rep:c.rep || 'once', repEvery:c.repEvery || 1, by:c.by || 'hero', byg:c.byg || 0,
+                    g:c.g || [], col:c.col, ftid:c.ftid || 0, ffid:c.ffid || 0, fhero:!!c.fhero, fplus:!!c.fplus, fthero:!!c.fthero, fx:!!c.fx, fy:!!c.fy, fh:c.fh || [], frot:!!c.frot, fset:Object.fromEntries(Object.keys(FOLLOW_DEF).map(k => [k, c[k] === undefined ? FOLLOW_DEF[k] : c[k]])),
+                    smode:c.smode || 'auto', sstr:c.sstrInf ? Infinity : (c.sstr === undefined ? SHAKE_DEF : c.sstr),
+                    slen:c.slenInf ? Infinity : (c.slen === undefined ? SHAKE_LEN : c.slen), shakeT:0, shakeGo:false,   // Jos (26 Nov): the Shake block   // Jos (23 Nov): group IDs, colour, and the Follow block
+                    links:c.links || [], does:c.does || (c.controls ? [Object.assign({ do:'controls' }, c.controls)] : []), pair:c.pair, r:c.r || 0, way:c.way || 'up', out:c.out || '',
                     dx:0, dy:0 });
       });
   return list;
@@ -2286,7 +3130,7 @@ function heroState(cell, at) {
   return { hidden:!props(cell).visible, needed:!!props(cell).needed, inDoor:null, x:px, y:py, vx:0, vy:0, kx:0, ky:0, gdir:gd, ctlHere:new Set(),
            ground:false, face:1, walkT:0, on:null,
            jumpH:cell.jumpH === undefined ? JUMP_H : cell.jumpH, speedPct:cell.speed === undefined ? 100 : cell.speed,
-           vis:cell.vis === undefined ? 100 : cell.vis };
+           vis:cell.vis === undefined ? 100 : cell.vis, col:cell.col, hid:cell.id, g:cell.g || [], view:cell.view === 'top' ? 'top' : 'platformer' };
 }
 /* Jos (9 Nov): a checkpoint. Once the hero has touched it, every time he dies he starts again from it (until he touches another,
    or presses Restart, or stops the test). A new try builds everything fresh, so the checkpoint is told it is already green. */
@@ -2576,7 +3420,17 @@ function boxesTouch(ax, ay, aw, ah, bx, by, bw, bh) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 function touching(x, y, w, h, fn) {
-  for (const t of play.things) if (!t.gone && thingTouch(x, y, w, h, t)) fn(t);
+  for (const t of play.things) if (!t.gone && !t.aired && thingTouch(x, y, w, h, t)) fn(t);
+}
+/* Jos (25 Nov): put an air block inside a block and that block turns into air. It is still there, but the air is in front
+   of it, and it does nothing: no collision, not deadly, nothing happens when you touch it. The air can move (Follow), and
+   whatever block it is over turns into air (the middle of the block has to be inside the air). */
+function airPass() {
+  const airs = play.things.filter(t => t.t === 'air' && !t.gone && t.pr.action);
+  play.things.forEach(t => {
+    t.aired = t.t !== 'air' && airs.length > 0 &&
+              airs.some(a => boxesTouch(t.x + t.w * .25, t.y + t.h * .25, t.w * .5, t.h * .5, a.x, a.y, a.w, a.h));
+  });
 }
 /* Jos (21 Nov): a shaped block only touches you where its shape is, not its whole square */
 function shapePoly(t) {
@@ -2603,8 +3457,37 @@ function fire(t) {
    If a block is in its way it jumps. When it touches you, the screen goes grey and it laughs, and then you start again. */
 const CHASER = { size:.8, speed:2.8, jump:3, caught:2.8 };      // a tiny bit slower than before; Jos (12 Nov): it jumps 3 blocks high
 /* Jos (12 Nov): Collision has a Type: All, Only player or Only devil. A block with Collision on stops whoever its Type lets it stop. */
-function blocks(t, who) { return !!t.pr.collision && (!t.ctype || t.ctype === 'all' || t.ctype === who); }
-function solidHit(x, y, w, h) { return play.things.some(t => !t.gone && blocks(t, 'devil') && thingTouch(x, y, w, h, t)); }
+/* Jos (25 Nov): balls and devils use one ways too. Going from the old box to the new one, does it go through a one way
+   the way it can't? Gives back which way it gets pushed (nx, ny) and where the line is (at), or null. */
+function oneWayLine(t) {        // y or x, where the dashes are, and dir: going that way (+1 or -1) is stopped
+  const r = t.r || 0, flip = t.way === 'down' ? -1 : 1;
+  if (r === 0) return { y:true,  at:t.y + .1 * t.h, dir: 1 * flip };
+  if (r === 2) return { y:true,  at:t.y + .9 * t.h, dir:-1 * flip };
+  if (r === 1) return { y:false, at:t.x + .9 * t.w, dir:-1 * flip };
+  return               { y:false, at:t.x + .1 * t.w, dir: 1 * flip };
+}
+function crossesLine(L, o, n, size) {   // going from o to n (a box that long), does it cross the line the way it can't?
+  if (L.dir > 0) return n > o && o + size <= L.at + .01 && n + size > L.at;
+  return n < o && o >= L.at - .01 && n < L.at;
+}
+function oneWayStop(ox, oy, nx, ny, w, h) {
+  for (const t of play.things) {
+    if (t.gone || t.aired || t.t !== 'oneway') continue;
+    const L = oneWayLine(t);
+    if (L.y) { if (nx + w > t.x && nx < t.x + t.w && crossesLine(L, oy, ny, h)) return { nx:0, ny:-L.dir, at:L.at }; }
+    else if (ny + h > t.y && ny < t.y + t.h && crossesLine(L, ox, nx, w)) return { nx:-L.dir, ny:0, at:L.at };
+  }
+  return null;
+}
+function blocks(t, who) { return !t.aired && !!t.pr.collision && (!t.ctype || t.ctype === 'all' || t.ctype === who); }
+function solidHit(x, y, w, h, d) { return play.things.some(t => !t.gone && blocks(t, 'devil') && thingTouch(x, y, w, h, t)) || (!!d && devilHit(d, x, y, w, h)); }
+/* Jos (21 Nov): a devil's Collision switch. Turn it on and that devil bumps into other devils: they can't go inside each other.
+   It can stand on top of another devil, and it jumps when one is in its way, the same as a block.
+   Two devils that are already inside each other (one came out of a portal onto the other) can still move apart. */
+function devilHit(d, x, y, w, h) {
+  return play.things.some(o => o !== d && o.t === 'devil' && !o.gone && o.started && (d.pr.dcollide || o.pr.dcollide) &&
+                               boxesTouch(x, y, w, h, o.x, o.y, o.w, o.h) && !boxesTouch(d.x, d.y, d.w, d.h, o.x, o.y, o.w, o.h));
+}
 /* What the devil is going after right now: a block (a thing in the level) or, with null, the player.
    Attraction type: Player, Anything, or a kind of block (it goes for the nearest one). Attraction block: one block you chose. */
 function devilTarget(d, p) {
@@ -2657,20 +3540,22 @@ function updateDevils(dt) {
       let nx = d.x, ny = d.y;
       if (attracted && dist > .15) { nx += gx / dist * step; ny += gy / dist * step; }
       nx = Math.max(0, Math.min(T.cols - d.w, nx)); ny = Math.max(0, Math.min(T.rows - d.h, ny));
-      if (solidHit(nx, d.y, d.w, d.h)) nx = d.x;
-      if (solidHit(d.x, ny, d.w, d.h)) ny = d.y;
+      if (solidHit(nx, d.y, d.w, d.h, d) || oneWayStop(d.x, d.y, nx, d.y, d.w, d.h)) nx = d.x;
+      if (solidHit(d.x, ny, d.w, d.h, d) || oneWayStop(d.x, d.y, d.x, ny, d.w, d.h)) ny = d.y;
       d.x = nx; d.y = ny; d.vy = 0;
     } else {                                    // Platformer: gravity, walks along blocks and jumps
       let dir = 0;
       if (attracted) { const dx = goal.x - (d.x + d.w / 2); dir = Math.abs(dx) < .15 ? 0 : Math.sign(dx); }
       d.vy = Math.min(T.maxFall, d.vy + T.gravity * dt);
       let nx = Math.max(0, Math.min(T.cols - d.w, d.x + dir * spd * dt)), blocked = false;
-      if (solidHit(nx, d.y, d.w, d.h)) { nx = d.x; blocked = true; }
+      if (solidHit(nx, d.y, d.w, d.h, d) || oneWayStop(d.x, d.y, nx, d.y, d.w, d.h)) { nx = d.x; blocked = true; }
       d.x = nx;
       const above = goal.y < d.y - 1.2 && Math.abs(goal.x - (d.x + d.w / 2)) < 2;
       if (d.ground && dir !== 0 && (blocked || above)) { d.vy = -Math.sqrt(2 * T.gravity * (d.djump === undefined ? CHASER.jump : d.djump)); d.ground = false; }
-      const ny = d.y + d.vy * dt;
-      if (solidHit(d.x, ny, d.w, d.h)) { d.ground = d.vy > 0; d.vy = 0; } else { d.y = ny; d.ground = false; }
+      const ny = d.y + d.vy * dt, ow = oneWayStop(d.x, d.y, d.x, ny, d.w, d.h);   // Jos (25 Nov): it lands on a one way too
+      if (solidHit(d.x, ny, d.w, d.h, d)) { d.ground = d.vy > 0; d.vy = 0; }
+      else if (ow) { d.y = ow.ny < 0 ? ow.at - d.h : ow.at; d.ground = ow.ny < 0; d.vy = 0; }
+      else { d.y = ny; d.ground = false; }
     }
     const dv = p.device;                                         // holding the device: a devil that touches you dies instantly
     if (dv && p.state === 'play' && !p.hidden &&
@@ -2681,7 +3566,8 @@ function updateDevils(dt) {
       if (dv.max !== null && dv.used >= dv.max) p.device = null;      // it can only kill so many, then it disappears and does not come back
       continue;
     }
-    if (p.state === 'play' && !p.hidden && boxesTouch(p.x, p.y, hw, hh, d.x + .1, d.y + .1, d.w - .2, d.h - .2)) {
+    const upInAir = p.view === 'top' && p.glide;              // Jos (25 Nov): on a glider in top view he is up in the air: devils can't get him
+    if (p.state === 'play' && !p.hidden && !upInAir && boxesTouch(p.x, p.y, hw, hh, d.x + .1, d.y + .1, d.w - .2, d.h - .2)) {
       p.state = 'caught'; p.caught = { t:0, d }; p.vx = p.vy = p.kx = p.ky = 0;       // gotcha
     }
   }
@@ -2741,6 +3627,16 @@ function triggerPass(dt) {
     t.hit = false;
   });
 }
+/* Jos (25 Nov): a trigger set off by a group ID goes off when a block (or hero) with that group ID touches it */
+function groupTriggers() {
+  const heroes = [play].concat(play.others || []);
+  play.things.forEach(t => {
+    if (t.t !== 'trigger' || t.gone || t.by !== 'group' || !t.pr.action) return;
+    const by = play.things.some(b => b !== t && !b.gone && !b.aired && b.g.includes(t.byg) && boxesTouch(b.x, b.y, b.w, b.h, t.x, t.y, t.w, t.h)) ||
+               heroes.some(h => !h.inDoor && h.g.includes(t.byg) && boxesTouch(h.x, h.y, ...heroBox(h), t.x, t.y, t.w, t.h));
+    if (by) { t.hit = true; fire(t); }
+  });
+}
 function fireLinks(t) {
   t.links.forEach(l => {
     // Jos: a delay, so a trap can go off a bit after you cross the trigger
@@ -2749,7 +3645,7 @@ function fireLinks(t) {
   });
 }
 function applyAction(g, a) {
-  if (a.do === 'size') g.grow = { from:g.w, to:a.size || 1, t:0 };
+  if (a.do === 'size') g.grow = { from:g.w, to:a.size === undefined ? 1 : Math.max(0, Number(a.size) || 0), t:0 };   // Jos (21 Nov): size 0 = so small you can't see it
   if (a.do === 'move') {
     // a distance to travel, not a spot to reach, so it still works if it grows too
     const d = DIRS[a.dir || 'up'];
@@ -2810,9 +3706,90 @@ function nextStep(g) {
   applyAction(g, a);
   L.wait = (a.do === 'props' || a.do === 'collision' || a.do === 'text' ? .5 : 0) + (a.wait || 0);   // Jos (9 Nov): each step can Wait before the next one starts
 }
+/* Jos (23 Nov): the Follow block. Every block with the Target ID moves towards the nearest block with the Follow ID
+   (or the nearest hero). X only: it only moves left and right. Y only: only up and down.
+   Page 2 (the green arrow): Delay, Max speed, Match range, Start speed, Acceleration, Friction, Steer force, Easing.
+   Rotate around: once it gets there it goes round and round, Distance away from it. Offset: it stays that far away. */
+function followPass(dt) {
+  play.ftime = (play.ftime || 0) + dt; const now = play.ftime;
+  if (!play.fhist) play.fhist = new Map();
+  const record = (key, x, y) => {                      // where each block it follows has been, for Delay
+    let h = play.fhist.get(key); if (!h) { h = []; play.fhist.set(key, h); }
+    if (!h.length || h[h.length - 1].t !== now) h.push({ t:now, x, y });
+    while (h.length > 2 && now - h[1].t > 6) h.shift();
+    return h;
+  };
+  const back = (h, delay) => { for (let i = h.length - 1; i >= 0; i--) if (h[i].t <= now - delay + 1e-9) return h[i]; return h[0]; };
+  const speedOf = h => { const a = h[h.length - 2], b = h[h.length - 1]; return a ? { x:(b.x - a.x) / ((b.t - a.t) || 1), y:(b.y - a.y) / ((b.t - a.t) || 1) } : { x:0, y:0 }; };
+  const go = new Map();
+  const heroes = [play].concat(play.others || []);
+  const byG = new Map();                               // every block, by its group IDs (so a giant snake isn't slow)
+  play.things.forEach(t => { if (!t.gone) t.g.forEach(n => { if (!byG.has(n)) byG.set(n, []); byG.get(n).push(t); }); });
+  const inGroup = (n, not) => (byG.get(n) || []).filter(t => t !== not);
+  play.things.forEach(f => {
+    if (f.t !== 'follow' || f.gone || !f.pr.action) return;
+    const S = f.fset;
+    // Jos (25 Nov): the hero can be moved too (Hero under Target ID, or a hero with the Target group ID)
+    const heroLead = h => { const [bw, bh] = heroBox(h); return { key:h, cx:h.x + bw / 2, cy:h.y + bh / 2 }; };
+    const chosenHeroes = heroes.filter(h => !h.hidden && !h.inDoor && (!f.fh.length || f.fh.includes(h.hid)));
+    const movers = f.fthero ? heroes.filter(h => !h.inDoor)
+      : inGroup(f.ftid, f).concat(heroes.filter(h => !h.inDoor && h.g.includes(f.ftid)));
+    const leaders = f.fhero ? chosenHeroes.map(heroLead)
+      : inGroup(f.ffid, f).map(t => ({ key:t, cx:t.x + t.w / 2, cy:t.y + t.h / 2, t }))
+          .concat((f.fplus ? chosenHeroes : heroes.filter(h => !h.hidden && h.g.includes(f.ffid))).map(heroLead));   // + Hero
+    leaders.forEach(L => { L.h = record(L.key, L.cx, L.cy); });
+    movers.forEach(m => {
+      const [mw, mh] = heroes.includes(m) ? heroBox(m) : [m.w, m.h];
+      const mx = m.x + mw / 2, my = m.y + mh / 2;
+      let best = null, far = Infinity;
+      leaders.forEach(L => { if (L.key === m) return; const d = Math.hypot(L.cx - mx, L.cy - my); if (d < far) { far = d; best = L; } });
+      if (!best) return;
+      const P = back(best.h, S.fdelay), lx = P.x, ly = P.y, lv = speedOf(best.h);
+      const ax = f.fy ? 0 : 1, ay = f.fx ? 0 : 1;        // X only / Y only
+      const ux = mx - lx, uy = my - ly, ud = Math.hypot(ux, uy);
+      const st = m.fst || (m.fst = { vx:0, vy:0, sp:S.fstart, orbit:false });
+      // Rotate around: on the circle, it goes round and round
+      if (f.frot && ax && ay) {
+        const R = Math.max(.1, S.frad);
+        if (st.orbit && Math.abs(ud - R) < .8) {
+          const ang = Math.atan2(uy, ux) + Math.max(.5, S.fmax) / R * dt;
+          const nx = lx + Math.cos(ang) * R, ny = ly + Math.sin(ang) * R;
+          go.set(m, { x:nx - mx, y:ny - my }); st.vx = (nx - mx) / dt; st.vy = (ny - my) / dt; return;
+        }
+        st.orbit = false;
+      }
+      // where it is heading: right to it, or Offset away from it, or onto the circle for Rotate around
+      const keep = f.frot && ax && ay ? Math.max(.1, S.frad) : S.foff;
+      let tx = lx, ty = ly;
+      if (keep > 0) { if (ud > 1e-6) { tx = lx + ux / ud * keep; ty = ly + uy / ud * keep; } else { tx = lx + keep; } }
+      if (!ax) tx = mx; if (!ay) ty = my;
+      const dx = tx - mx, dy = ty - my, dist = Math.hypot(dx, dy);
+      if (f.frot && ax && ay && dist < .3) st.orbit = true;
+      if (S.fmatch > 0 && dist <= S.fmatch) { st.vx = lv.x * ax; st.vy = lv.y * ay; }     // Match range: the same speed as it
+      else if (dist < .01) { st.vx = st.vy = 0; st.sp = S.fstart; }
+      else {
+        st.sp = S.facc > 0 ? Math.min(S.fmax, st.sp + S.facc * dt) : S.fmax;           // Acceleration, from Start speed up to Max speed (0 = Max speed straight away)
+        if (S.ffric > 0) st.sp *= Math.max(0, 1 - S.ffric * dt);                       // Friction
+        let sp = st.sp;
+        if (S.fease > 0 && dist < S.fease) sp = Math.min(sp, Math.max(.3, S.fmax * dist / S.fease));   // Easing: slower when it is close
+        const wx = dx / dist * sp, wy = dy / dist * sp, k = Math.min(1, S.fsteer * dt);              // Steer force: how fast it can turn
+        st.vx += (wx - st.vx) * k; st.vy += (wy - st.vy) * k;
+      }
+      let gx = st.vx * dt * ax, gy = st.vy * dt * ay;
+      const g = Math.hypot(gx, gy);
+      if (!(S.fmatch > 0 && dist <= S.fmatch) && g > dist && g > 0) { gx *= dist / g; gy *= dist / g; }   // never goes past where it's heading
+      go.set(m, { x:gx, y:gy });
+    });
+  });
+  return go;
+}
 function moveThings(dt) {
+  const follow = play.state === 'play' ? followPass(dt) : null;
+  [play].concat(play.others || []).forEach(h => { h.fgo = (follow && follow.get(h)) || null; });   // Jos (25 Nov): heroStep moves him, so he still bumps into blocks
   play.things.forEach(t => {
     const ox = t.x, oy = t.y;
+    const fg = follow && follow.get(t);
+    if (fg) { t.x += fg.x; t.y += fg.y; }
     if (t.grow) {
       t.grow.t += dt;
       const k = Math.min(1, t.grow.t / .25), s = t.grow.from + (t.grow.to - t.grow.from) * k;
@@ -2885,9 +3862,9 @@ function circlePoly(cx, cy, r, poly) {
   let dmin = Infinity, qx = 0, qy = 0, ex = 0, ey = 0, inside = true;
   for (let i = 0; i < n; i++) {
     const a = poly[i], b = poly[(i + 1) % n], abx = b[0] - a[0], aby = b[1] - a[1];
-    const k = Math.max(0, Math.min(1, ((cx - a[0]) * abx + (cy - a[1]) * aby) / (abx * abx + aby * aby)));
+    const k = Math.max(0, Math.min(1, ((cx - a[0]) * abx + (cy - a[1]) * aby) / (abx * abx + aby * aby || 1e-9)));
     const px = a[0] + abx * k, py = a[1] + aby * k, d = Math.hypot(cx - px, cy - py);
-    let nx = aby, ny = -abx; const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+    let nx = aby, ny = -abx; const l = Math.hypot(nx, ny) || 1e-9; nx /= l; ny /= l;
     if (nx * (a[0] - mx) + ny * (a[1] - my) < 0) { nx = -nx; ny = -ny; }       // pointing out, away from the middle
     if ((cx - a[0]) * nx + (cy - a[1]) * ny > 0) inside = false;
     if (d < dmin) { dmin = d; qx = px; qy = py; ex = nx; ey = ny; }
@@ -2902,7 +3879,7 @@ function ballUse(b) {
   let inP = null;
   play.things.forEach(t => {
     if (t === b || t.gone || !t.pr.action) return;
-    if (t.t === 'trigger' && boxesTouch(b.x, b.y, b.w, b.h, t.x, t.y, t.w, t.h)) fire(t);
+    if (t.t === 'trigger' && t.by !== 'group' && boxesTouch(b.x, b.y, b.w, b.h, t.x, t.y, t.w, t.h)) fire(t);
     if (t.t === 'repeater' && boxesTouch(b.x, b.y, b.w, b.h, t.x, t.y, t.w, t.h)) fireRepeat(t);
     if (t.t === 'button') {
       const pb = turnBox([.14, .5, .72, .5], t.r);
@@ -2933,7 +3910,7 @@ function stepBalls(dt) {                     // true if one of them killed the h
     b.bvx = b.bvx || 0; b.bvy = b.bvy || 0;
     const r = BALL_R * b.w;
     let cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    const shapes = p.things.filter(t => t !== b && !t.gone && blocks(t, 'ball') && t.t !== 'ball')
+    const shapes = p.things.filter(t => t !== b && !t.gone && t.w > .01 && t.h > .01 && blocks(t, 'ball') && t.t !== 'ball')
                            .map(t => t.shape ? shapePoly(t) : t.t === 'hill' ? hillPoly(t) : rectPoly(t.x, t.y, t.w, t.h));
     const STEPS = 4, h = dt / STEPS;
     const bounce = vn => -vn > 2 ? BALL_BOUNCE : 0;                    // a gentle landing doesn't bounce
@@ -2941,8 +3918,16 @@ function stepBalls(dt) {                     // true if one of them killed the h
       b.bvx += G[0] * T.gravity * h; b.bvy += G[1] * T.gravity * h;
       const along = b.bvx * G[0] + b.bvy * G[1];
       if (along > BALL_FALL) { b.bvx -= G[0] * (along - BALL_FALL); b.bvy -= G[1] * (along - BALL_FALL); }
+      const px = cx, py = cy;
       cx += b.bvx * h; cy += b.bvy * h;
       let nx0 = 0, ny0 = 0, touched = false;
+      const ow = oneWayStop(px - r, py - r, cx - r, cy - r, 2 * r, 2 * r);   // Jos (25 Nov): one ways
+      if (ow) {
+        if (ow.ny) cy = ow.at + ow.ny * r; else cx = ow.at + ow.nx * r;
+        const vn = b.bvx * ow.nx + b.bvy * ow.ny;
+        if (vn < 0) { const e = bounce(vn); b.bvx -= (1 + e) * vn * ow.nx; b.bvy -= (1 + e) * vn * ow.ny; }
+        nx0 = ow.nx; ny0 = ow.ny; touched = true;
+      }
       // the edges of the level: solid ones are walls, the others let it fall out of the level
       const wall = (solid, over, nx, ny, fix) => {
         if (over) { if (solid) { fix(); const vn = b.bvx * nx + b.bvy * ny; if (vn < 0) { const e = bounce(vn); b.bvx -= (1 + e) * vn * nx; b.bvy -= (1 + e) * vn * ny; } nx0 = nx; ny0 = ny; touched = true; } }
@@ -3028,6 +4013,165 @@ function updateCam(dt) {
   clampCam(c);
 }
 
+/* Jos (26 Nov): your own blocks come alive when you TEST or PLAY: each one runs its code (from the Block creator).
+   It moves the block, so the hero still bumps into it, and Deadly still gets him. Bouncy boots him up when he lands on it. */
+const myKeys = new Set();
+const MY_ENV = {
+  get cols() { return T.cols; }, get rows() { return T.rows; }, keys:myKeys,
+  hero:() => { const [w, h] = heroBox(play); return { x:play.x + w / 2 - .5, y:play.y + h - 1 }; },      // the square he is in
+  touchingHero:s => { const [w, h] = heroBox(play); return !play.inDoor && boxesTouch(play.x, play.y, w, h, s.x - .02, s.y - .02, 1.04, 1.04); },
+  heroOnGround:() => !!play.ground,
+  send:msg => play.things.forEach(t => { if (t.mine) t.mine.message(msg); })
+};
+function myPass(dt) {
+  const p = play;
+  p.things.forEach(t => {
+    if (!isMine(t.t) || (t.gone && !t.mine)) return;
+    const m = LDLC_MY.byType[t.t];
+    if (!m) return;
+    if (!t.mine) { t.mine = LDLC_MY.Sprite(m, t.x, t.y, MY_ENV); t.mine.start('whenStart'); }
+    const s = t.mine.sp;
+    t.mine.step(dt);
+    t.x = s.x; t.y = s.y;
+    t.gone = s.gone;
+    t.pr.visible = s.shown || !!s.dead;
+    const b = m.props || {};
+    if (b.bouncy && p.state === 'play' && !s.gone) {             // Bouncy: he lands on top and it boots him up
+      const [w, h] = heroBox(p);
+      if (p.ground && Math.abs(p.y + h - t.y) < .1 && p.x + w > t.x + .05 && p.x < t.x + .95) {
+        const n = 1 + (b.bounce === undefined ? 50 : b.bounce) / 100 * 7;
+        p.vy = -Math.sqrt(2 * T.gravity * n); p.ground = false; p.booted = true;
+      }
+    }
+  });
+}
+const myKeyName = e => e.key === ' ' ? 'space' : e.key.startsWith('Arrow') ? e.key.slice(5).toLowerCase() + ' arrow' : e.key.toLowerCase();
+addEventListener('keydown', e => {
+  if (!play) return;
+  const k = myKeyName(e);
+  if (!myKeys.has(k)) { myKeys.add(k); play.things.forEach(t => { if (t.mine) t.mine.key(k); }); }
+});
+addEventListener('keyup', e => myKeys.delete(myKeyName(e)));
+addEventListener('blur', () => myKeys.clear());
+/* Jos (26 Nov): how much the screen shakes now: the strongest Shake block that is going.
+   Automatic ones go from the start; Touch ones go when the hero touches them. Each one shakes for its Length. */
+function shakePass(dt) {
+  let most = 0, glitch = 0, standby = false;
+  play.things.forEach(t => {
+    if ((t.t !== 'shake' && t.t !== 'glitch') || t.gone || !t.pr.action) return;
+    if (t.smode !== 'touch' && !t.shakeGo) { t.shakeT = t.slen; t.shakeGo = true; }   // Automatic: from the start
+    if (!(t.shakeT > 0)) return;
+    if (play.state !== 'intro') t.shakeT -= dt;                // Infinity minus a bit is still infinity: it never stops
+    if (t.t === 'glitch') glitch = Math.max(glitch, t.sstr); else most = Math.max(most, t.sstr);
+    if (t.t === 'glitch' && t.sstr === Infinity) standby = true;   // Jos (26 Nov): Strength ∞ = PLEASE STAND BY
+  });
+  play.standby = play.state !== 'intro' && standby;
+  play.shakeNow = play.state === 'intro' ? 0 : most;
+  play.glitchNow = play.state === 'intro' ? 0 : glitch;   // Jos (26 Nov): the Glitch block
+}
+/* Jos (26 Nov): the screen glitches. The red is pulled down and right, the blue up and left (like the block),
+   and some strips of the screen jump sideways. A bigger Strength pulls them further and makes more strips.
+   Over 10 it gets crazier and crazier, and at 50 it is glitching like mad: the picture jumps and stretches,
+   chunks get torn off, it breaks into big blocky pixels, rows smear across, the colours flip, lines of colour, scan lines.
+   (Jos: not fire. It should look like it's actually glitching.) */
+let glitchCopy = null, glitchTint = null, glitchSmall = null;
+function drawGlitch(str) {
+  const W = cv.width, H = cv.height, px = cell * (window.devicePixelRatio || 1);
+  if (!W || !H) return;
+  if (!glitchCopy) { glitchCopy = document.createElement('canvas'); glitchTint = document.createElement('canvas'); }
+  if (glitchCopy.width !== W || glitchCopy.height !== H) { glitchCopy.width = glitchTint.width = W; glitchCopy.height = glitchTint.height = H; }
+  const g = glitchCopy.getContext('2d'), tc = glitchTint.getContext('2d');
+  g.globalCompositeOperation = 'copy'; g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-over';
+  const crazy = Math.max(0, Math.min(1, (str - 10) / 40));       // 0 up to Strength 10, 1 at 50
+  // Jos (26 Nov): no flashing (epilepsy). The glitch only changes 3 times a second, the safe most for flashing.
+  const tick = Math.floor(performance.now() / T.glitchEvery);
+  const rnd = n => { const v = Math.sin(tick * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  // Jos (26 Nov): the thin bits (strips, smeared rows, lines of colour) change 15 times a second, and are kept thin so it can't flash.
+  // The big bits (the whole picture jumping, the red and blue, the torn chunks, the blocky pixels) stay at 3, so it still doesn't flash.
+  const fast = Math.floor(performance.now() / T.glitchFast);
+  const rndF = n => { const v = Math.sin(fast * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const split = str * T.glitchBy * px * (.6 + rnd(0) * .8);
+  const one = (col, dx, dy) => {                                 // only the red (or blue) of the screen, moved
+    tc.globalCompositeOperation = 'copy'; tc.drawImage(glitchCopy, 0, 0);
+    tc.globalCompositeOperation = 'multiply'; tc.fillStyle = col; tc.fillRect(0, 0, W, H);
+    tc.globalCompositeOperation = 'source-over';
+    ctx.drawImage(glitchTint, dx, dy);
+  };
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (crazy > 0) {                                               // the whole picture jumps and stretches, like a broken video
+    const zx = 1 + crazy * (rnd(90) - .3) * .3, zy = 1 + crazy * (rnd(94) - .3) * .2;
+    ctx.translate(W / 2 + (rnd(92) - .5) * crazy * W * .12, H / 2 + (rnd(93) - .5) * crazy * H * .12);
+    ctx.scale(zx, zy); ctx.translate(-W / 2, -H / 2);
+    ctx.fillStyle = '#000'; ctx.fillRect(-W, -H, W * 3, H * 3);
+    ctx.drawImage(glitchCopy, 0, 0);
+  }
+  ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#00ff00'; ctx.fillRect(-W, -H, W * 3, H * 3);   // keep only the green
+  ctx.globalCompositeOperation = 'lighter';
+  one('#ff0000', split, split);                                  // red: down and right
+  one('#0000ff', -split, -split);                                // blue: up and left
+  ctx.globalCompositeOperation = 'source-over';
+  const strips = Math.min(14 + Math.round(crazy * 40), 1 + Math.round(str * 2.5));
+  for (let i = 0; i < strips; i++) {
+    if (rndF(i * 3 + 1) < .35) continue;                          // not every strip, every time
+    const y = rndF(i * 3 + 2) * H, h = Math.max(2, rndF(i * 3 + 3) * H * .06), dx = (rndF(i * 3 + 4) - .5) * 2 * str * T.glitchBy * 3 * px;
+    ctx.drawImage(glitchCopy, 0, y, W, h, dx, y, W, h);
+  }
+  if (crazy > 0) {
+    for (let i = 0; i < Math.round(crazy * 30); i++) {           // chunks torn off and pasted somewhere else
+      const w = (.05 + rnd(200 + i) * .3) * W, h = (.03 + rnd(300 + i) * .2) * H;
+      ctx.drawImage(glitchCopy, rnd(400 + i) * (W - w), rnd(500 + i) * (H - h), w, h, rnd(600 + i) * W - w / 2, rnd(700 + i) * H - h / 2, w, h);
+    }
+    if (!glitchSmall) glitchSmall = document.createElement('canvas');
+    const sc = glitchSmall.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < Math.round(crazy * 10); i++) {           // big blocky pixels, where the video broke up
+      const w = (.1 + rnd(1300 + i) * .35) * W, h = (.08 + rnd(1400 + i) * .3) * H, x = rnd(1500 + i) * (W - w), y = rnd(1600 + i) * (H - h);
+      const k = 6 + Math.floor(rnd(1700 + i) * 20);              // how blocky
+      glitchSmall.width = Math.max(1, Math.round(w / k)); glitchSmall.height = Math.max(1, Math.round(h / k));
+      sc.drawImage(glitchCopy, x, y, w, h, 0, 0, glitchSmall.width, glitchSmall.height);
+      ctx.drawImage(glitchSmall, 0, 0, glitchSmall.width, glitchSmall.height, x + (rnd(1800 + i) - .5) * w * .4, y, w, h);
+    }
+    for (let i = 0; i < Math.round(crazy * 8); i++) {            // a row of pixels smeared right across
+      const y = rndF(1900 + i) * H, h = 2 + rndF(2000 + i) * H * .04;
+      ctx.drawImage(glitchCopy, rndF(2100 + i) * W, y, 2, h, 0, y, W, h);
+    }
+    ctx.imageSmoothingEnabled = true;
+    for (let i = 0; i < Math.round(crazy * 25); i++) {           // thin lines of pure colour, like a broken signal
+      ctx.globalAlpha = .4 + rndF(2200 + i) * .6;
+      ctx.fillStyle = ['#00ffff', '#ff00ff', '#00ff00', '#ffffff', '#000000', '#ff0000', '#0000ff'][Math.floor(rndF(2300 + i) * 7)];
+      ctx.fillRect(rndF(2400 + i) * W * .5, rndF(2500 + i) * H, (.2 + rndF(2600 + i) * .8) * W, 1 + rndF(2700 + i) * H * .012);
+    }
+    ctx.globalAlpha = crazy * .35; ctx.fillStyle = '#000';       // scan lines
+    for (let y = Math.floor(rnd(2800) * 4); y < H; y += 4) ctx.fillRect(0, y, W, 2);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+/* Jos (26 Nov): a Glitch block with Strength ∞: the TV breaks. The screen turns into PLEASE STAND BY,
+   and the PLEASE STAND BY glitches too, at Strength 1.00. It lasts for the Length, like any glitch. */
+function drawStandby() {
+  const W = cv.width, H = cv.height;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const bar = (cols, y, h) => cols.forEach(([c, w], i, a) => {
+    const x0 = a.slice(0, i).reduce((n, q) => n + q[1], 0);
+    ctx.fillStyle = c; ctx.fillRect(Math.floor(x0 * W), y, Math.ceil(w * W) + 1, h);
+  });
+  const s7 = 1 / 7;
+  bar([['#c0c0c0', s7], ['#ffff00', s7], ['#00ffff', s7], ['#00ff00', s7], ['#ff00ff', s7], ['#ff0000', s7], ['#0000ff', s7]], 0, H * .7);
+  bar([['#0000ff', s7], ['#131313', s7], ['#ff00ff', s7], ['#131313', s7], ['#00ffff', s7], ['#131313', s7], ['#c0c0c0', s7]], H * .7, H * .1);
+  bar([['#00214c', 5 / 28], ['#ffffff', 5 / 28], ['#32006a', 5 / 28], ['#131313', 5 / 28], ['#090909', 1 / 21], ['#131313', 1 / 21], ['#1d1d1d', 1 / 21], ['#131313', s7]], H * .8, H * .2);
+  const fs = Math.round(Math.min(W / 13, H / 7));
+  ctx.font = '900 ' + fs + 'px Nunito, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText('PLEASE STAND BY').width;
+  ctx.fillStyle = '#000'; ctx.fillRect(W / 2 - tw / 2 - fs * .3, H * .38 - fs * .7, tw + fs * .6, fs * 1.4);
+  ctx.fillStyle = '#fff'; ctx.fillText('PLEASE STAND BY', W / 2, H * .38);
+  ctx.restore();
+}function shakeOffset() {                     // in blocks. Strength 1 = a little wobble, 10 = big, 50 = an earthquake
+  const s = play && play.shakeNow;
+  if (!s) return [0, 0];
+  const t = performance.now() / 1000, a = s * T.shakeBy;
+  return [a * (Math.sin(t * 61) * .6 + Math.sin(t * 37 + 1) * .4), a * (Math.sin(t * 53 + 2) * .6 + Math.sin(t * 29 + 3) * .4)];
+}
 function step(dt) {
   const p = play;
   if (p.devil) {                  // everything waits while the devil is on the screen
@@ -3036,7 +4180,10 @@ function step(dt) {
     return;
   }
   moveThings(dt);
+  airPass();
+  shakePass(dt);
   if (p.state === 'intro') return;
+  myPass(dt);
   if (p.state === 'dead') {
     p.timer -= dt;
     if (p.timer <= 0) spawn();
@@ -3054,6 +4201,7 @@ function step(dt) {
   }
 
   updateDevils(dt);
+  groupTriggers();
   triggerPass(dt);
   // delayed connections go off when their time is up
   p.later =p.later.filter(d => { d.left -= dt; if (d.left > 0) return true; if (d.loop) startLoop(d.l); else doLink(d.l); return false; });
@@ -3064,6 +4212,7 @@ function step(dt) {
   });
 
   if (stepBalls(dt)) return;
+  stepFlyAway(dt);
   heroStep(p, dt);
   (p.others || []).forEach(h => heroStep(h, dt));
 }
@@ -3071,6 +4220,14 @@ function step(dt) {
 /* one hero's turn. Everything shared (the things, the state, the door, the camera) is in `play`. */
 function heroStep(p, dt) {
   if (play.state !== 'play' || p.inDoor) return;
+  if (p.view === 'top' && p.glide) p.glide.state = 'air';   // Jos (25 Nov): top view: the glider does nothing, he is just up in the air
+  if (p.glide && p.glide.state === 'coming') {     // Jos (24 Nov): the hang glider is flying down to you
+    p.glide.t += dt;
+    if (p.glide.t >= T.glideCome) {                // it has got you: it holds you, and goes back up
+      if (p.gdir !== 'down') setGravity(p, 'down');
+      p.glide = { state:'lift', t:0 }; p.dash = null; p.ground = false;
+    }
+  }
   const G = GDIRS[p.gdir], [W, H] = heroBox(p);
   // Jos's hill is a slope when gravity pulls down. Any other way (or a hill turned onto the ceiling), it is a plain block.
   const slopes = G[0] === 0 && G[1] > 0;
@@ -3101,7 +4258,29 @@ function heroStep(p, dt) {
     p.vy = p.dash[1] * T.dash * .5; p.kx = p.dash[0] * T.dash * .4; p.booted = true;
     p.dash = null;
   }
-  if (p.dash) {                      // dashing: a straight line the way the arrow points, no falling
+  if (p.view === 'top') {                         // Jos (25 Nov): top view: no gravity, ↑ ↓ ← → move him
+    const down = held(['ArrowDown', 'KeyS']), sp = T.speed * (ctl.speed === undefined ? p.speedPct : ctl.speed) / 100;
+    const sx = (right ? 1 : 0) - (left ? 1 : 0), sy = (down ? 1 : 0) - (up ? 1 : 0);
+    p.vx = sx * sp; p.vy = sy * sp; p.kx = p.ky = 0; p.dash = null; p.gravStep = false;
+    if (sx) p.face = sx;
+    run = sx || sy;
+  } else if (p.glide && p.glide.state !== 'coming') {   // Jos (24 Nov): on the hang glider
+    const down = held(['ArrowDown', 'KeyS']);
+    const sx = (right ? 1 : 0) - (left ? 1 : 0), sy = (down ? 1 : 0) - (up ? 1 : 0);
+    p.vx = sx * T.glideSpeed; p.kx = 0; p.ky = 0; p.gravStep = false;
+    if (sx) p.face = sx;
+    if (p.glide.state === 'lift') {                // it lifts you back up into the air
+      p.glide.t += dt; p.vy = -T.glideUp;
+      if (p.glide.t >= T.glideLift) p.glide.state = 'fly';
+    } else {                                       // up, down, left and right, and a little bit of gravity
+      const want = sy * T.glideSpeed + T.glideFall;
+      if (sy) p.vy = want;                         // pressing: straight away
+      else {                                       // let go: you keep going, slow down, then sink (Jos: like real)
+        const k = T.glideDrag * dt;
+        p.vy = Math.abs(want - p.vy) <= k ? want : p.vy + Math.sign(want - p.vy) * k;
+      }
+    }
+  } else if (p.dash) {                      // dashing: a straight line the way the arrow points, no falling
     p.vx = p.dash[0] * T.dash; p.vy = p.dash[1] * T.dash; p.kx = 0; p.ky = 0;
     if (p.vx) p.face = Math.sign(p.vx);
     bits.push({ x:p.x + W / 2, y:p.y + H / 2, vx:-p.vx * .1, vy:-p.vy * .1, life:.25, col:'#7dff6a' });
@@ -3123,12 +4302,13 @@ function heroStep(p, dt) {
     p.gravStep = v1 === v0 + gs * T.gravity * dt;                      // falling normally this frame
     if (horiz) p.vx = v1; else p.vy = v1;
   }
-  p.walkT = (run && p.ground && !p.dash) ? p.walkT + dt : 0;
+  p.walkT = (run && (p.ground || p.view === 'top') && !p.dash) ? p.walkT + dt : 0;
 
   // a sideways spring or a portal knocks you along; it dies away
   if (p.kx) { const k = T.knockSlow * dt; p.kx = Math.abs(p.kx) <= k ? 0 : p.kx - Math.sign(p.kx) * k; }
   if (p.ky) { const k = T.knockSlow * dt; p.ky = Math.abs(p.ky) <= k ? 0 : p.ky - Math.sign(p.ky) * k; }
-  const mx = p.vx + p.kx, oldX = p.x;
+  const fgo = p.fgo; p.fgo = null;                    // Jos (25 Nov): a Follow block moving the hero
+  const mx = p.vx + p.kx + (fgo ? fgo.x / dt : 0), oldX = p.x;
   const wasGround = p.ground;
   p.ground = false; p.on = null;
   // exact for gravity at any frame rate, so a 2 block jump is 2 blocks at 30 or 60 frames a second
@@ -3165,17 +4345,15 @@ function heroStep(p, dt) {
   // a one way turned on its side: you go through one way, and it stops you coming back
   touching(p.x, p.y, W, H, t => {
     if (t.t !== 'oneway') return;
-    if (t.r === 1 && mx < 0) {
-      const face = t.x + .9 * t.w;
-      if (oldX >= face - .01 && p.x <= face) { p.x = face; p.kx = 0; if (horiz) { p.vx = 0; if (G[0] < 0) { p.ground = true; p.on = t; } } }
-    }
-    if (t.r === 3 && mx > 0) {
-      const face = t.x + .1 * t.w;
-      if (oldX + W <= face + .01 && p.x + W >= face) { p.x = face - W; p.kx = 0; if (horiz) { p.vx = 0; if (G[0] > 0) { p.ground = true; p.on = t; } } }
+    const L = oneWayLine(t);
+    if (L.y || mx * L.dir <= 0) return;
+    if (L.dir > 0 ? oldX + W <= L.at + .01 && p.x + W >= L.at : oldX >= L.at - .01 && p.x <= L.at) {
+      p.x = L.dir > 0 ? L.at - W : L.at; p.kx = 0;
+      if (horiz) { p.vx = 0; if (G[0] === L.dir) { p.ground = true; p.on = t; } }
     }
   });
 
-  const my = p.vy + p.ky;
+  const my = p.vy + p.ky + (fgo ? fgo.y / dt : 0);
   const oldBottom = p.y + H, oldTop = p.y;
   p.y += my * dt - (!horiz && gravStep ? gs * .5 * T.gravity * dt * dt : 0);
   // landing on the floor on the y axis: only counts as the floor when the floor is on the side gravity pulls toward
@@ -3209,25 +4387,26 @@ function heroStep(p, dt) {
       if (my < 0 && bot !== null && oldTop >= bot - .1) { p.y = bot; ceilY(t); } else { p.y = oldTop; if (!horiz) p.vy = Math.max(0, p.vy); }
     }
   }
-  // one way: you only land on it coming down from above
-  if (my >= 0) {
-    touching(p.x, p.y, W, H, t => {
-      if (t.t !== 'oneway' || t.r) return;
-      const top = t.y + .1 * t.h;
-      if (oldBottom <= top + .01 && p.y + H >= top) { p.y = top - H; floorY(t); }
-    });
-  }
-  // upside down: you fall through it, and bump your head on it jumping back up
-  if (my < 0) {
-    touching(p.x, p.y, W, H, t => {
-      if (t.t !== 'oneway' || t.r !== 2) return;
-      const bottom = t.y + .9 * t.h;
-      if (oldTop >= bottom - .01 && p.y <= bottom) { p.y = bottom; ceilY(t); }
-    });
-  }
+  // one way: Up, you only land on it coming down from above. Down (or upside down), you fall through it and bump your head on it going back up.
+  touching(p.x, p.y, W, H, t => {
+    if (t.t !== 'oneway') return;
+    const L = oneWayLine(t);
+    if (!L.y) return;
+    if (L.dir > 0 && my >= 0 && oldBottom <= L.at + .01 && p.y + H >= L.at) { p.y = L.at - H; floorY(t); }
+    if (L.dir < 0 && my < 0 && oldTop >= L.at - .01 && p.y <= L.at) { p.y = L.at; ceilY(t); }
+  });
 
   if (p.y + H > T.rows && edges.bottom === 'solid') { p.y = T.rows - H; floorY(null); }
   if (p.y > T.rows) { die(); return; }
+  // Jos (25 Nov): if even a tiny part of him is inside a block, he flashes red and regular for 3 seconds.
+  // If he hasn't got out by then, he has suffocated and he dies.
+  const IN = .03;                                  // just touching the side of a block doesn't count
+  const stuck = play.things.some(t => !t.gone && solid(t) && t.t !== 'hill' &&
+                                      boxesTouch(p.x + IN, p.y + IN, W - 2 * IN, H - 2 * IN, t.x, t.y, t.w, t.h));
+  if (stuck) {
+    p.choke = (p.choke || 0) + dt;
+    if (p.choke >= T.choke) { p.choke = 0; die(); return; }
+  } else p.choke = 0;
   // a dash that runs into something stops there
   if (p.dash && (p.x - oldX) * p.dash[0] + (p.y - oldTop) * p.dash[1] < T.dash * dt * .5) p.dash = null;
 
@@ -3291,12 +4470,30 @@ function heroStep(p, dt) {
       if (!p.ctlHere.has(t.id)) applyCamera(play, t);                // once, when he touches it
       p.ctlNow.add(t.id);
     }
+    if ((t.t === 'shake' || t.t === 'glitch') && pr.action && t.smode === 'touch') {      // Jos (26 Nov): touch it and it shakes for its Length
+      if (!p.ctlHere.has(t.id)) { t.shakeT = t.slen; t.shakeGo = true; }
+      p.ctlNow.add(t.id);
+    }
     // Jos's dash orb: touch it and press jump
     if (t.t === 'dashorb' && pr.action && upNew && !p.dash &&
         boxesTouch(p.x, p.y, W, H, t.x + .1 * t.w, t.y + .1 * t.h, .8 * t.w, .8 * t.h)) {
       p.dash = FACING[facing(t)]; p.ground = false;
     }
-    if (t.t === 'trigger' && pr.action) { t.hit = true; fire(t); }
+    // Jos (24 Nov): the glider portal calls a hang glider down from the top corner of the screen.
+    // Looking right, it comes from the left. Looking left, it comes from the right.
+    if (t.t === 'glideportal' && pr.action && !p.glide &&
+        boxesTouch(p.x, p.y, W, H, t.x + .2 * t.w, t.y + .3 * t.h, .6 * t.w, .7 * t.h)) {
+      const cam = camNow(), z = cam.z || 1;
+      p.glide = { state:'coming', t:0, sx:p.face > 0 ? cam.x - 1 : cam.x + viewW / z + 1, sy:cam.y - 1, face:p.face };
+    }
+    // the hero portal: the hang glider lets go and flies away, the way you are looking
+    if (t.t === 'heroportal' && pr.action && p.glide &&
+        boxesTouch(p.x, p.y, W, H, t.x + .2 * t.w, t.y + .3 * t.h, .6 * t.w, .7 * t.h)) {
+      const g = gliderAt(p);
+      if (p.view !== 'top') (play.flyAway = play.flyAway || []).push({ x:g.x, y:g.y, face:p.face, t:0 });
+      p.glide = null; p.vy = 0;
+    }
+    if (t.t === 'trigger' && pr.action && t.by !== 'group') { t.hit = true; fire(t); }
     if (t.t === 'repeater' && pr.action) fireRepeat(t);
     if (t.t === 'checkpoint' && pr.action && !t.on) activateCheckpoint(t);
     const pb = t.t === 'button' && turnBox([.14, .5, .72, .5], t.r);
@@ -3376,14 +4573,17 @@ function die() {
 /* ---------- draw everything, every frame ---------- */
 function heroNow(p = play) {
   const h = T.heroH * cell;
-  const frame = !p.ground ? 1 : (p.walkT ? Math.floor(p.walkT / T.stride) % 2 : 0);
+  const frame = !(p.ground || p.view === 'top') ? 1 : (p.walkT ? Math.floor(p.walkT / T.stride) % 2 : 0);
   const [bw, bh] = heroBox(p);
   // turned round the middle of his box; he faces the way he runs, and turning upside down mirrors that
   ctx.save();
   ctx.globalAlpha = (p.vis === undefined ? 100 : p.vis) / 100;           // Jos (12 Nov): Visibility
+  if (p.col) ctx.filter = tint(p.col);                                    // Jos (23 Nov): COL
+  const red = p.choke > 0 && Math.floor(p.choke / .25) % 2 === 0;        // Jos (25 Nov): stuck in a block: red, regular, red, regular
+  if (red) ctx.filter = 'none';
   ctx.translate((p.x + bw / 2) * cell, (p.y + bh / 2) * cell);
   ctx.rotate(GANGLE[p.gdir]);
-  drawHero(ctx, -T.heroW * cell / 2, -T.heroH * cell / 2, h, (p.gdir === 'up' || p.gdir === 'right') ? -p.face : p.face, frame);
+  drawHero(ctx, -T.heroW * cell / 2, -T.heroH * cell / 2, h, (p.gdir === 'up' || p.gdir === 'right') ? -p.face : p.face, frame, red);
   ctx.restore();
 }
 function springExt(t) {
@@ -3405,6 +4605,8 @@ function render(time) {
   const cz = cam.z || 1;
   ctx.scale(cz, cz);
   ctx.translate(-cam.x * cell, -cam.y * cell);              // from here on, everything is drawn where it is in the level
+  const [shx, shy] = shakeOffset();                         // Jos (26 Nov): the Shake block wobbles the whole screen
+  ctx.translate(shx * cell, shy * cell);
   ctx.fillStyle = '#12000a'; ctx.fillRect(0, 0, cell * T.cols, cell * T.rows);
   if (play) renderPlay(time); else { renderEditor(time); if (showNums) drawBlockNumbers(); }
   bits.forEach(b => {
@@ -3423,6 +4625,8 @@ function render(time) {
   });
   ctx.globalAlpha = 1; ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   ctx.restore();
+  if (play && play.standby) { drawStandby(); drawGlitch(1); }   // Jos (26 Nov): Glitch with Strength ∞: PLEASE STAND BY, glitching at 1.00
+  else if (play && play.glitchNow) drawGlitch(play.glitchNow);    // Jos (26 Nov): the Glitch block
   if (play && play.state === 'caught') {
     drawGrey(play.caught);
     ctx.save(); ctx.scale(cz, cz); ctx.translate(-cam.x * cell, -cam.y * cell); drawLaughingDevil(play.caught); ctx.restore();
@@ -3446,23 +4650,44 @@ function drawThing(t, time) {
 function drawShaped(t, time) {                    // Jos (21 Nov): a shaped block is drawn cut to its shape
   if (t.shape) withShape(ctx, t.shape, t.x * cell, t.y * cell, t.w * cell, t.h * cell, () => drawThing(t, time)); else drawThing(t, time);
 }
+/* Jos (24 Nov): where the hang glider is (the middle of its bar, in blocks), and which way it faces */
+function gliderAt(p) {
+  const [W] = heroBox(p), hx = p.x + W / 2, hy = p.y + .05;      // the bar sits at the top of his head
+  const g = p.glide;
+  if (!g || g.state !== 'coming') return { x:hx, y:hy, face:p.face, tilt:0 };
+  const k = Math.min(1, g.t / T.glideCome), e = 1 - (1 - k) * (1 - k);   // slows down as it gets to you
+  return { x:g.sx + (hx - g.sx) * e, y:g.sy + (hy - g.sy) * e, face:hx >= g.sx ? 1 : -1, tilt:.35 * (1 - k) };
+}
+function stepFlyAway(dt) {                         // a hang glider that let go flies off the way you were looking, and up
+  if (!play.flyAway) return;
+  play.flyAway.forEach(f => { f.t += dt; f.x += f.face * 7 * dt; f.y -= (1 + f.t * 3) * dt; });
+  play.flyAway = play.flyAway.filter(f => f.t < 4);
+}
 function renderPlay(time) {
   const drawOne = t => {
     if (play.state === 'caught' && play.caught && play.caught.d === t) return;      // it is drawn laughing, on top of the grey
     ctx.globalAlpha = (t.vis === undefined ? 100 : t.vis) / 100;           // Jos (12 Nov): Visibility
+    if (t.col) ctx.filter = tint(t.col);                                    // Jos (23 Nov): COL
     if (t.tilt) {                                 // Jos (12 Nov): Tilt turns it round its middle, by any angle (how it looks; it still hits like a square)
       const cx = (t.x + t.w / 2) * cell, cy = (t.y + t.h / 2) * cell;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(t.tilt * Math.PI / 180); ctx.translate(-cx, -cy);
       drawShaped(t, time);
       ctx.restore();
     } else drawShaped(t, time);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.filter = 'none';
   };
   const seen = play.things.filter(t => !t.gone && t.pr.visible);      // triggers can't be seen when you play
-  seen.filter(t => t.t !== 'textblock').forEach(drawOne);
+  seen.filter(t => t.t !== 'textblock' && t.t !== 'air').forEach(drawOne);
+  seen.filter(t => t.t === 'air').forEach(drawOne);                   // Jos (25 Nov): the air is in front of the block it is in
   const heroes = [play].concat(play.others || []);
   if (play.state === 'play' || play.state === 'intro') heroes.forEach(h => { if (!h.hidden && !h.inDoor) heroNow(h); });
   else if (play.state === 'won') heroes.forEach(h => { if (h !== play.wonHero && !h.hidden && !h.inDoor) heroNow(h); });
+  if (play.state === 'play') heroes.forEach(h => {                   // Jos (24 Nov): the hang glider, over the hero
+    if (!h.glide || h.inDoor || h.view === 'top') return;
+    const g = gliderAt(h);
+    drawHangGlider(ctx, g.x * cell, g.y * cell, g.face, -g.tilt * g.face);
+  });
+  (play.flyAway || []).forEach(f => drawHangGlider(ctx, f.x * cell, f.y * cell, f.face, -.25));
   if (play.device && (play.state === 'play' || play.state === 'intro' || play.state === 'caught')) {     // Jos (12 Nov): the device floats in front of you
     const [hw, hh] = heroBox(play), s = cell * .55, cx = (play.x + hw / 2 + play.face * .55) * cell, cy = (play.y + hh * .45) * cell + Math.sin(time * 4) * cell * .05;
     drawDeviceBlock(ctx, cx - s / 2, cy - s / 2, s, time, false);
@@ -3531,17 +4756,22 @@ function renderEditor(time) {
   if (camPick && hover) pulse(hover.x, hover.y, true);
   if (editorOn && startPos) drawBlock(ctx, 'startpos', startPos.x * cell, startPos.y * cell, cell, time);
   if (tool === 'shape') drawShapeTool(time);
+  drawFollowHelp();
   drawEdges();
   if (portalSwitch.checked) drawPortalLinks();
   if (triggerSwitch.checked) drawAllLinks();
 
-  const open = openId && byId(openId);
+  const openOne = (tool === 'cursor' && picked) || openId, open = openOne && byId(openOne);
   if (open) {
     drawLinks(open, time);
-    const o = dragging.has(openId) ? off : { x:0, y:0 };
-    outline(open.x + o.x, open.y + o.y, COL.gold, 3);
+    const o = dragging.has(openOne) ? off : { x:0, y:0 };
+    if (pasted.has(openOne)) {                                   // Jos (23 Nov): just pasted: blue, not orange
+      ctx.fillStyle = 'rgba(93,200,255,.22)'; ctx.fillRect((open.x + o.x) * cell, (open.y + o.y) * cell, cell, cell);
+      outline(open.x + o.x, open.y + o.y, '#5dc8ff', 3);
+    } else outline(open.x + o.x, open.y + o.y, COL.gold, 3);
   }
   linkFrom.map(byId).filter(Boolean).forEach(from => { drawLinks(from, time); outline(from.x, from.y, COL.green, 3); });
+  allBlocks().forEach(f => { if (f.c.grp && !f.layer) outline(f.x, f.y, '#5dff8a', 2); });       // Jos (25 Nov): grouped = green
 
   if (hover) {                                   // what's under the mouse
     const hx = hover.x * cell, hy = hover.y * cell;
@@ -3551,18 +4781,58 @@ function renderEditor(time) {
       const s = stackAt(hover.x, hover.y);
       if (s.length < 2) outline(hover.x, hover.y, '#fff');
       else {
-        // Jos: it says which block; keep the mouse still and it changes to the other one
-        const b = pickAt(hover.x, hover.y), inner = b === s[1];
+        // Jos: it says which block; keep the mouse still and it changes to the next one.
+        // Jos (25 Nov): first the block on top, then each block inside, and the inside one flashes tinted red
+        const b = pickAt(hover.x, hover.y), k = s.indexOf(b), inner = k > 0;
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-        if (inner) ctx.strokeRect((hover.x + .48) * cell, (hover.y + .48) * cell, cell * .5, cell * .5);
-        else outline(hover.x, hover.y, '#fff');
-        const name = NAME[b.t] + (inner && s[0].t === s[1].t ? ' (inside)' : '');
+        if (moreAt(hover.x, hover.y)) {                // the arrow: up, or down at the top of the screen
+          outline(hover.x, hover.y, '#ff2a3d', 3);
+          const down = atTopOfScreen(hover.x, hover.y), cx = (hover.x + .5) * cell;
+          const tip = down ? (hover.y + 1.75) * cell : (hover.y - .75) * cell, base = down ? (hover.y + 1.1) * cell : (hover.y - .1) * cell;
+          ctx.fillStyle = '#ff2a3d'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(cx, tip); ctx.lineTo(cx + cell * .35, base); ctx.lineTo(cx - cell * .35, base); ctx.closePath(); ctx.fill(); ctx.stroke();
+          const more = s.length - SHOWN_INSIDE - 1;
+          namePill('+' + more + ' more · click', cx, down ? (hover.y + 2.4) * cell : (hover.y - .85) * cell);
+          return;
+        }
+        if (inner) {
+          const X = (hover.x + INNER_SPOT[k][0]) * cell, Y = (hover.y + INNER_SPOT[k][1]) * cell, S = cell * INNER_SIZE;
+          if (Math.floor(time / .25) % 2 === 0) { ctx.fillStyle = 'rgba(255,30,30,.5)'; roundRect(ctx, X - 1, Y - 1, S + 2, S + 2, 3); ctx.fill(); }
+          ctx.strokeRect(X - 1, Y - 1, S + 2, S + 2);
+        } else outline(hover.x, hover.y, '#fff');
+        const name = inner ? NAME[b.t] + ' (inside)' : NAME[b.t] + ' (on top)';
         namePill(name, (hover.x + .5) * cell, hover.y * cell - 4);
       }
     }
   }
 }
 /* the little name that pops up over a square with two blocks in it */
+/* Jos (23 Nov): while a Follow block with Hero ticked is open, every hero shows its number.
+   While the Group ID box is open, every block with a group ID shows it. */
+function drawFollowHelp() {
+  const badge = (text, cx, cy, ring) => {
+    ctx.font = '800 ' + Math.max(10, Math.round(cell * .32)) + 'px Nunito, sans-serif';
+    const w = Math.max(cell * .44, ctx.measureText(text).width + 8), h = cell * .44;
+    ctx.fillStyle = 'rgba(18,0,10,.9)'; roundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2); ctx.fill();
+    ctx.strokeStyle = ring; ctx.lineWidth = 2; roundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, cx, cy + 1);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  };
+  const cells = panel.classList.contains('open') ? panelCells() : [];
+  if (cells.length && cells.every(x => x.t === 'follow' && (x.fhero || x.fplus))) {
+    heroList().forEach((f, i) => badge(String(i + 1), (f.x + .5) * cell, (f.y - .15) * cell, '#ffd23f'));
+  }
+  if (groupOrder) {                    // Jos (25 Nov): Up by one: the selected blocks glow, and the ones you dragged show their number
+    allBlocks().forEach(f => {
+      if (!groupOrder.ids.has(f.c.id)) return;
+      const k = groupOrder.order.indexOf(f.c.id);
+      if (k < 0) outline(f.x, f.y, '#a43dff', 2); else badge(String(k + 1), (f.x + .5) * cell, (f.y + .5) * cell, '#a43dff');
+    });
+  }
+  if (groupBoxOpen) {
+    allBlocks().forEach(f => { if (f.c.g && f.c.g.length) badge(f.c.g.join(' '), (f.x + .5) * cell, (f.y + .82) * cell, '#a43dff'); });
+  }
+}
 function namePill(text, cx, bottom) {
   ctx.font = 'bold ' + Math.max(11, Math.round(cell * .4)) + 'px Nunito';
   const w = ctx.measureText(text).width + 14, h = Math.max(16, cell * .55);
@@ -3572,14 +4842,23 @@ function namePill(text, cx, bottom) {
   ctx.fillText(text, x + w / 2, y + h / 2 + 1);
   ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
 }
-/* a square in the creator: its block, and a small picture of the block inside it in the corner */
+/* a square in the creator: its block, and a small picture of each block inside it in a corner
+   (Jos, 25 Nov: up to three inside: bottom right, then bottom left, then top right) */
+const INNER_SPOT = [null, [.52, .52], [.02, .52], [.52, .02]], INNER_SIZE = .46;
 function drawStack(s, x, y, time) {
   drawCell(s[0], x, y, time);
-  if (s[1]) {
-    const X = (x + .48) * cell, Y = (y + .48) * cell, S = cell * .5;
+  if (s.length > SHOWN_INSIDE + 1) {             // Jos (25 Nov): more inside than you can see
+    const n = '+' + (s.length - SHOWN_INSIDE - 1);
+    ctx.font = '800 ' + Math.max(9, Math.round(cell * .26)) + 'px Nunito, sans-serif';
+    const w = ctx.measureText(n).width + 6, h = cell * .3;
+    ctx.fillStyle = '#ff2a3d'; roundRect(ctx, x * cell + 2, y * cell + 2, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(n, x * cell + 5, y * cell + 2 + h / 2 + 1); ctx.textBaseline = 'alphabetic';
+  }
+  for (let k = 1; k < Math.min(s.length, SHOWN_INSIDE + 1); k++) {
+    const X = (x + INNER_SPOT[k][0]) * cell, Y = (y + INNER_SPOT[k][1]) * cell, S = cell * INNER_SIZE;
     ctx.fillStyle = 'rgba(18,0,10,.85)'; roundRect(ctx, X - 1, Y - 1, S + 2, S + 2, 3); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; roundRect(ctx, X - 1, Y - 1, S + 2, S + 2, 3); ctx.stroke();
-    drawBlock(ctx, looksLike(s[1]), X, Y, S, time, s[1].r);
+    drawBlock(ctx, looksLike(s[k]), X, Y, S, time, s[k].r);
   }
 }
 const lateText = [];
@@ -3595,6 +4874,7 @@ function drawCell(c, x, y, time, late) {
   };
   const paint = () => c.shape ? withShape(ctx, c.shape, x * cell, y * cell, cell, cell, paint0) : paint0();     // Jos (21 Nov): Crop and shape
   ctx.globalAlpha = al;
+  if (c.col) ctx.filter = tint(c.col);                                     // Jos (23 Nov): COL
   paint();                                                                  // the regular block, as it is
   if (c.tilt || c.tiltInf) {                                               // Jos (12 Nov): Tilt: the tilted version is see-through on top of it
     const cx = (x + .5) * cell, cy = (y + .5) * cell, deg = (c.tilt || 0) + (c.tiltInf ? c.tiltInf * 180 * (time || 0) : 0);   // ∞: it shows it turning
@@ -3602,7 +4882,7 @@ function drawCell(c, x, y, time, late) {
     paint();
     ctx.restore();
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; ctx.filter = 'none';
   if (c.t === 'portal' && c.out) drawOutput(c.out, x, y);
   if (props(c).disguise) {                       // a little mask, so you know it's in disguise
     ctx.font = Math.round(cell * .38) + 'px sans-serif';
@@ -3675,7 +4955,7 @@ function drawLink(f, t, l, lit, mark, time) {
       ctx.beginPath(); ctx.arc(ex, ey, cell * .16, 0, Math.PI * 2); ctx.fill();
     }
     if (a.do === 'size') {                     // a dashed outline of its new size
-      const s = (a.size || 1) * cell;
+      const s = (a.size === undefined ? 1 : a.size) * cell;
       ctx.strokeStyle = COL.gold; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
       ctx.strokeRect((t.x + .5) * cell - s / 2, (t.y + 1) * cell - s, s, s);
       ctx.setLineDash([]);
@@ -3736,6 +5016,7 @@ function loop(now) {
   const time = clock;             // spinning and glowing stop too
   render(time);
   drawIcons(time);
+  updateBar();
   requestAnimationFrame(loop);
 }
 
@@ -3804,7 +5085,7 @@ function resizeLevel(nc, nr) {
       const c = old[y][x];
       if (!c) continue;
       if (x < nc && y + dy >= 0) g[y + dy][x] = c;
-      else { lost.add(c.id); if (c.inner) lost.add(c.inner.id); }
+      else for (let b = c; b; b = b.inner) lost.add(b.id);
     }
   grid = g; T.cols = nc; T.rows = nr;
   if (lost.size) forgetLinksTo(lost);

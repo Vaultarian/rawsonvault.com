@@ -1144,7 +1144,11 @@ function hideHint() {
 }
 setTimeout(hideHint, 9000);
 </script>
-<a href="../" style="position:fixed;top:14px;left:14px;background:#3d9595;color:white;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.85rem;padding:0.45rem 1.1rem;border-radius:50px;text-decoration:none;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,0.2);" onmouseover="this.style.background='#2d7575'" onmouseout="this.style.background='#3d9595'">← home</a>
+<a id="backBtn" href="../" style="position:fixed;top:14px;left:14px;background:#3d9595;color:white;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.85rem;padding:0.45rem 1.1rem;border-radius:50px;text-decoration:none;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,0.2);" onmouseover="this.style.background='#2d7575'" onmouseout="this.style.background='#3d9595'">← home</a>
+<script>/* opened from The Art Lab: the back button goes back to the Art Lab */
+if (new URLSearchParams(location.search).get('from') === 'art-lab') {
+  var b = document.getElementById('backBtn'); b.href = '../art-lab/'; b.textContent = '← Art Lab';
+}</script>
 <!-- ===== HARD MODE (added 2026-09-05) ===== -->
 <style>
 #hmHell{position:fixed;inset:0;pointer-events:none;z-index:2147482000;background:rgba(217,79,58,.30);opacity:0;transition:opacity 1s ease}

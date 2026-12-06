@@ -92,7 +92,93 @@ button.soon { opacity:.45; }
 
 /* ---------- the level ---------- */
 #stageWrap { flex:1; display:flex; align-items:center; justify-content:center;
-             padding:16px 16px 70px; min-width:0; }
+             padding:16px 16px 70px; min-width:0; position:relative; }
+/* Jos (23 Nov): the bar along the bottom */
+#editBar { position:absolute; left:50%; bottom:40px; transform:translateX(-50%); display:flex; gap:8px; z-index:20; }
+#editBar[hidden] { display:none; }
+#editBar button { font-family:'Fredoka One', cursive; font-size:.9rem; line-height:1.1; width:72px; height:72px; padding:4px; border-radius:12px;
+                  display:flex; align-items:center; justify-content:center; text-align:center; white-space:normal; }   /* Jos (23 Nov): squares, no emoji */
+#editBar button:disabled { opacity:.35; cursor:default; }
+body.testing #editBar { display:none; }
+.bar-pop { position:fixed; z-index:60; padding:10px 12px; background:#1c0008; border:2px solid #ff2a3d; border-radius:14px;
+           box-shadow:0 10px 30px rgba(0,0,0,.6); color:#fff; min-width:200px; }
+.bar-title { font-family:'Fredoka One', cursive; color:#ff8a94; font-size:1.05rem; text-align:center; margin-bottom:8px; }
+.col-grid { display:grid; grid-template-columns:repeat(4, 44px); gap:6px; justify-content:center; }
+.col-sw { width:44px; height:32px; border-radius:8px; border:2px solid #ffffff55; padding:0; font-size:.6rem; color:#fff; box-shadow:none; }
+.col-sw:first-child { grid-column:span 2; width:auto; }
+.col-sw:hover { border-color:#fff; }
+.grp-row { display:flex; align-items:center; justify-content:center; gap:10px; }
+.grp-add { font-family:'Fredoka One', cursive; padding:.3rem .9rem; border-radius:999px; background:#2e9e4f; }
+.grp-box { margin-top:10px; min-height:44px; padding:8px; border:2px solid #ff2a3d66; border-radius:10px; display:flex; flex-wrap:wrap; gap:6px; }
+.grp-chip { font-family:'Fredoka One', cursive; padding:.2rem .7rem; border-radius:8px; background:#a43dff; }
+.grp-chip:hover { background:#ff2a3d; }
+.grp-empty { opacity:.6; font-size:.85rem; }
+/* Jos (23 Nov): Edit object on a trigger: its properties in a big box */
+#panel.big { position:fixed; z-index:250; top:50px; bottom:50px; left:50%; transform:translateX(-50%); width:min(760px, 92vw);
+             border:3px solid #ff2a3d; border-radius:18px; padding:18px 24px; box-shadow:0 0 0 100vmax rgba(18,0,10,.8), 0 0 40px rgba(255,42,61,.45); }
+#panel.big .p-title { font-size:1.5rem; }
+/* Jos (23 Nov): the Follow block: two pages, a green arrow with a black outline on the left and the right */
+#panel.open.follow { display:flex; align-items:center; gap:8px; overflow:visible; }
+#panel.follow .p-scroll { flex:1; align-self:stretch; overflow-y:auto; min-width:0; }
+.fol-arrow { flex:none; width:44px; height:64px; border-radius:12px; background:#5dff8a; border:3px solid #000; color:#000;
+             font-size:1.6rem; line-height:1; padding:0; box-shadow:0 4px 0 #1d7a3c; }
+.fol-arrow:hover:not(:disabled) { background:#8dffad; }
+.fol-arrow:disabled { opacity:.25; cursor:default; }
+.fol-row { display:grid; grid-template-columns:130px 1fr auto auto; align-items:center; gap:10px; padding:.45rem 0; font-weight:800; }
+.fol-slide { width:100%; accent-color:#5dff8a; }
+.fol-val { min-width:7.5em; color:#ffb3ba; font-size:.85rem; }
+#panel .fol-box { width:64px; }
+/* Jos (23 Nov): the COL box: big, but not the whole screen */
+.col-full { position:fixed; inset:0; z-index:300; background:rgba(18,0,10,.7); display:flex; align-items:center; justify-content:center; }
+.col-card { position:relative; background:#1c0008; border:3px solid #ff2a3d; border-radius:18px; padding:18px 24px 20px; color:#fff;
+            box-shadow:0 0 40px rgba(255,42,61,.45); width:min(600px, 92vw); }
+.col-card .bar-title { font-size:1.5rem; }
+.col-main { display:flex; gap:24px; align-items:flex-start; justify-content:center; min-height:240px; }
+.col-area { flex:1; display:flex; justify-content:center; }
+.col-wheelrow { display:flex; align-items:center; gap:16px; }
+.col-wheel { width:220px; height:220px; cursor:crosshair; touch-action:none; }
+.col-vslide { writing-mode:vertical-lr; direction:rtl; height:220px; width:28px; accent-color:#ff2a3d; }
+.col-basics { display:flex; flex-direction:column; gap:6px; min-width:130px; }
+.col-sub { font-family:'Fredoka One', cursive; color:#ff8a94; font-size:.95rem; margin-bottom:2px; }
+.col-basic { display:flex; align-items:center; gap:8px; padding:.3rem .6rem; border-radius:10px; font-weight:800; }
+.col-dot { width:18px; height:18px; border-radius:50%; border:2px solid #fff; flex:none; }
+.col-bottom { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:16px; }
+.col-btn { font-family:'Fredoka One', cursive; font-size:1rem; padding:.4rem 1.2rem; border-radius:999px; }
+.col-none { background:transparent; border:2px solid #ff2a3d; }
+.col-preview { width:44px; height:44px; border-radius:10px; border:2px solid #fff; }
+.hsv-rows { display:flex; flex-direction:column; gap:22px; width:100%; padding-top:20px; }
+.hsv-row { display:grid; grid-template-columns:110px 54px 1fr; align-items:center; gap:10px; font-weight:800; }
+.hsv-num { text-align:center; border:2px solid #ff2a3d; border-radius:6px; padding:.15rem .3rem; background:#12000a; }
+.col-hslide { width:100%; accent-color:#ff2a3d; }
+/* Jos (23 Nov): Group ID fills the whole screen; the box at the bottom takes up all the room */
+.grp-full { position:fixed; inset:0; z-index:300; background:rgba(18,0,10,.85); display:flex; padding:24px; }
+.grp-card { position:relative; flex:1; display:flex; flex-direction:column; background:#1c0008; border:3px solid #ff2a3d; border-radius:18px;
+            box-shadow:0 0 40px rgba(255,42,61,.45); padding:18px 22px 22px; color:#fff; }
+.grp-card .bar-title { font-size:1.6rem; margin-bottom:12px; }
+.grp-card .grp-box { flex:1; margin-top:16px; align-content:flex-start; overflow-y:auto; padding:14px; gap:10px; }
+.grp-card .grp-chip { font-size:1.3rem; padding:.4rem 1.1rem; border-radius:10px; }
+.grp-card .grp-empty { font-size:1.1rem; }
+.grp-close { position:absolute; top:12px; right:14px; font-size:1.2rem; padding:.2rem .6rem; border-radius:999px; }
+/* Jos (23 Nov): the little number box with a left and right arrow, and the Follow block */
+.stp { display:inline-flex; align-items:center; gap:4px; }
+.stp-arrow { padding:.15rem .5rem; font-size:.8rem; border-radius:6px; }
+.stp-arrow:disabled { opacity:.35; cursor:default; }
+.stp-num, .stp-hero { min-width:2.2em; padding:.2rem .5rem; text-align:center; border:2px solid #ff2a3d; border-radius:6px; background:#12000a; font-weight:900; }
+.stp-hero { display:inline-block; color:#ffd23f; border-color:#ffd23f; }
+.fol-cols { display:flex; gap:14px; margin:.3rem 0; }
+.fol-col { display:flex; flex-direction:column; gap:4px; }
+.grp-tool { display:inline-flex; align-items:center; gap:6px; }                /* Jos (25 Nov): Group / Ungroup */
+.grp-tool:disabled { opacity:.35; cursor:not-allowed; }
+.grp-ic { width:20px; height:20px; }
+.grp-part { border-top:2px solid #5dff8a55; padding-top:8px; margin-top:8px; }
+.grp-part .p-title { color:#5dff8a; }
+.fol-idrow { display:flex; align-items:center; gap:6px; }                      /* Jos (25 Nov): + Hero beside Follow ID */
+.fol-plus.on { background:#ff2a3d; color:#fff; }
+.fol-plus:disabled { opacity:.35; cursor:not-allowed; }
+.fol-label { font-weight:900; font-size:.88rem; }
+.fol-ticks { display:flex; flex-wrap:wrap; gap:4px 14px; margin:.4rem 0; }
+.tick { display:flex; align-items:center; gap:5px; font-weight:700; font-size:.9rem; cursor:pointer; }
+.tick input { accent-color:#ff2a3d; width:16px; height:16px; }
 #stage { position:relative; }
 /* Jos: an edit button beside each edge of the level */
 .edgeBtn { position:absolute; font-size:.85rem; padding:.2rem .45rem; border-radius:999px; }
@@ -237,6 +323,26 @@ body.testing #panel { display:none; }
   background:#1c0008; border:2px solid #ff2a3d66; border-radius:8px; padding:.25rem .4rem;
 }
 #panel input[type=number] { width:74px; }
+/* Jos (25 Nov): LDLC drop bars, not the computer's */
+.ldd { font-family:'Nunito', sans-serif; font-weight:700; font-size:.9rem; color:#fff; background:#1c0008;
+  border:2px solid #ff2a3d66; border-radius:8px; padding:.25rem .45rem; display:inline-flex; align-items:center; gap:.5rem;
+  cursor:pointer; max-width:100%; }
+.ldd:hover { border-color:#ff2a3d; }
+.ldd-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ldd-arrow { color:#ff2a3d; font-size:.8rem; }
+.ldd-pop { position:fixed; z-index:200; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(140px, max-content);
+  gap:2px 6px; padding:6px; background:#12000a; border:2px solid #ff2a3d; border-radius:12px;
+  box-shadow:0 8px 28px #000c, 0 0 0 4px #ff2a3d22; }
+.ldd-item { display:flex; align-items:center; gap:8px; height:34px; padding:0 12px; border:0; border-radius:8px;
+  background:transparent; color:#fff; font-family:'Nunito', sans-serif; font-weight:800; font-size:.9rem; text-align:left;
+  cursor:pointer; white-space:nowrap; }
+.ldd-item:hover { background:#3a0010; color:#ff8a94; }
+.ldd-item.on { background:#ff2a3d; color:#fff; }
+.ldd-icon { width:26px; height:26px; flex:none; }
+.ldd-two { display:inline-flex; border:2px solid #ff2a3d66; border-radius:8px; overflow:hidden; }
+.ldd-two button { font-family:'Nunito', sans-serif; font-weight:800; font-size:.9rem; color:#fff; background:#1c0008;
+  border:0; padding:.3rem .9rem; cursor:pointer; }
+.ldd-two button.on { background:#ff2a3d; }
 #panel input[type=text] { width:150px; }
 .p-card { background:#1c0008; border:2px solid #5dff8a55; border-radius:12px; padding:.5rem .7rem; margin:.5rem 0; }
 .p-card:hover { border-color:#5dff8a; }
@@ -269,6 +375,7 @@ body.testing #panel { display:none; }
     <button class="tool" data-tool="link">🔗 Trigger to block</button>
     <button class="tool" data-tool="erase">🧽 Eraser</button>
     <button class="tool" data-tool="shape" id="shapeBtn" hidden>✂️ Crop and shape</button>
+    <button class="tool grp-tool" id="groupBtn" disabled title="Select lots of blocks first"></button>
     <span class="spacer"></span>
     <div class="topswitches">
       <label class="topswitch"><input type="checkbox" id="portalLinks"><span class="knob"></span>Show portal connections</label>
@@ -293,6 +400,16 @@ body.testing #panel { display:none; }
       <button class="edgeBtn" data-edge="bottom" title="Floor or edge of screen">✏️</button>
       <button class="edgeBtn" data-edge="left" title="Wall or edge of screen">✏️</button>
       <button class="edgeBtn" data-edge="right" title="Wall or edge of screen">✏️</button>
+    </div>
+    <!-- Jos (23 Nov): the bar along the bottom, for Cursor and Select blocks -->
+    <div id="editBar" hidden>
+      <button data-bar="col">COL</button>
+      <button data-bar="deselect">Deselect</button>
+      <button data-bar="copy">Copy</button>
+      <button data-bar="paste">Paste</button>
+      <button data-bar="copypaste">Copy and paste</button>
+      <button data-bar="group">Group ID</button>
+      <button data-bar="edit">Edit object</button>
     </div></div>
     <aside id="panel"></aside>
   </div>
@@ -331,9 +448,10 @@ body.testing #panel { display:none; }
   <canvas id="mouth"></canvas>
   <div id="toast"></div>
 
-<script src="levels.js?v=20261109e"></script>
+<script src="levels.js?v=20261126f"></script>
 <script src="send.js?v=20261109e"></script>
-<script src="editor.js?v=20261124a"></script>
+<script src="blockcode.js?v=20261126a"></script>
+<script src="editor.js?v=20261126j"></script>
 <!-- Jos: type the secret word "beginner" for the beginner guide -->
 <script src="beginner.js?v=20261109e"></script>
 </body>

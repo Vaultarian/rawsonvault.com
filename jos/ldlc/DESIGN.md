@@ -782,3 +782,165 @@ It is `sounds/menu-music.mp3`, started by `music.js`, which only `index.html` an
 click or key (browsers need that), carries on between the two pages, and loops. A speaker button in the top right turns it
 off and remembers. **Licence not checked yet** (the file came from Jos's Downloads: `vibehorn-scary-horror-music-horror-495564.mp3`).
 Check it before this is published.
+
+## The bottom bar, Group IDs and the Follow block (Jos, 23 Nov)
+
+- **The bar along the bottom** is there the whole time you build: COL, Deselect, Copy, Paste, Copy and paste, Group ID.
+  Jos (23 Nov): **square buttons, no emoji, no arrows**. They are greyed out until a block is selected; **Paste** only needs something copied.
+  Paste (and Copy and paste) then waits for you to click an empty square.
+- **COL** (Jos, 23 Nov): a big box, not the whole screen. A **colour wheel** with a dot you drag, a **slider up and down**
+  for brightness, and **Basic colours** on the side (Red, Orange, Yellow, Green, Blue, Purple). **HSV** at the bottom swaps the
+  wheel for Hue, Saturation and Brightness as numbers (0 to 1) with sliders; **Wheel** swaps back. The block changes as you go.
+  No colour puts it back to its own colour. The block keeps its own picture, in that colour.
+- **Edit object** (Jos, 23 Nov): with the Cursor, a click now **selects** a block (orange outline); **Edit object** opens its
+  properties. A **trigger** (or button, or repeating trigger) shows them in a **big box**; any other block shows them on the side.
+- **Copy and paste** (Jos, 23 Nov) copies and pastes **straight away**, in the nearest empty space next to it. The new block
+  is selected and **highlighted blue, not orange**, until you deselect it.
+- **Group ID**: "Add group ID", a little box with ◀ ▶ (starts on 0, can't go below 0) and **Add**. The big box below shows a
+  button for every group ID the selected blocks have; click one and it goes away. A block can have lots of group IDs.
+  **The Hero can't have a group ID.** Jos (23 Nov): **the Group ID box fills the whole screen**, with a really big box at the bottom (✕ or Esc closes it). While it is open, every block shows its group IDs on the level.
+- **The Follow block** (green, invisible when you play): **Target ID** and **Follow ID**, each a box with ◀ ▶. Every block with
+  the Target ID moves towards the nearest block with the Follow ID. Tick boxes: **X only** (left and right), **Y only** (up and
+  down), **Hero** (Follow ID becomes Hero). With more than one hero, each hero shows its number and you tick which ones to follow
+  (none ticked = the nearest hero).
+- **Page 1** also has **Rotate around** (tick it and a **Distance away** slider shows: when it gets there, it goes round and
+  round that far away) and **Offset** at the bottom (it stays that many blocks away, or more if it can't keep up).
+- **Page 2** (Jos, 23 Nov): the green arrows with a black outline, on the left and right of the box, go between the pages.
+  **Delay** (a box and a slider: it goes where the block was that long ago), **Max speed**, **Match range** (this close, it
+  moves at the same speed as what it follows), **Start speed**, **Acceleration** (from Start speed up to Max speed),
+  **Friction**, **Steer force** (how quickly it can turn), **Easing** (it slows down when it is this close).
+- **Carl chose** (Jos can change): it starts on Max speed 3 and Start speed 3. **Acceleration 0 = Max speed straight away.**
+  Steer force starts on 10 (turns almost at once). Rotating goes round at Max speed. The Follow block opens in the big box,
+  like a trigger.
+
+## Glider portal and Hero portal (24 Nov)
+
+Jos: two portals that look the same, an **oval with a circle above it**. The oval has rings that
+go inside one another, getting smaller, and they **go back and forth**, like a portal.
+
+- **Glider portal** (orange, a little hang glider in the circle): go through it and a **hang glider
+  comes down from a top corner of the screen**. Looking right, it comes from the **left**; looking
+  left, from the **right**. It comes down to you, then goes back up into the air with you underneath it.
+- On the hang glider: **↑ ↓ ← →** move you around, and there is gravity: you go down **1.5 blocks a second** (Jos changed it from 0.2, "too slow"). Let go of an arrow and you keep going a little, slow down, then sink, "in a realistic way".
+- **Hero portal** (blue, a little hero in the circle): go through it and the hang glider lets go and
+  **flies away to the right if you are looking right, to the left if you are looking left**. You fall normally again.
+- **Carl's choices (ask Jos):** the glider flies at 5 blocks a second; it takes 1 second to reach you;
+  it lifts you about 1.5 blocks; you are always the right way up on it (gravity goes back to Down).
+  Each portal is one block. Both are in Regular and Advanced, not Beginner.
+
+## Suffocating, click shows properties, one ways for everyone (25 Nov)
+
+- **Suffocating** (Jos): if even a tiny part of the hero is inside a block, he flashes **red, regular, red, regular** (all of him solid red except his black eye)
+  for **3 seconds**. If he is still inside, he has suffocated and dies. Get out in time and it stops.
+  Carl's choices: only blocks with Collision count (not hills); just touching the side doesn't count; it flashes 4 times a second.
+- **Cursor click** (Jos): a click on a **regular block** selects it **and shows its properties** straight away. A click on a
+  **trigger** only selects it, so you see the buttons along the bottom (Edit object opens its big box). The buttons still work
+  with a regular block too. Carl's choice: buttons, repeating triggers and the Follow block go the trigger way, as they open
+  in the big box too.
+- **Balls and devils use one ways** now, the same as the hero.
+- **Way: Up or Down** (Jos): a one way's properties have two buttons, and you can only choose one. **Up**: you go up through it
+  and stay on top. **Down**: you drop down through it and can't go back up. Jos: Down **doesn't flip it over**: the dashes
+  stay where they are, only the way you can go through them changes.
+
+## Group ID: Up by one (25 Nov)
+
+Jos: in the Group ID box, a button **Up by one**. Select lots of blocks, press it, and it asks you to **drag over the
+blocks**. You can drag lots of times, in different places. Press **Done** and the first block you dragged over gets
+group ID **1**, the next **2**, then 3… Carl's choices: only the selected blocks count (they glow purple, and each one
+shows its number as you drag over it); the numbers are added to any group IDs a block already has; **Cancel** stops it.
+
+## Three blocks inside one block (25 Nov)
+
+Jos: a square can hold **the real block and three things inside it**. You see the real block and a small picture of each
+inside block: **bottom right, then bottom left, then top right**. Hover with the Cursor and keep still: it says the block
+**on top**, then each block **inside**, and the inside one **flashes tinted red** (not all red like the hero). The click
+picks whichever one it is saying.
+
+## Follow block: Up by one (25 Nov)
+
+Jos: an **Up by one** button **under Target ID** and **under Follow ID**. Press one and every block with a group ID goes
+purple: drag over them **in order** (as many drags as you like), **Done**. Then the Follow blocks you selected (with Select
+blocks) go purple: drag over them **in order**, **Done**. The first Follow block gets the first block's group ID as its
+Target ID (or Follow ID), the next one the next, and so on. **Cancel** stops it.
+Carl's choices: a block with lots of group IDs gives its first one; with only one Follow block open, there is no second step;
+if the two counts are different, it does as many as it can and says so.
+
+## As many blocks inside as you like, the rise bar, and LDLC drop bars (25 Nov)
+
+Jos: dragging a block onto a square that was full **squashed what was there**. Now a square holds **as many blocks as you
+like**, so nothing gets squashed.
+- You see the real block and the first three inside. A red **+N** in the top left says how many more are hidden.
+- Hover and keep still: on top, inside 1, inside 2, inside 3, and **the 4th time a red arrow points up** above the block
+  ("+N more · click"). Click then and the rest come up in a **rise bar** (a list going up). **At the top of the screen it is
+  a drop bar** and the arrow points down. If there isn't enough room it **goes across** into more columns. Pick one and it is
+  chosen, the same as clicking it.
+- **Every drop bar in LDLC is an LDLC one now**, not the computer's (Jos: on Dad's Mac they didn't look good): dark, red
+  border, red when chosen. It drops down, or rises if there's no room underneath, and goes across if it's very long.
+- The one way's **Way** is now **two buttons** (Up, Down), as Jos first asked, not a drop bar.
+
+## The hero and the Follow block (25 Nov)
+
+Jos: **the Hero can have a group ID** now (it couldn't before).
+- **Hero is underneath Target ID and underneath Follow ID.** Under Target ID: **the hero gets moved** by the Follow block,
+  without the player pressing anything. Under Follow ID: it goes to the hero, like before.
+- **+ Hero**, a button beside Follow ID: it goes to the blocks with the Follow ID **and** the hero (whichever is nearest).
+  It only works when Follow ID is a block, so it is greyed out when Hero is ticked under Follow ID.
+- A hero with the Target group ID gets moved too, and a hero with the Follow group ID gets followed.
+- Carl's choice: a moved hero still bumps into blocks, and gravity still pulls him, so moving him up fights his falling.
+
+## Hero: Platformer or Top view (25 Nov)
+
+Jos: the hero has **Movement: Platformer or Top view**, like the devil. Top view: no gravity, ↑ ↓ ← → move him around.
+In top view the **glider does nothing you can see**, but he is up in the air, so **devils can't get him** (until a Hero
+portal lets go). Set gravity is hidden in top view.
+
+## The giant snake (an experiment, 25 Nov)
+
+Jos: a level code for a giant snake. 32 tiles along the bottom row (the whole width), with group IDs 1 to 32. Each tile has a
+Follow block inside it: tile 1 follows the hero, tile 2 follows tile 1, tile 3 follows tile 2… Everything else is regular, and
+the hero is a platformer. The code is in `~/jos/level-codes/giant-snake.txt`.
+Making it found that **level codes were throwing away Follow blocks, glider and hero portals, group IDs and colours**. They
+keep them now.
+
+## The air block (25 Nov)
+
+Jos: **light grey with dark grey diagonal stripes** that move, like the spinning pole outside a barber's shop, but flat.
+- On its own, in the air, it does nothing.
+- **Inside a block, it turns that block into air.** The block is still there, but the air is in front of it, and the block
+  does nothing: no collision, not deadly, and nothing happens when you touch it.
+- The air can move (with Follow), and **whatever block it is over turns into air** (the middle of the block has to be in it).
+- It has Visible and **Do action** (Do action off = it doesn't turn anything into air), so a trigger can switch it.
+
+## Air is invisible when you play (25 Nov)
+
+Jos: the Air block is **invisible in TEST and PLAY**, and you see it while you edit (like a trigger).
+
+## Group (25 Nov)
+
+Jos: a **Group** button next to Crop and shape. Its picture is **a circle top left and a square bottom right**. It only works
+when you have **lots of blocks selected** (Select blocks). Press it and they are one group, and the button changes to
+**Ungroup** (the circle and the square apart, with little lines coming out).
+- Grouped blocks are **outlined in green**.
+- Click one and you get the whole group; drag one and they all move.
+- **Edit object** on a group shows **every block, one under another**: "This block: Tile" and its properties, then scroll
+  down to "This block: Spring" and its properties…
+- Carl's choices: copying one block on its own leaves its group behind; a copied group pastes as a **new** group.
+
+## The angry snake (25 Nov)
+
+Jos: a text block with an **angry face** on the head of the giant snake: **>:(** (Jos: not an emoji). A trigger follows
+you (group ID 34) and is **set off only by the head** (group ID 1): when the snake gets you, the face changes to **>:D**. It has group ID 33 and a Follow block that
+follows the head (group ID 1) fast, so it stays on it. Code: `~/jos/level-codes/angry-giant-snake.txt`.
+
+## Trigger: Set off by (25 Nov)
+
+Made for the angry snake. A trigger has **Set off by: Hero or Group ID**. Hero is how it always was. **Group ID**: only blocks
+(or heroes) with that group ID set it off, not the hero. Moving tiles could never set off a trigger before.
+
+## The sooooo long snake (25 Nov)
+
+Jos: the snake **16 by 32** (512 pieces), with **visible air blocks** for the body and **a real block for the head**.
+The body goes back and forth up the level, so each piece starts next to the one before. Code: `~/jos/level-codes/long-snake.txt`.
+Carl's choices: the air pieces have **Do action off**, so they don't turn the head (or anything) into air; the **bottom edge
+is solid**, because the air body can't hold the hero up. The face and the >:D trigger are on it too.
+The Follow block now finds blocks by group ID once a frame, so 512 of them aren't slow.

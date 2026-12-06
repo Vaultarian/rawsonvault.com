@@ -87,7 +87,11 @@
   </style>
 </head>
 <body>
-  <a class="back-link" href="../">← Back</a>
+  <a class="back-link" id="backBtn" href="../">← Back</a>
+  <script>/* opened from The Art Lab: the back button goes back to the Art Lab */
+if (new URLSearchParams(location.search).get('from') === 'art-lab') {
+  var b = document.getElementById('backBtn'); b.href = '../art-lab/'; b.textContent = '← Art Lab';
+}</script>
 
   <div id="bar"><span class="round" id="round"></span><span class="what" id="what"></span><span class="clock" id="clock">0:20</span></div>
   <canvas id="paper"></canvas>

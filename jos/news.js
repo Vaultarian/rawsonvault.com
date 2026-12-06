@@ -27,11 +27,69 @@
      what = the headline (in bold), more = the detail underneath */
 (function () {
   var NEWS = [
+    { emoji:'🎨', when:'6 Dec', title:'Back to the Art Lab',
+      what:'Spirograph and Quick Draw now go back to the Art Lab.',
+      more:'Open them from the Art Lab and the back button says ← Art Lab and takes you there. Open them from the home page and it goes home, like before.',
+      look:'art-lab/' },
+    { emoji:'🎨', when:'5 Dec', title:'The Art Lab',
+      what:'All the drawing in one place. Let out your creativity!',
+      more:'Flip through the cards with the arrows: Spirograph, Quick Draw, Pixel Draw, Free Draw, Mirror Draw (1 to 10 mirrors) and Memory Draw ' +
+           '(Easy, Medium and Hard: look at the picture, it hides, then draw it from memory). Every one has Shapes: square, triangle, circle, ' +
+           'pentagon, hexagon and octagon. Press the green tick and your drawing turns into a Polaroid: save it, or put it in your 📚 Library. ' +
+           'Press the bin and the Polaroid cracks in half. Yes crumples it and flicks it off the screen.',
+      look:'art-lab/' },
+    { emoji:'⏺', when:'5 Dec', title:'Liquefier can record!',
+      what:'Press the red circle to film a video of your liquid.',
+      more:'The camera goes to your last splat, and follows you when you drag. Press the red circle again (or Esc) to stop. ' +
+           'It says Recorded!, plays your video, and asks if you want to download it.',
+      play:'liquefier/' },
+    { emoji:'💧', when:'30 Nov', title:'Liquefier',
+      what:'A swirly liquid you can paint and stir. Pick lots of colours, or the rainbow.',
+      more:'💧 Splat drops liquid (click for a blob, drag for a trail). 🥢 Stir drags a stick through it, and only moves liquid it touches. ' +
+           'Stiffness goes from −10 (one tiny push and it splits apart) to +10 (the whole lump slides along). Sunray goes from dull to blinding white that fades, ' +
+           'and Duration is how long it lasts, from 1 second to forever. Screensaver has CHILL (one slow push at a time) and CRAZY (everything on max).',
+      play:'liquefier/' },
+    { emoji:'🧊', when:'26 Nov', title:'LDLC: the Block creator',
+      what:'Make your own block! Click the spinning 3D cube on My levels.',
+      more:'Code it like Scratch, but with Animations and Costumes instead of Sounds: movement, events, control, sensing, operators and variables. ' +
+           'Properties has every property in the game, and their settings drop down when you switch one on. Paint your own costumes with ' +
+           'free draw, lines, rectangles, circles, arrows and text. Kill animations include Glitch away (TV static) and Fall apart. ' +
+           'Press Add to game and your block goes into the level creator, with its code running when you play.',
+      look:'ldlc/levels.html' },
+    { emoji:'📺', when:'26 Nov', title:'LDLC: the Shake block and the Glitch block',
+      what:'Shake wobbles the whole screen. Glitch breaks it up: red and blue split apart, strips tear, and it goes blocky.',
+      more:'Both are Automatic (from the start) or Touch. Strength goes to 10 on the slider and up to 50 in the box, and Length can be ∞ (press I). ' +
+           'At Strength 50 the Glitch goes mad, and Glitch Strength ∞ turns the screen into PLEASE STAND BY. Jos made sure it never flashes, so it is safe for people with epilepsy.',
+      play:'ldlc/' },
+    { emoji:'😵', when:'25 Nov', title:'LDLC: suffocating, the Air block, Group, and the giant snake',
+      what:'Get stuck inside a block and the hero flashes red for 3 seconds. If he doesn\'t get out, he suffocates.',
+      more:'New: the Air block. Put it inside a block and that block turns into air. Group and Ungroup: lots of blocks become one group. ' +
+           'Click a block to see its properties. As many blocks as you like can go inside one block. Every drop bar looks like LDLC now. ' +
+           'One ways work for balls and devils, and can be Up or Down. The hero can have a group ID and Top view. ' +
+           'The Follow block has Up by one and + Hero, and a trigger can be set off by a group ID. Jos used all of it to make a 512 block snake that chases you: >:( then >:D',
+      look:'ldlc/levels.html' },
+    { emoji:'🪂', when:'24 Nov', title:'LDLC: the Glider portal and the Hero portal',
+      what:'Two new portals. Go through the orange Glider portal and a hang glider flies down from the top corner of the screen and picks you up.',
+      more:'On the hang glider, the arrows move you up, down, left and right, and you slowly sink, 1.5 blocks a second. ' +
+           'Let go of up and you keep going a little, then slow down and sink, like real flying. ' +
+           'Go through the blue Hero portal and the hang glider lets go and flies away the way you are looking.',
+      look:'ldlc/levels.html' },
+    { emoji:'🧲', when:'23 Nov', title:'LDLC: the Follow block, Group IDs, COL and Edit object',
+      what:'New block: Follow. Give blocks a Group ID, and a Follow block makes one group follow another group, or the hero.',
+      more:'Target ID follows Follow ID, with X only, Y only, Hero, Rotate around (with Distance away) and Offset. ' +
+           'The green arrow goes to page 2: Delay, Max speed, Match range, Start speed, Acceleration, Friction, Steer force and Easing. ' +
+           'New bar along the bottom, there the whole time: COL, Deselect, Copy, Paste, Copy and paste, Group ID and Edit object. ' +
+           'Group ID fills the whole screen. COL has a colour wheel, Basic colours and HSV. Edit object opens a trigger in a big box. ' +
+           'Copy and paste pastes straight away, highlighted blue. ' +
+           'Crop and shape: Back to how it was (not Back to a square), and Curved and Hard buttons under a new dot.',
+      look:'ldlc/levels.html' },
     { emoji:'✂️', when:'21 Nov', title:'LDLC: Crop and shape, and infinity tilt',
       what:'New in Advanced: Crop and shape, next to the Eraser. Click a block and drag its green circles to change its shape, as big as the whole level.',
       more:'Click a line to add a circle, and choose Curved (a bump) or Hard (a point). The hero walks up slopes and bumps, and a shape only hits you where it really is. ' +
            'Tilt can be infinity: click in the Tilt box and press I, and it keeps turning forever. ' +
-           'Back to how it was puts the shape back, and a new circle has Curved and Hard buttons under it.',
+           'Select lots of blocks, right-click one and press Copy, and Paste puts them all back in the same pattern. ' +
+           'A devil has a Collision switch, so it bumps into other devils instead of going inside them. ' +
+           'A trigger can make a block size 0, so small you can\'t see it, and Movement speed goes up to 100.',
       look:'ldlc/levels.html' },
     { emoji:'🕳️', when:'20 Nov', title:'Throw It In: no emoji, a box, red tape and hitboxes',
       what:'All 150 pieces of junk are real 3D shapes now, and junk is solid: every piece has a hitbox that fits its shape.',

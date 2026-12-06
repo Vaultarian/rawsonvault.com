@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../swirl.js"></script>
+<script src="../mods.js" data-game></script><script src="../cursors.js"></script>
+<script src="../lang.js" data-game></script>
+<title>Liquefier</title>
+<!-- Liquefier — Jos's idea (30 Nov 2026).
+     A liquid you can paint and stir. Pick any colour.
+     💧 Splat puts liquid down (click for a blob, drag for a trail).
+     🥢 Stir drags a stick through the liquid without adding any.
+     📺 Screensaver moves liquid around by itself: click once for CHILL, twice for CRAZY.
+     ☀️ Sunray: low = dull, max = blinding white that fades.
+     ⏳ Duration: how long the liquid lasts.
+     ⏺ Record (the red circle at the bottom): films a video. The camera follows
+     your last splat, and follows you when you drag. Press it again (or Esc) to stop,
+     then you can download the video.
+     🎨 Click lots of colours to use them all. Rainbow turns the others off.
+     How it works: the screen is a grid. Every frame the computer works out
+     which way the liquid flows in each square (the "velocity"), makes sure it
+     never squashes up (the "pressure" step), then carries the colour along.
+     All of that runs on the graphics card (WebGL), which is why it is smooth. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: Nunito, Arial, sans-serif; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#panel {
+  position: fixed; top: 12px; right: 12px; z-index: 10;
+  background: rgba(15, 15, 25, 0.72); color: #fff;
+  border-radius: 16px; padding: 12px 14px; width: 252px;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  user-select: none;
+  max-height: calc(100vh - 24px); overflow-y: auto;
+}
+#panel h1 {
+  font-size: 18px; letter-spacing: 2px; text-align: center; margin-bottom: 10px;
+  background: linear-gradient(90deg, #ff4d6d, #ffbe0b, #3ae374, #3abff8, #a259ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+#panel.small .body { display: none; }
+#panel.small h1 { margin-bottom: 0; }
+#hide {
+  position: absolute; top: 8px; right: 10px; background: none; border: none; color: #fff;
+  font-size: 16px; cursor: pointer; opacity: 0.8;
+}
+.label { font-size: 12px; opacity: 0.8; margin: 8px 0 5px; font-weight: bold; letter-spacing: 1px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tool {
+  flex: 1; padding: 8px 4px; border-radius: 10px; border: 2px solid transparent;
+  background: rgba(255,255,255,0.12); color: #fff; font-size: 14px; font-weight: bold; cursor: pointer;
+}
+.tool.on { border-color: #fff; background: rgba(255,255,255,0.28); }
+.sw {
+  width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer;
+}
+.sw.on { border-color: #fff; transform: scale(1.15); box-shadow: 0 0 8px #fff; }
+#rainbow { background: conic-gradient(red, orange, yellow, lime, cyan, blue, magenta, red); }
+#picker {
+  width: 26px; height: 26px; border: none; padding: 0; background: none; cursor: pointer;
+}
+#picker::-webkit-color-swatch-wrapper { padding: 0; }
+#picker::-webkit-color-swatch { border-radius: 50%; border: 2px dashed rgba(255,255,255,0.7); }
+input[type=range] { width: 100%; }
+.ends { display: flex; justify-content: space-between; font-size: 11px; opacity: 0.75; margin-top: 2px; }
+.big {
+  width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px; border: none;
+  font-size: 14px; font-weight: bold; cursor: pointer; color: #fff;
+}
+#saver { background: #5b3cc4; }
+#saver.chill { background: #22a35a; }
+#saver.crazy { background: linear-gradient(90deg, #ff3b3b, #ff9f1c, #a259ff); }
+#clear { background: rgba(255,255,255,0.15); }
+/* record button: a red ring with a red dot in the middle */
+#rec {
+  position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); z-index: 20;
+  width: 58px; height: 58px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 4px solid #ff2d2d; background: rgba(0,0,0,0.35);
+  display: flex; align-items: center; justify-content: center;
+}
+#rec::after { content: ''; width: 24px; height: 24px; border-radius: 50%; background: #ff2d2d; }
+#rec.on { animation: pulse 1.1s infinite; }
+#rec.on::after { border-radius: 5px; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,45,45,0.75); } 100% { box-shadow: 0 0 0 18px rgba(255,45,45,0); } }
+/* the box on screen that shows what the camera is filming */
+#camBox {
+  position: fixed; display: none; pointer-events: none; z-index: 5;
+  border: 2px dashed rgba(255,255,255,0.85); border-radius: 6px;
+}
+#done {
+  display: none; position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.6);
+  align-items: center; justify-content: center;
+}
+#done .card {
+  background: #16161f; color: #fff; border-radius: 18px; padding: 18px 20px; text-align: center;
+  width: min(560px, 92vw); box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+}
+#done h2 { font-size: 26px; margin-bottom: 12px; }
+#done video { width: 100%; border-radius: 10px; background: #000; display: block; }
+#done p { font-size: 20px; font-weight: bold; margin: 14px 0 10px; }
+#done button {
+  font-size: 18px; font-weight: bold; padding: 10px 26px; margin: 0 6px; border-radius: 12px;
+  border: none; cursor: pointer; color: #fff;
+}
+#dlYes { background: #22a35a; }
+#dlNo { background: rgba(255,255,255,0.18); }
+#nogl {
+  display: none; position: fixed; inset: 0; color: #fff; align-items: center; justify-content: center;
+  text-align: center; font-size: 20px; padding: 30px;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="panel">
+  <button id="hide" title="Hide / show">▾</button>
+  <h1>LIQUEFIER</h1>
+  <div class="body">
+    <div class="label">TOOL</div>
+    <div class="row">
+      <button class="tool on" data-tool="splat">💧 Splat</button>
+      <button class="tool" data-tool="stir">🥢 Stir</button>
+    </div>
+
+    <div class="label">COLOURS <span style="font-weight:normal;opacity:0.8">(click lots!)</span></div>
+    <div class="row" id="swatches"></div>
+
+    <div class="label">SIZE</div>
+    <input type="range" id="size" min="0.1" max="1.2" step="0.05" value="0.3">
+
+    <div class="label">STIFFNESS: <span id="stiffVal">0</span></div>
+    <input type="range" id="stiff" min="-10" max="10" step="1" value="0">
+    <div class="ends"><span>💦 splits apart</span><span>🧱 pushes along</span></div>
+
+    <div class="label">SWIRLINESS</div>
+    <input type="range" id="swirl" min="0" max="50" step="1" value="25">
+
+    <div class="label">☀️ SUNRAY: <span id="sunVal">3</span></div>
+    <input type="range" id="sun" min="0" max="10" step="1" value="3">
+    <div class="ends"><span>dull</span><span>blinding</span></div>
+
+    <div class="label">⏳ DURATION: <span id="durVal">10 s</span></div>
+    <input type="range" id="dur" min="1" max="31" step="1" value="10">
+    <div class="ends"><span>1 second</span><span>forever</span></div>
+
+    <button class="big" id="saver">📺 Screensaver: OFF</button>
+    <button class="big" id="clear">🧽 Clear</button>
+  </div>
+</div>
+
+<button id="rec" aria-label="Record"></button>
+<div id="camBox"></div>
+<div id="done">
+  <div class="card">
+    <h2>🎬 Recorded!</h2>
+    <video id="clip" autoplay loop muted playsinline controls></video>
+    <p>Download?</p>
+    <button id="dlYes">✅ Yes</button>
+    <button id="dlNo">❌ No</button>
+  </div>
+</div>
+
+<div id="nogl">Sorry! This computer's browser can't run Liquefier (it needs WebGL).</div>
+
+<a href="../" style="position:fixed;top:12px;left:12px;background:#3d9595;color:white;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.85rem;padding:0.45rem 1.1rem;border-radius:50px;text-decoration:none;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,0.2);" onmouseover="this.style.background='#2d7575'" onmouseout="this.style.background='#3d9595'">← home</a>
+
+<script>
+(function () {
+'use strict';
+
+/* ---------------- settings ---------------- */
+const S = {
+  simRes: 128,          // grid for the flow (small = fast)
+  dyeRes: 1024,         // grid for the colour (big = sharp)
+  dyeFade: 0.3,         // how fast colour fades away
+  flowFade: 0.2,        // how fast movement slows down
+  pressure: 0.8,
+  pressureSteps: 20,
+  swirl: 25,            // "curl": how swirly it is
+  size: 0.3,            // splat radius
+  force: 6000,
+  shading: true,
+  stiff: 0,             // -10 = splits apart, 0 = normal, 10 = pushes along in one lump
+  sun: 3,               // 0 = dull, 10 = blinding white
+};
+/* sunray: how bright the liquid shines, and how much it glows around itself */
+function sunGain() { return S.sun <= 3 ? 0.3 + S.sun * 0.7 / 3 : Math.pow(12, (S.sun - 3) / 7); }   // 0 -> 0.3, 3 -> 1, 10 -> 12
+function sunGlow() { return S.sun > 5 ? (S.sun - 5) / 5 * 1.2 : 0; }
+/* what stiffness changes */
+function stiffness() {
+  const k = S.stiff / 10;                          // -1 .. 1
+  return {
+    thick: k > 0 ? k * k * 80 : 0,
+    reach: k > 0 ? 1 + k * 2.5 : 1,                 // stiff = the stick's push reaches the whole lump                 // spreads a push out over a big area
+    swirl: k > 0 ? 1 - k * 0.9 : 1 - k * 2,        // stiff = hardly swirls, runny = 3x swirls
+    force: k < 0 ? 1 - k * 3 : 1,                  // runny = a tiny push goes a long way
+    fade:  k > 0 ? S.flowFade + k * 1.2 : S.flowFade * (1 + k),  // stiff = stops quickly, runny = never stops
+  };
+}
+if (/Mobi|Android/i.test(navigator.userAgent)) S.dyeRes = 512;
+
+/* ---------------- state ---------------- */
+let tool = 'splat';
+let chosen = ['#3abff8'];   // all the colours that are switched on
+let rainbow = false;
+let nextPick = 0;            // each new splat takes the next colour in turn
+let hue = Math.random();
+let screensaver = 'off';   // 'off', 'chill' or 'crazy'
+
+/* ---------------- WebGL setup ---------------- */
+const canvas = document.getElementById('c');
+const ctxOpts = { alpha: false, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false };
+let gl = canvas.getContext('webgl2', ctxOpts);
+const isGL2 = !!gl;
+if (!gl) gl = canvas.getContext('webgl', ctxOpts) || canvas.getContext('experimental-webgl', ctxOpts);
+if (!gl) { document.getElementById('nogl').style.display = 'flex'; document.getElementById('panel').style.display = 'none'; return; }
+
+let halfType, linear;
+if (isGL2) {
+  gl.getExtension('EXT_color_buffer_float');
+  halfType = gl.HALF_FLOAT;
+  linear = true;                                   // 16-bit float textures can be smoothed in WebGL2
+} else {
+  const hf = gl.getExtension('OES_texture_half_float');
+  halfType = hf ? hf.HALF_FLOAT_OES : gl.UNSIGNED_BYTE;
+  linear = !!gl.getExtension('OES_texture_half_float_linear');
+}
+gl.clearColor(0, 0, 0, 1);
+
+function canRender(internal, format, type) {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, 4, 4, 0, format, type, null);
+  const f = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(f); gl.deleteTexture(t);
+  return ok;
+}
+function pickFormat(list) {
+  for (const f of list) if (canRender(f.i, f.f, halfType)) return f;
+  return null;
+}
+let F;
+if (isGL2) {
+  const rgba = { i: gl.RGBA16F, f: gl.RGBA };
+  F = {
+    rgba: pickFormat([rgba]),
+    rg: pickFormat([{ i: gl.RG16F, f: gl.RG }, rgba]),
+    r: pickFormat([{ i: gl.R16F, f: gl.RED }, { i: gl.RG16F, f: gl.RG }, rgba]),
+  };
+} else {
+  const rgba = { i: gl.RGBA, f: gl.RGBA };
+  F = { rgba: rgba, rg: rgba, r: rgba };
+}
+if (!F.rgba) {                                     // no float textures: fall back to bytes (rough, but works)
+  halfType = gl.UNSIGNED_BYTE;
+  const b = { i: gl.RGBA, f: gl.RGBA };
+  F = { rgba: b, rg: b, r: b };
+}
+if (!F.rg) F.rg = F.rgba;
+if (!F.r) F.r = F.rgba;
+
+/* ---------------- shaders ---------------- */
+const VERT = `
+precision highp float;
+attribute vec2 aPosition;
+varying vec2 vUv;
+varying vec2 vL;
+varying vec2 vR;
+varying vec2 vT;
+varying vec2 vB;
+uniform vec2 texelSize;
+void main () {
+  vUv = aPosition * 0.5 + 0.5;
+  vL = vUv - vec2(texelSize.x, 0.0);
+  vR = vUv + vec2(texelSize.x, 0.0);
+  vT = vUv + vec2(0.0, texelSize.y);
+  vB = vUv - vec2(0.0, texelSize.y);
+  gl_Position = vec4(aPosition, 0.0, 1.0);
+}`;
+
+const HEAD = `
+precision highp float;
+precision highp sampler2D;
+varying vec2 vUv;
+varying vec2 vL;
+varying vec2 vR;
+varying vec2 vT;
+varying vec2 vB;
+`;
+
+const FRAG = {
+  clear: `
+uniform sampler2D uTexture;
+uniform float value;
+void main () { gl_FragColor = value * texture2D(uTexture, vUv); }`,
+
+  splat: `
+uniform sampler2D uTarget;
+uniform float aspectRatio;
+uniform vec3 color;
+uniform vec2 point;
+uniform float radius;
+uniform sampler2D uMask;
+uniform float useMask;
+uniform float setMode;
+void main () {
+  vec2 p = vUv - point;
+  p.x *= aspectRatio;
+  float g = exp(-dot(p, p) / radius);
+  if (useMask > 0.5) {
+    vec3 d = texture2D(uMask, vUv).rgb;
+    g *= clamp(max(d.r, max(d.g, d.b)) * 8.0, 0.0, 1.0);   // no liquid here = no push
+  }
+  vec3 base = texture2D(uTarget, vUv).xyz;
+  if (setMode > 0.5) gl_FragColor = vec4(mix(base, color, clamp(g, 0.0, 1.0)), 1.0);  // move WITH the stick
+  else gl_FragColor = vec4(base + g * color, 1.0);                                    // add a push
+}`,
+
+  advect: `
+uniform sampler2D uVelocity;
+uniform sampler2D uSource;
+uniform vec2 texelSize;
+uniform vec2 dyeTexelSize;
+uniform float dt;
+uniform float dissipation;
+vec4 bilerp (sampler2D sam, vec2 uv, vec2 ts) {
+  vec2 st = uv / ts - 0.5;
+  vec2 i = floor(st);
+  vec2 f = fract(st);
+  vec4 a = texture2D(sam, (i + vec2(0.5, 0.5)) * ts);
+  vec4 b = texture2D(sam, (i + vec2(1.5, 0.5)) * ts);
+  vec4 c = texture2D(sam, (i + vec2(0.5, 1.5)) * ts);
+  vec4 d = texture2D(sam, (i + vec2(1.5, 1.5)) * ts);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+void main () {
+#ifdef MANUAL
+  vec2 coord = vUv - dt * bilerp(uVelocity, vUv, texelSize).xy * texelSize;
+  vec4 result = bilerp(uSource, coord, dyeTexelSize);
+#else
+  vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texelSize;
+  vec4 result = texture2D(uSource, coord);
+#endif
+  gl_FragColor = result / (1.0 + dissipation * dt);
+}`,
+
+  thick: `
+uniform sampler2D uVelocity;
+uniform sampler2D uStart;
+uniform float alpha;
+void main () {
+  vec2 L = texture2D(uVelocity, vL).xy;
+  vec2 R = texture2D(uVelocity, vR).xy;
+  vec2 T = texture2D(uVelocity, vT).xy;
+  vec2 B = texture2D(uVelocity, vB).xy;
+  vec2 b = texture2D(uStart, vUv).xy;
+  gl_FragColor = vec4((b + alpha * (L + R + T + B)) / (1.0 + 4.0 * alpha), 0.0, 1.0);
+}`,
+
+  divergence: `
+uniform sampler2D uVelocity;
+void main () {
+  float L = texture2D(uVelocity, vL).x;
+  float R = texture2D(uVelocity, vR).x;
+  float T = texture2D(uVelocity, vT).y;
+  float B = texture2D(uVelocity, vB).y;
+  vec2 C = texture2D(uVelocity, vUv).xy;
+  if (vL.x < 0.0) L = -C.x;
+  if (vR.x > 1.0) R = -C.x;
+  if (vT.y > 1.0) T = -C.y;
+  if (vB.y < 0.0) B = -C.y;
+  gl_FragColor = vec4(0.5 * (R - L + T - B), 0.0, 0.0, 1.0);
+}`,
+
+  curl: `
+uniform sampler2D uVelocity;
+void main () {
+  float L = texture2D(uVelocity, vL).y;
+  float R = texture2D(uVelocity, vR).y;
+  float T = texture2D(uVelocity, vT).x;
+  float B = texture2D(uVelocity, vB).x;
+  gl_FragColor = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0);
+}`,
+
+  vorticity: `
+uniform sampler2D uVelocity;
+uniform sampler2D uCurl;
+uniform float curl;
+uniform float dt;
+void main () {
+  float L = texture2D(uCurl, vL).x;
+  float R = texture2D(uCurl, vR).x;
+  float T = texture2D(uCurl, vT).x;
+  float B = texture2D(uCurl, vB).x;
+  float C = texture2D(uCurl, vUv).x;
+  vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L));
+  force /= length(force) + 0.0001;
+  force *= curl * C;
+  force.y *= -1.0;
+  vec2 v = texture2D(uVelocity, vUv).xy + force * dt;
+  v = clamp(v, -1000.0, 1000.0);
+  gl_FragColor = vec4(v, 0.0, 1.0);
+}`,
+
+  pressure: `
+uniform sampler2D uPressure;
+uniform sampler2D uDivergence;
+void main () {
+  float L = texture2D(uPressure, vL).x;
+  float R = texture2D(uPressure, vR).x;
+  float T = texture2D(uPressure, vT).x;
+  float B = texture2D(uPressure, vB).x;
+  float div = texture2D(uDivergence, vUv).x;
+  gl_FragColor = vec4((L + R + B + T - div) * 0.25, 0.0, 0.0, 1.0);
+}`,
+
+  gradient: `
+uniform sampler2D uPressure;
+uniform sampler2D uVelocity;
+void main () {
+  float L = texture2D(uPressure, vL).x;
+  float R = texture2D(uPressure, vR).x;
+  float T = texture2D(uPressure, vT).x;
+  float B = texture2D(uPressure, vB).x;
+  vec2 v = texture2D(uVelocity, vUv).xy - vec2(R - L, T - B);
+  gl_FragColor = vec4(v, 0.0, 1.0);
+}`,
+
+  display: `
+uniform sampler2D uTexture;
+uniform vec2 texelSize;
+uniform float shading;
+uniform float gain;
+uniform float glow;
+void main () {
+  vec3 c = texture2D(uTexture, vUv).rgb;
+  if (glow > 0.0) {
+    // shine: add a soft halo from the liquid around this spot
+    vec3 g = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.785398;
+      vec2 d = vec2(cos(a), sin(a)) * texelSize;
+      g += texture2D(uTexture, vUv + d * 10.0).rgb;
+      g += texture2D(uTexture, vUv + d * 28.0).rgb;
+    }
+    c += g / 16.0 * glow;
+  }
+  if (shading > 0.5) {
+    vec3 lc = texture2D(uTexture, vL).rgb;
+    vec3 rc = texture2D(uTexture, vR).rgb;
+    vec3 tc = texture2D(uTexture, vT).rgb;
+    vec3 bc = texture2D(uTexture, vB).rgb;
+    float dx = length(rc) - length(lc);
+    float dy = length(tc) - length(bc);
+    vec3 n = normalize(vec3(dx, dy, length(texelSize)));
+    float light = clamp(dot(n, vec3(0.0, 0.0, 1.0)) + 0.7, 0.7, 1.0);
+    c *= light;
+  }
+  c *= gain;
+  float over = max(max(c.r, max(c.g, c.b)) - 1.0, 0.0);   // too bright = turns white
+  c += vec3(over);
+  gl_FragColor = vec4(min(c, 1.0), 1.0);
+}`,
+};
+
+function compile(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s), src);
+  return s;
+}
+const vs = compile(gl.VERTEX_SHADER, VERT);
+function program(name, defines) {
+  const fs = compile(gl.FRAGMENT_SHADER, (defines || '') + HEAD + FRAG[name]);
+  const p = gl.createProgram();
+  gl.attachShader(p, vs); gl.attachShader(p, fs);
+  gl.bindAttribLocation(p, 0, 'aPosition');
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+  const u = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const nm = gl.getActiveUniform(p, i).name;
+    u[nm] = gl.getUniformLocation(p, nm);
+  }
+  return { p, u, use() { gl.useProgram(p); } };
+}
+const P = {
+  clear: program('clear'),
+  splat: program('splat'),
+  advect: program('advect', linear ? '' : '#define MANUAL\n'),
+  divergence: program('divergence'),
+  thick: program('thick'),
+  curl: program('curl'),
+  vorticity: program('vorticity'),
+  pressure: program('pressure'),
+  gradient: program('gradient'),
+  display: program('display'),
+};
+
+/* one rectangle that covers the screen; every step "paints" it */
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, 1, 1, -1]), gl.STATIC_DRAW);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.enableVertexAttribArray(0);
+
+function blit(target) {
+  if (target) {
+    gl.viewport(0, 0, target.w, target.h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+  } else {
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
+}
+
+function makeFBO(w, h, fmt, filter) {
+  gl.activeTexture(gl.TEXTURE0);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, fmt.i, w, h, 0, fmt.f, halfType, null);
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  gl.viewport(0, 0, w, h);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  return {
+    tex, fbo, w, h, tx: 1 / w, ty: 1 / h,
+    attach(id) { gl.activeTexture(gl.TEXTURE0 + id); gl.bindTexture(gl.TEXTURE_2D, tex); return id; },
+    free() { gl.deleteTexture(tex); gl.deleteFramebuffer(fbo); },
+  };
+}
+function makeDouble(w, h, fmt, filter) {
+  return {
+    read: makeFBO(w, h, fmt, filter),
+    write: makeFBO(w, h, fmt, filter),
+    get w() { return this.read.w; }, get h() { return this.read.h; },
+    get tx() { return this.read.tx; }, get ty() { return this.read.ty; },
+    swap() { const t = this.read; this.read = this.write; this.write = t; },
+    free() { this.read.free(); this.write.free(); },
+  };
+}
+
+function gridSize(res) {
+  let a = gl.drawingBufferWidth / gl.drawingBufferHeight;
+  if (a < 1) a = 1 / a;
+  const lo = Math.round(res), hi = Math.round(res * a);
+  return gl.drawingBufferWidth > gl.drawingBufferHeight ? { w: hi, h: lo } : { w: lo, h: hi };
+}
+
+let dye, velocity, divergence, curl, pressure, velStart;
+function initFBOs() {
+  [dye, velocity, divergence, curl, pressure, velStart].forEach(f => f && f.free());
+  const sim = gridSize(S.simRes), d = gridSize(S.dyeRes);
+  const filt = linear ? gl.LINEAR : gl.NEAREST;
+  dye = makeDouble(d.w, d.h, F.rgba, filt);
+  velocity = makeDouble(sim.w, sim.h, F.rg, filt);
+  divergence = makeFBO(sim.w, sim.h, F.r, gl.NEAREST);
+  curl = makeFBO(sim.w, sim.h, F.r, gl.NEAREST);
+  pressure = makeDouble(sim.w, sim.h, F.r, gl.NEAREST);
+  velStart = makeFBO(sim.w, sim.h, F.rg, gl.NEAREST);
+}
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; }
+  return false;
+}
+
+/* ---------------- the physics, one frame ---------------- */
+function step(dt) {
+  gl.disable(gl.BLEND);
+  const st = stiffness();
+
+  P.curl.use();
+  gl.uniform2f(P.curl.u.texelSize, velocity.tx, velocity.ty);
+  gl.uniform1i(P.curl.u.uVelocity, velocity.read.attach(0));
+  blit(curl);
+
+  P.vorticity.use();
+  gl.uniform2f(P.vorticity.u.texelSize, velocity.tx, velocity.ty);
+  gl.uniform1i(P.vorticity.u.uVelocity, velocity.read.attach(0));
+  gl.uniform1i(P.vorticity.u.uCurl, curl.attach(1));
+  gl.uniform1f(P.vorticity.u.curl, S.swirl * st.swirl);
+  gl.uniform1f(P.vorticity.u.dt, dt);
+  blit(velocity.write); velocity.swap();
+
+  if (st.thick > 0) {
+    // stiff liquid: share each push with the neighbours, so the whole lump moves together
+    P.clear.use();
+    gl.uniform1i(P.clear.u.uTexture, velocity.read.attach(0));
+    gl.uniform1f(P.clear.u.value, 1);
+    blit(velStart);
+    P.thick.use();
+    gl.uniform2f(P.thick.u.texelSize, velocity.tx, velocity.ty);
+    gl.uniform1i(P.thick.u.uStart, velStart.attach(1));
+    gl.uniform1f(P.thick.u.alpha, st.thick * dt * 60);
+    for (let i = 0; i < 20; i++) {
+      gl.uniform1i(P.thick.u.uVelocity, velocity.read.attach(0));
+      blit(velocity.write); velocity.swap();
+    }
+  }
+
+  P.divergence.use();
+  gl.uniform2f(P.divergence.u.texelSize, velocity.tx, velocity.ty);
+  gl.uniform1i(P.divergence.u.uVelocity, velocity.read.attach(0));
+  blit(divergence);
+
+  P.clear.use();
+  gl.uniform1i(P.clear.u.uTexture, pressure.read.attach(0));
+  gl.uniform1f(P.clear.u.value, S.pressure);
+  blit(pressure.write); pressure.swap();
+
+  P.pressure.use();
+  gl.uniform2f(P.pressure.u.texelSize, velocity.tx, velocity.ty);
+  gl.uniform1i(P.pressure.u.uDivergence, divergence.attach(0));
+  for (let i = 0; i < S.pressureSteps; i++) {
+    gl.uniform1i(P.pressure.u.uPressure, pressure.read.attach(1));
+    blit(pressure.write); pressure.swap();
+  }
+
+  P.gradient.use();
+  gl.uniform2f(P.gradient.u.texelSize, velocity.tx, velocity.ty);
+  gl.uniform1i(P.gradient.u.uPressure, pressure.read.attach(0));
+  gl.uniform1i(P.gradient.u.uVelocity, velocity.read.attach(1));
+  blit(velocity.write); velocity.swap();
+
+  P.advect.use();
+  gl.uniform2f(P.advect.u.texelSize, velocity.tx, velocity.ty);
+  if (P.advect.u.dyeTexelSize) gl.uniform2f(P.advect.u.dyeTexelSize, velocity.tx, velocity.ty);
+  const vid = velocity.read.attach(0);
+  gl.uniform1i(P.advect.u.uVelocity, vid);
+  gl.uniform1i(P.advect.u.uSource, vid);
+  gl.uniform1f(P.advect.u.dt, dt);
+  gl.uniform1f(P.advect.u.dissipation, st.fade);
+  blit(velocity.write); velocity.swap();
+
+  if (P.advect.u.dyeTexelSize) gl.uniform2f(P.advect.u.dyeTexelSize, dye.tx, dye.ty);
+  gl.uniform1i(P.advect.u.uVelocity, velocity.read.attach(0));
+  gl.uniform1i(P.advect.u.uSource, dye.read.attach(1));
+  gl.uniform1f(P.advect.u.dissipation, S.dyeFade);
+  blit(dye.write); dye.swap();
+}
+
+function render() {
+  P.display.use();
+  gl.uniform2f(P.display.u.texelSize, dye.tx, dye.ty);
+  gl.uniform1i(P.display.u.uTexture, dye.read.attach(0));
+  gl.uniform1f(P.display.u.shading, S.shading ? 1 : 0);
+  gl.uniform1f(P.display.u.gain, sunGain());
+  gl.uniform1f(P.display.u.glow, sunGlow());
+  blit(null);
+}
+
+/* x, y from 0 to 1; dx, dy = push; col = [r,g,b] or null for "stir only" */
+function splat(x, y, dx, dy, col, sizeMul, onlyLiquid) {
+  const aspect = canvas.width / canvas.height;
+  let r = S.size * (sizeMul || 1) / 100;
+  if (aspect > 1) r *= aspect;
+  P.splat.use();
+  gl.uniform1f(P.splat.u.aspectRatio, aspect);
+  gl.uniform2f(P.splat.u.point, x, y);
+  gl.uniform1f(P.splat.u.radius, r);
+
+  gl.uniform1i(P.splat.u.uTarget, velocity.read.attach(0));
+  gl.uniform1i(P.splat.u.uMask, dye.read.attach(1));
+  gl.uniform1f(P.splat.u.useMask, onlyLiquid ? 1 : 0);
+  gl.uniform1f(P.splat.u.setMode, onlyLiquid ? 1 : 0);
+  gl.uniform3f(P.splat.u.color, dx, dy, 0);
+  blit(velocity.write); velocity.swap();
+  gl.uniform1f(P.splat.u.useMask, 0);
+  gl.uniform1f(P.splat.u.setMode, 0);
+
+  if (col) {
+    gl.uniform1i(P.splat.u.uTarget, dye.read.attach(0));
+    gl.uniform3f(P.splat.u.color, col[0], col[1], col[2]);
+    blit(dye.write); dye.swap();
+  }
+}
+
+function clearAll() {
+  P.clear.use();
+  gl.uniform1f(P.clear.u.value, 0);
+  [dye, velocity, pressure].forEach(d => {
+    gl.uniform1i(P.clear.u.uTexture, d.read.attach(0));
+    blit(d.write); d.swap();
+  });
+}
+
+/* ---------------- colours ---------------- */
+function hexToRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+}
+function hsv(h, s, v) {
+  const i = Math.floor(h * 6), f = h * 6 - i;
+  const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][((i % 6) + 6) % 6];
+}
+function currentColour(h, pick) {
+  if (rainbow) return hsv(h === undefined ? hue : h, 1, 1);
+  return hexToRgb(chosen[(pick || 0) % chosen.length]);
+}
+const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+
+/* ---------------- mouse and fingers ---------------- */
+const pointers = new Map();
+function toUv(e) {
+  const r = canvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height];
+}
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  const [x, y] = toUv(e);
+  const p = { x, y, px: x, py: y, moved: false, hue: rainbow ? Math.random() : 0, pick: nextPick++ };
+  pointers.set(e.pointerId, p);
+  cam.x = x; cam.y = y;                 // the camera goes to where you just clicked
+  if (tool === 'splat') {
+    // a big blob of liquid where you click
+    const a = Math.random() * Math.PI * 2;
+    splat(x, y, Math.cos(a) * 60, Math.sin(a) * 60, scale(currentColour(p.hue, p.pick), 1.4), 3);
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  const [x, y] = toUv(e);
+  p.x = x; p.y = y; p.moved = true;
+  cam.x = x; cam.y = y;                 // dragging: the camera follows you
+});
+function up(e) { pointers.delete(e.pointerId); }
+canvas.addEventListener('pointerup', up);
+canvas.addEventListener('pointercancel', up);
+
+function applyPointers() {
+  const aspect = canvas.width / canvas.height;
+  pointers.forEach(p => {
+    if (!p.moved) return;
+    p.moved = false;
+    let dx = p.x - p.px, dy = p.y - p.py;
+    if (aspect < 1) dx *= aspect;
+    if (aspect > 1) dy /= aspect;
+    if (tool === 'splat') {
+      p.hue = (p.hue + 0.004) % 1;
+      const f = S.force * stiffness().force;
+      splat(p.x, p.y, dx * f, dy * f, scale(currentColour(p.hue, p.pick), 0.18));
+    } else {
+      // the stick: pushes only the liquid it touches, adds no colour
+      const st = stiffness();
+      const f = S.force * st.force;
+      splat(p.x, p.y, dx * f, dy * f, null, 1.3 * st.reach * st.reach, true);
+    }
+    p.px = p.x; p.py = p.y;
+  });
+}
+
+/* ---------------- screensaver ---------------- */
+/* CRAZY: lots of painters zooming about, plus big bursts. */
+const movers = [0, 1, 2, 3, 4].map(i => ({
+  x: 0.2 + Math.random() * 0.6, y: 0.2 + Math.random() * 0.6,
+  a: Math.random() * Math.PI * 2, hue: i / 5, pick: i,
+}));
+let burstTimer = 0;
+function runCrazy(dt) {
+  movers.forEach(m => {
+    m.a += (Math.random() - 0.5) * 0.6;
+    const sp = 0.009;
+    const vx = Math.cos(m.a) * sp, vy = Math.sin(m.a) * sp;
+    m.x += vx; m.y += vy;
+    if (m.x < 0.05 || m.x > 0.95) { m.a = Math.PI - m.a; m.x = Math.min(0.95, Math.max(0.05, m.x)); }
+    if (m.y < 0.05 || m.y > 0.95) { m.a = -m.a; m.y = Math.min(0.95, Math.max(0.05, m.y)); }
+    m.hue = (m.hue + 0.004) % 1;
+    splat(m.x, m.y, vx * S.force * 1.6, vy * S.force * 1.6, scale(currentColour(m.hue, m.pick), 0.03));
+  });
+  burstTimer -= dt;
+  if (burstTimer <= 0) {
+    burstTimer = 0.3 + Math.random() * 0.5;
+    const a = Math.random() * Math.PI * 2;
+    splat(0.1 + Math.random() * 0.8, 0.1 + Math.random() * 0.8,
+      Math.cos(a) * 1500, Math.sin(a) * 1500, scale(currentColour(Math.random(), nextPick++), 0.5), 1);
+  }
+}
+
+/* CHILL: one slow push. Then another. Then another. */
+let chill = null;          // the push happening now
+let chillWait = 0;         // pause before the next one
+function runChill(dt) {
+  if (!chill) {
+    chillWait -= dt;
+    if (chillWait > 0) return;
+    const a = Math.random() * Math.PI * 2;
+    chill = {
+      x: 0.2 + Math.random() * 0.6, y: 0.2 + Math.random() * 0.6,
+      a, t: 0, len: 2 + Math.random() * 1.5, hue: Math.random(), pick: nextPick++,
+    };
+    splat(chill.x, chill.y, 0, 0, scale(currentColour(chill.hue, chill.pick), 0.9), 2);   // put some liquid down
+  }
+  // drift slowly in one direction for a couple of seconds, gently pushing
+  chill.t += dt;
+  const sp = 0.0015;
+  const vx = Math.cos(chill.a) * sp, vy = Math.sin(chill.a) * sp;
+  chill.x += vx; chill.y += vy;
+  splat(chill.x, chill.y, vx * S.force, vy * S.force, scale(currentColour(chill.hue, chill.pick), 0.01), 1.5);
+  if (chill.t > chill.len || chill.x < 0.05 || chill.x > 0.95 || chill.y < 0.05 || chill.y > 0.95) {
+    chill = null;
+    chillWait = 1 + Math.random() * 1.5;
+  }
+}
+
+/* ---------------- buttons ---------------- */
+document.querySelectorAll('.tool').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('.tool').forEach(x => x.classList.toggle('on', x === b));
+}));
+
+const SWATCHES = ['#ff3b3b', '#ff9f1c', '#ffe600', '#3ae374', '#3abff8', '#2f5bff', '#a259ff', '#ff5fb7', '#ffffff'];
+const sw = document.getElementById('swatches');
+const selected = new Set();          // the swatches that are switched on
+function refreshColours() {
+  sw.querySelectorAll('.sw, #picker').forEach(x => x.classList.toggle('on', selected.has(x)));
+  rainbow = selected.has(rb);
+  if (!rainbow) chosen = [...selected].map(el => el === picker ? picker.value : el.dataset.c);
+}
+function toggleColour(el) {
+  if (selected.has(rb)) selected.clear();               // leaving rainbow: start a fresh set
+  if (selected.has(el)) {
+    if (selected.size > 1) selected.delete(el);         // always keep at least one colour
+  } else selected.add(el);
+  refreshColours();
+}
+SWATCHES.forEach(c => {
+  const d = document.createElement('div');
+  d.className = 'sw';
+  d.dataset.c = c;
+  d.style.background = c;
+  d.title = c;
+  d.addEventListener('click', () => toggleColour(d));
+  sw.appendChild(d);
+  if (c === '#3abff8') selected.add(d);
+});
+const rb = document.createElement('div');
+rb.className = 'sw'; rb.id = 'rainbow'; rb.title = 'Rainbow (turns the others off)';
+rb.addEventListener('click', () => { selected.clear(); selected.add(rb); refreshColours(); });
+sw.appendChild(rb);
+const picker = document.createElement('input');
+picker.type = 'color'; picker.id = 'picker'; picker.value = '#00ffaa'; picker.title = 'Pick ANY colour';
+picker.addEventListener('input', () => {
+  if (selected.has(rb)) selected.clear();
+  selected.add(picker);
+  refreshColours();
+});
+sw.appendChild(picker);
+refreshColours();
+
+document.getElementById('sun').addEventListener('input', e => {
+  S.sun = +e.target.value;
+  document.getElementById('sunVal').textContent = S.sun;
+});
+document.getElementById('dur').addEventListener('input', e => {
+  const v = +e.target.value;
+  S.dyeFade = v >= 31 ? 0 : 3 / v;      // after "v" seconds only a little is left
+  document.getElementById('durVal').textContent = v >= 31 ? 'forever ♾️' : v + ' s';
+});
+document.getElementById('size').addEventListener('input', e => { S.size = +e.target.value; });
+document.getElementById('stiff').addEventListener('input', e => {
+  S.stiff = +e.target.value;
+  document.getElementById('stiffVal').textContent = (S.stiff > 0 ? '+' : '') + S.stiff;
+});
+document.getElementById('swirl').addEventListener('input', e => { S.swirl = +e.target.value; });
+const saverBtn = document.getElementById('saver');
+function setSlider(id, v) {
+  const el = document.getElementById(id);
+  el.value = v;
+  el.dispatchEvent(new Event('input'));
+}
+let before = null;   // the sliders before CRAZY, so they go back afterwards
+saverBtn.addEventListener('click', () => {
+  screensaver = { off: 'chill', chill: 'crazy', crazy: 'off' }[screensaver];
+  if (screensaver === 'crazy') {
+    before = { size: S.size, stiff: S.stiff, swirl: S.swirl };
+    setSlider('size', 1.2); setSlider('stiff', -10); setSlider('swirl', 50);
+  } else if (before) {
+    setSlider('size', before.size); setSlider('stiff', before.stiff); setSlider('swirl', before.swirl);
+    before = null;
+  }
+  if (screensaver === 'chill') { chill = null; chillWait = 0; }
+  saverBtn.className = 'big ' + (screensaver === 'off' ? '' : screensaver);
+  saverBtn.textContent = { off: '📺 Screensaver: OFF', chill: '😌 Screensaver: CHILL', crazy: '🤪 Screensaver: CRAZY' }[screensaver];
+});
+document.getElementById('clear').addEventListener('click', clearAll);
+const panel = document.getElementById('panel');
+document.getElementById('hide').addEventListener('click', () => {
+  panel.classList.toggle('small');
+  document.getElementById('hide').textContent = panel.classList.contains('small') ? '▸' : '▾';
+});
+
+/* ---------------- recording ---------------- */
+/* The video is its own little picture (1280 x 720). Every frame we copy a
+   zoomed-in piece of the screen into it, centred on the camera. */
+const REC_W = 1280, REC_H = 720, ZOOM = 2;
+const recCanvas = document.createElement('canvas');
+recCanvas.width = REC_W; recCanvas.height = REC_H;
+const rctx = recCanvas.getContext('2d');
+const cam = { x: 0.5, y: 0.5 };        // where the camera wants to be
+const camNow = { x: 0.5, y: 0.5 };     // where it is now (it glides there smoothly)
+let recorder = null;
+const recBtn = document.getElementById('rec');
+const camBox = document.getElementById('camBox');
+const done = document.getElementById('done');
+const clip = document.getElementById('clip');
+let clipUrl = null, clipExt = '.webm';
+
+function cropRect() {
+  const W = canvas.width, H = canvas.height;
+  let ch = H / ZOOM, cw = ch * REC_W / REC_H;
+  if (cw > W) { cw = W; ch = cw * REC_H / REC_W; }
+  let x = camNow.x * W - cw / 2, y = (1 - camNow.y) * H - ch / 2;
+  x = Math.max(0, Math.min(W - cw, x));
+  y = Math.max(0, Math.min(H - ch, y));
+  return { x, y, w: cw, h: ch };
+}
+function filmFrame(dt) {
+  const k = Math.min(1, dt * 6);
+  camNow.x += (cam.x - camNow.x) * k;
+  camNow.y += (cam.y - camNow.y) * k;
+  const r = cropRect();
+  rctx.drawImage(canvas, r.x, r.y, r.w, r.h, 0, 0, REC_W, REC_H);
+  const px = canvas.width / canvas.getBoundingClientRect().width;   // screen pixels -> page size
+  camBox.style.left = r.x / px + 'px'; camBox.style.top = r.y / px + 'px';
+  camBox.style.width = r.w / px + 'px'; camBox.style.height = r.h / px + 'px';
+}
+function startRec() {
+  const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    .find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { alert('Sorry! This browser cannot record video.'); return; }
+  clipExt = type.startsWith('video/mp4') ? '.mp4' : '.webm';
+  camNow.x = cam.x; camNow.y = cam.y;
+  filmFrame(0);
+  const chunks = [];
+  const r = new MediaRecorder(recCanvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 8000000 });
+  r.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  r.onstop = () => {
+    if (clipUrl) URL.revokeObjectURL(clipUrl);
+    clipUrl = URL.createObjectURL(new Blob(chunks, { type: type.split(';')[0] }));
+    clip.src = clipUrl;
+    done.style.display = 'flex';
+  };
+  r.start(200);
+  recorder = r;
+  recBtn.classList.add('on');
+  camBox.style.display = 'block';
+}
+function stopRec() {
+  if (!recorder) return;
+  recorder.stop();
+  recorder = null;
+  recBtn.classList.remove('on');
+  camBox.style.display = 'none';
+}
+function closeDone() { done.style.display = 'none'; clip.pause(); }
+recBtn.addEventListener('click', () => { recorder ? stopRec() : startRec(); recBtn.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (recorder) stopRec();
+  else if (done.style.display === 'flex') closeDone();
+});
+document.getElementById('dlYes').addEventListener('click', () => {
+  const a = document.createElement('a');
+  const t = new Date();
+  const two = n => String(n).padStart(2, '0');
+  a.href = clipUrl;
+  a.download = 'liquefier-' + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) +
+    '-' + two(t.getHours()) + two(t.getMinutes()) + two(t.getSeconds()) + clipExt;
+  document.body.appendChild(a); a.click(); a.remove();
+  closeDone();
+});
+document.getElementById('dlNo').addEventListener('click', closeDone);
+
+/* ---------------- go! ---------------- */
+resizeCanvas();
+initFBOs();
+// a few splashes so the screen isn't empty at the start
+for (let i = 0; i < 6; i++) {
+  const a = Math.random() * Math.PI * 2;
+  splat(0.15 + Math.random() * 0.7, 0.15 + Math.random() * 0.7,
+    Math.cos(a) * 800, Math.sin(a) * 800, hsv(Math.random(), 1, 1), 2);
+}
+
+let last = performance.now();
+function frame() {
+  const now = performance.now();
+  const dt = Math.min((now - last) / 1000, 1 / 60);
+  last = now;
+  if (resizeCanvas()) initFBOs();
+  hue = (hue + dt * 0.05) % 1;
+  if (screensaver === 'chill') runChill(dt);
+  if (screensaver === 'crazy') runCrazy(dt);
+  applyPointers();
+  step(dt);
+  render();
+  if (recorder) filmFrame(dt);   // copy the picture into the video straight after drawing it
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
