@@ -4,6 +4,7 @@
 Pages:  physics/aqa-gcse/p5-forces/<folder>/index.html, one per entry in PAGES:
           terminal-velocity, apparent-weight      (2026-11-18)
           reaction-time                           (2026-12-07, 10 R ruler-drop lab)
+          skydiver-graphs                         (2026-12-07, Alex: hub only, not on class pages)
 Link:   a P5-APPLETS block ("Interactive") on the P5 hub page, just before the Labs block.
 
 Source: ~/vault/01-Teaching/Physics - GCSE/Content/P5 - Forces/Animations/
@@ -22,6 +23,8 @@ Source: ~/vault/01-Teaching/Physics - GCSE/Content/P5 - Forces/Animations/
      f2-l10-apparent-weight-exam-questions (past-paper material).
    reaction-time: written from scratch for the f3-lab-reaction-time ruler drop
      (Alex's own sheet, published with its key). No past-paper material.
+   skydiver-graphs: own model, wording and numbers (see the file's header). It shares
+     only the scenario's SHAPE with Forces 2 test Q11; no question text is reproduced.
 
 Added 2026-11-18. Idempotent. Prints PUBLISH: lines for publisher.py.
 """
@@ -44,6 +47,9 @@ PAGES = [
     ("reaction-time", "Reaction time",
      "type in a ruler-drop distance: the metre rule falls in slow motion and the "
      "calculation, from the Givens to the time, runs for you. Short link: rawsonvault.com/reactiontime"),
+    ("skydiver-graphs", "Skydiver graphs",
+     "a skydiver's velocity–time graph from jump to landing: the area under the graph as "
+     "distance, the gradient as acceleration, and the forces at any moment."),
 ]
 
 M_START, M_END = "<!-- P5-APPLETS:START -->", "<!-- P5-APPLETS:END -->"
