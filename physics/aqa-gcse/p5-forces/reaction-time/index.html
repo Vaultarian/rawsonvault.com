@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaction Time — P5 Forces — The Vault</title>
+<!--
+  P5 Forces · Forces 3 · reaction-time calculator · v1.0 · 2026-12-07
+  Built for Physics 10 R, Tue 8 Dec 2026 P3 (the ruler-drop lab, f3-lab-reaction-time v1.2),
+  and 10 P when they reach it. Alex, 7 Dec: "students can put in the distance and a quick
+  animation of the calculation comes back and gives them the reaction time, assuming no air
+  resistance. I don't want them doing all those calculations."
+  A pupil types a drop distance in cm. The metre rule falls that far in slow motion
+  (s = 1/2 g t^2, from rest), then the working appears line by line in the sheet's own
+  layout: Givens (s, u = 0, v crossed out, a = 9.8, t = ?), Equation s = u t + 1/2 a t^2,
+  Form t = sqrt(2 x s / a), and a four-line calculation. Every catch is listed underneath.
+  Checked against the lab key: 18 -> 0.19, 22 -> 0.21, 19 -> 0.20, 21 -> 0.21, 17 -> 0.19;
+  44 -> 0.30, 52 -> 0.33, 48 -> 0.31, 55 -> 0.34, 50 -> 0.32. Means 0.20 and 0.32.
+  No air resistance, g = 9.8 m/s^2, x never a dot. Self-written. No cookies, no storage,
+  no student data: the list lives only in the open tab.
+  Published to physics/aqa-gcse/p5-forces/reaction-time/ ; short link rawsonvault.com/reactiontime
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bronze-dark:#984808; --bronze-core:#B88040; --bronze-light:#D0A880; --bronze-parch:#E8D8C8;
+  --ink:#1A1008; --gray-dark:#505050; --gray-mid:#707070; --gray-light:#C0C0C0; --white:#FFFFFF;
+  --bg-site:#f7f3ec; --red:#C8191A; --blue:#2F6FAE; --blue-soft:#DCE8F4;
+  --font-display:'Cinzel','Trajan Pro',Georgia,serif;
+  --font-body:'Merriweather',Georgia,serif;
+  --font-ui:'Inter',-apple-system,sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg-site);color:var(--ink);font-family:var(--font-ui);line-height:1.5;font-variant-numeric:lining-nums}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px}
+header{border-bottom:2px solid var(--bronze-core);padding-bottom:10px;margin-bottom:18px}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--bronze-dark);font-weight:600}
+h1{font-family:var(--font-display);font-weight:600;font-size:2rem;letter-spacing:.02em}
+.lede{font-family:var(--font-body);color:var(--gray-dark);margin-top:4px}
+.entry{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--white);border:1px solid var(--bronze-light);border-radius:6px;padding:14px 16px;margin-bottom:16px}
+.entry label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+.entry input{font:600 1.6rem var(--font-ui);width:8.5rem;padding:6px 10px;border:2px solid var(--bronze-core);border-radius:6px;background:#fff;color:var(--ink)}
+.entry input:focus{outline:3px solid var(--bronze-light);outline-offset:1px}
+.unit{font-size:1.2rem;font-weight:600;margin-left:6px}
+button{font:600 1.05rem var(--font-ui);padding:10px 22px;border-radius:6px;border:2px solid var(--bronze-dark);background:var(--bronze-dark);color:#fff;cursor:pointer}
+button:hover{background:var(--bronze-core);border-color:var(--bronze-core)}
+button.ghost{background:transparent;color:var(--bronze-dark);font-size:.9rem;padding:6px 14px}
+button.ghost:hover{background:var(--bronze-parch)}
+.msg{flex-basis:100%;min-height:1.4em;color:var(--blue);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--white);border:1px solid var(--bronze-light);border-radius:6px;padding:14px 16px}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gray-mid);font-weight:700;margin-bottom:8px}
+svg{display:block;width:100%;height:auto;max-height:470px}
+.clock{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.clock b{font:700 1.5rem var(--font-ui)}
+.clock span{font-size:.8rem;color:var(--gray-mid)}
+/* the working, in the sheet's layout */
+.work{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 22px;align-items:start}
+@media (max-width:520px){.work{grid-template-columns:1fr}}
+.givens{border:2px solid var(--ink);border-radius:4px;padding:8px 14px;font:500 1.15rem/1.75 'Cambria Math','Latin Modern Math',Georgia,serif;min-width:10.5rem}
+.givens .h{font:700 .85rem var(--font-ui);margin:-2px 0 2px}
+.var{font-style:italic}
+.crossed{position:relative;display:inline-block}
+.crossed::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;border-top:2.5px solid var(--red);transform:rotate(-35deg)}
+.crossed::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;border-top:2.5px solid var(--red);transform:rotate(35deg)}
+.step{font-weight:700;font-size:.9rem;margin-bottom:2px}
+.math{font:500 1.2rem/1.7 'Cambria Math','Latin Modern Math',Georgia,serif}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.95em;line-height:1.15}
+.frac span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.sqrt{display:inline-flex;align-items:center}
+.sqrt .rad{font-size:1.6em;line-height:1;margin-right:1px}
+.sqrt .in{border-top:1.5px solid currentColor;padding:2px 3px 0}
+.ladder{display:grid;grid-template-columns:auto auto;gap:2px 12px;justify-content:start}
+.ladder .l{text-align:right}
+.val{color:var(--red)}
+.fade{opacity:0;transform:translateY(6px);transition:opacity .35s ease,transform .35s ease}
+.fade.on{opacity:1;transform:none}
+.answer{margin-top:14px;background:var(--bronze-parch);border-left:5px solid var(--bronze-dark);padding:10px 14px;font-size:1.25rem}
+.answer b{font-size:1.8rem}
+table{border-collapse:collapse;margin-top:8px;font-size:1rem}
+th,td{border:1px solid var(--gray-light);padding:5px 14px;text-align:center}
+th{background:var(--bronze-parch);font-weight:600}
+.foot{margin-top:16px;font-size:.85rem;color:var(--gray-mid)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">P5 Forces · Stopping distance</div>
+  <h1>Reaction Time</h1>
+  <p class="lede">Type in your drop distance from the ruler catch. The ruler falls, the calculation runs, and your reaction time comes back.</p>
+</header>
+
+<form class="entry" id="f" autocomplete="off">
+  <div>
+    <label for="d">Drop distance</label>
+    <input id="d" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="20"><span class="unit">cm</span>
+  </div>
+  <button type="submit">Find my time</button>
+  <div class="msg" id="msg"></div>
+</form>
+
+<div class="grid">
+  <div class="panel">
+    <div class="label">The ruler, slowed down 5×</div>
+    <svg id="svg" viewBox="0 0 260 470" aria-label="A metre rule falling past a thumb and finger"></svg>
+    <div class="clock"><b id="clock">t = 0.00 s</b><span>real time since release</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="label">The working</div>
+    <div class="work">
+      <div class="givens fade" id="g">
+        <div class="h">1. Givens</div>
+        <div><span class="var">s</span> = <span class="val" id="gs">?</span></div>
+        <div><span class="var">u</span> = <span class="val">0</span></div>
+        <div><span class="crossed var">v</span> =</div>
+        <div><span class="var">a</span> = <span class="val">9.8 m/s²</span></div>
+        <div><span class="var">t</span> = <b>?</b></div>
+      </div>
+      <div>
+        <div class="fade" id="e1">
+          <div class="step">2. Equation</div>
+          <div class="math"><span class="var">s</span> = <span class="var">u t</span> + ½ <span class="var">a t</span>²</div>
+        </div>
+        <div class="fade" id="e2" style="margin-top:8px">
+          <div class="step">3. Form <span style="font-weight:400;color:var(--gray-mid)">(<span class="var">u</span> = 0, so <span class="var">u t</span> = 0)</span></div>
+          <div class="math"><span class="var">t</span> = <span class="sqrt"><span class="rad">√</span><span class="in"><span class="frac"><span>2 × <span class="var">s</span></span><span class="var">a</span></span></span></span></div>
+        </div>
+        <div class="fade" id="e3" style="margin-top:8px">
+          <div class="step">4. Calculate</div>
+          <div class="ladder math">
+            <div class="l fade" id="r1"><span class="var">s</span> in m =</div><div class="fade" id="v1"></div>
+            <div class="l fade" id="r2">2 × <span class="var">s</span> =</div><div class="fade" id="v2"></div>
+            <div class="l fade" id="r3">(2 × <span class="var">s</span>) ÷ <span class="var">a</span> =</div><div class="fade" id="v3"></div>
+            <div class="l fade" id="r4"><span class="var">t</span> =</div><div class="fade" id="v4"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="answer fade" id="ans">Reaction time = <b id="tans">0.20 s</b></div>
+
+    <div id="log" class="hidden" style="margin-top:18px">
+      <div class="label" style="display:flex;justify-content:space-between;align-items:center">Your catches <button class="ghost" id="clear" type="button">Clear</button></div>
+      <table><thead><tr><th>Catch</th><th>Drop (cm)</th><th>Time (s)</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<p class="foot">Assumes no air resistance, with the acceleration of free fall <i>a</i> = 9.8 m/s². Times are rounded to 0.01 s. Nothing you type leaves this page.</p>
+</div>
+
+<script>
+(function(){
+  const G = 9.8, PX = 1.9, SLOW = 5;           // px per cm, slow-motion factor
+  const TOP = 20, THUMB = TOP + 100*PX;          // ruler hangs from TOP; 0 cm mark at the thumb
+  const svg = document.getElementById('svg'), NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); (p||svg).appendChild(e); return e; };
+
+  // the falling ruler: 100 cm long, 0 at the bottom
+  const ruler = el('g', {});
+  el('rect', {x: 70, y: TOP, width: 44, height: 100*PX, fill: '#F3E3B8', stroke: '#7A5A20', 'stroke-width': 1.5}, ruler);
+  for (let c = 0; c <= 100; c++) {
+    const y = TOP + (100 - c)*PX, len = c % 10 === 0 ? 16 : c % 5 === 0 ? 10 : 5;
+    el('line', {x1: 70, x2: 70 + len, y1: y, y2: y, stroke: '#4a3a1a', 'stroke-width': c % 10 ? .7 : 1.2}, ruler);
+    if (c % 10 === 0) { const t = el('text', {x: 108, y: y + 4, 'text-anchor': 'end', 'font-size': 10, 'font-family': 'Inter,sans-serif', fill: '#4a3a1a'}, ruler); t.textContent = c; }
+  }
+  // thumb and finger, fixed
+  el('line', {x1: 30, x2: 230, y1: THUMB, y2: THUMB, stroke: '#2F6FAE', 'stroke-width': 1, 'stroke-dasharray': '4 4'});
+  el('path', {d: `M 18 ${THUMB-2} q 30 -14 50 0 l 0 6 q -26 6 -50 0 z`, fill: '#E8B98F', stroke: '#9b6a45'});
+  el('path', {d: `M 116 ${THUMB-2} q 26 -12 48 0 l 0 6 q -24 6 -48 0 z`, fill: '#E8B98F', stroke: '#9b6a45'});
+  const tag = el('text', {x: 168, y: THUMB - 8, 'font-size': 11, 'font-family': 'Inter,sans-serif', fill: '#2F6FAE'}); tag.textContent = 'top of thumb';
+  const read = el('text', {x: 168, y: THUMB + 20, 'font-size': 15, 'font-weight': 700, 'font-family': 'Inter,sans-serif', fill: '#C8191A'});
+
+  const $ = id => document.getElementById(id);
+  const fmt = (x, p) => parseFloat(x.toPrecision(p)).toString();
+  const steps = ['g','e1','e2','e3','r1','v1','r2','v2','r3','v3','r4','v4','ans'];
+  let timers = [], raf = 0, n = 0;
+
+  function reset(){
+    timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+    steps.forEach(id => $(id).classList.remove('on'));
+    ruler.setAttribute('transform', 'translate(0,0)'); read.textContent = '';
+    $('clock').textContent = 't = 0.00 s';
+  }
+
+  function run(d){
+    reset();
+    const s = d/100, two = 2*s, q = two/G, t = Math.sqrt(q), tr = t.toFixed(2);
+    $('gs').textContent = fmt(s, 3) + ' m';
+    $('v1').innerHTML = `${fmt(d,4)} ÷ 100 = <span class="val">${fmt(s,3)}</span>`;
+    $('v2').innerHTML = `2 × ${fmt(s,3)} = <span class="val">${fmt(two,3)}</span>`;
+    $('v3').innerHTML = `${fmt(two,3)} ÷ 9.8 = <span class="val">${fmt(q,3)}</span>`;
+    $('v4').innerHTML = `<span class="sqrt"><span class="rad">√</span><span class="in">${fmt(q,3)}</span></span> = <span class="val"><b>${tr} s</b></span>`;
+    $('tans').textContent = tr + ' s';
+    $('g').classList.add('on');
+
+    const t0 = performance.now(), dur = t*SLOW*1000;
+    (function frame(now){
+      const real = Math.min((now - t0)/(SLOW*1000), t);
+      const fall = 0.5*G*real*real*100;          // cm fallen
+      ruler.setAttribute('transform', `translate(0,${(fall*PX).toFixed(2)})`);
+      $('clock').textContent = `t = ${real.toFixed(2)} s`;
+      if (real < t) { raf = requestAnimationFrame(frame); return; }
+      read.textContent = `caught at ${fmt(d,4)} cm`;
+      let k = 1;
+      ['e1','e2','e3','r1','v1','r2','v2','r3','v3','r4','v4','ans'].forEach((id, i) =>
+        timers.push(setTimeout(() => $(id).classList.add('on'), 250 + i*260)));
+      timers.push(setTimeout(() => addRow(d, tr), 250 + 12*260));
+    })(t0);
+  }
+
+  function addRow(d, tr){
+    n++; $('log').classList.remove('hidden');
+    const r = document.createElement('tr');
+    r.innerHTML = `<td>${n}</td><td>${fmt(d,4)}</td><td>${tr}</td>`;
+    $('rows').appendChild(r);
+  }
+
+  $('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const d = parseFloat($('d').value);
+    if (!(d > 0 && d <= 100)) { $('msg').textContent = 'Enter a drop distance between 0 and 100 cm: the length of a metre rule.'; return; }
+    $('msg').textContent = '';
+    run(d);
+    $('d').select();
+  });
+  $('clear').addEventListener('click', () => { $('rows').innerHTML = ''; n = 0; $('log').classList.add('hidden'); });
+  $('d').focus();
+})();
+</script>
+</body>
+</html>
