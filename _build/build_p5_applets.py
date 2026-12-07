@@ -3,6 +3,7 @@
 
 Pages:  physics/aqa-gcse/p5-forces/<folder>/index.html, one per entry in PAGES:
           terminal-velocity, apparent-weight      (2026-11-18)
+          reaction-time                           (2026-12-07, 10 R ruler-drop lab)
 Link:   a P5-APPLETS block ("Interactive") on the P5 hub page, just before the Labs block.
 
 Source: ~/vault/01-Teaching/Physics - GCSE/Content/P5 - Forces/Animations/
@@ -19,6 +20,8 @@ Source: ~/vault/01-Teaching/Physics - GCSE/Content/P5 - Forces/Animations/
    apparent-weight: Alex's own sheet f2-l10-apparent-weight, its worked example and
      Task 2 rows, with that sheet's published answer key. ⛔ Nothing from
      f2-l10-apparent-weight-exam-questions (past-paper material).
+   reaction-time: written from scratch for the f3-lab-reaction-time ruler drop
+     (Alex's own sheet, published with its key). No past-paper material.
 
 Added 2026-11-18. Idempotent. Prints PUBLISH: lines for publisher.py.
 """
@@ -38,6 +41,9 @@ PAGES = [
     ("apparent-weight", "Apparent weight",
      "a student on a scale in a lift: choose what the lift is doing and watch the "
      "normal contact force, and the scale reading, change."),
+    ("reaction-time", "Reaction time",
+     "type in a ruler-drop distance: the metre rule falls in slow motion and the "
+     "calculation, from the Givens to the time, runs for you. Short link: rawsonvault.com/reactiontime"),
 ]
 
 M_START, M_END = "<!-- P5-APPLETS:START -->", "<!-- P5-APPLETS:END -->"
