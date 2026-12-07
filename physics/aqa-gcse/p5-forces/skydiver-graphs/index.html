@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skydiver Graphs — P5 Forces — The Vault</title>
+<!--
+  P5 Forces · Forces 2 · skydiver graphs applet · v1.0 · 2026-12-06
+  Built for Physics 10 P, Mon 7 Dec 2026 (Forces 2 test hand-back), at Alex's request:
+  review the skydiver velocity-time graph (test Q11, Figure 3 shape) for area under the
+  graph and gradient, plus a second tab on acceleration and balanced forces.
+  OWN WORK: model, wording and numbers written for this page. It shares only the
+  scenario's shape with the test figure (jumps at 0 s, 54 m/s, parachute at 80 s,
+  4 m/s, lands at 120 s). No question text from the paper is reproduced.
+  MODEL (downwards positive), g = 9.8 N/kg, m = 70 kg, W = 686 N.
+    Air resistance proportional to v (linear drag), so the curve is exponential:
+      0-80 s     v = 54(1 - e^(-t/5.51))           air resistance = W v / 54
+      80-120 s   v = 4 + 50 e^(-(t-80)/0.408)       air resistance = W v / 4
+      120-120.5  lands: v falls linearly to 0
+    a(0) = g = 9.8 m/s^2; point B (4.5 s, 30 m/s) falls on the curve.
+    Distance to 80 s = 4022 m, 80-120 s = 180 m, total about 4200 m = jump height.
+    Opening shock: air resistance about 9300 N, acceleration about -122 m/s^2
+    (shown off the scale, labelled).
+  Labels are words (weight, air resistance), x never a dot.
+  Deep links: #t=40 sets the time, #forces opens the second tab.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bronze-dark:#984808; --bronze-core:#B88040; --bronze-light:#D0A880; --bronze-parch:#E8D8C8;
+  --ink-black:#1A1008; --gray-dark:#505050; --gray-mid:#707070; --gray-light:#C0C0C0; --white:#FFFFFF;
+  --bg-site:#f7f3ec;
+  --ek:#C0622A; --ek-soft:#F6E1D3;
+  --ep:#2F6FAE; --ep-soft:#DCE8F4;
+  --res:#6B3FA0; --res-soft:#E9E0F3;
+  --area:#E2C9A0; --area-line:#B88040;
+  --font-display:'Cinzel','Trajan Pro',Georgia,serif;
+  --font-heading:'Merriweather',Georgia,serif;
+  --font-body:'Merriweather',Georgia,serif;
+  --font-ui:'Inter',-apple-system,sans-serif;
+  --radius:4px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{background:var(--bg-site);color:var(--ink-black);font-family:var(--font-ui);line-height:1.5;font-variant-numeric:lining-nums;overflow-x:hidden}
+.container{max-width:1040px;margin:0 auto;padding:2.5rem 16px 3rem}
+a{color:var(--bronze-core)} a:hover{color:var(--bronze-dark)}
+.breadcrumb{font-family:var(--font-display);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gray-mid);margin-bottom:1.5rem}
+.breadcrumb a{text-decoration:none}
+.breadcrumb span{margin:0 .5em;color:var(--bronze-light)}
+.eyebrow{font-family:var(--font-display);font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:var(--bronze-core)}
+h1{font-family:var(--font-display);font-weight:600;font-size:clamp(1.8rem,5vw,2.6rem);margin:.3rem 0 .4rem}
+.subtitle{font-family:var(--font-body);font-style:italic;color:var(--gray-dark);font-size:1.02rem}
+.rule{height:1px;background:var(--bronze-light);margin:1.6rem 0}
+.scenario{font-family:var(--font-body);font-size:.98rem;line-height:1.75;background:var(--white);border-left:4px solid var(--bronze-core);padding:.8rem 1.1rem;border-radius:var(--radius);margin-bottom:.8rem}
+
+.applet{background:var(--white);border:1px solid var(--bronze-light);border-radius:6px;padding:1rem;margin-top:1rem}
+.tabbar{display:flex;gap:.4rem;border-bottom:2px solid var(--bronze-parch);margin-bottom:.8rem}
+.tab{font-family:var(--font-ui);font-size:.92rem;font-weight:600;border:none;background:none;color:var(--gray-mid);padding:.5rem .9rem;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--ink-black);border-bottom-color:var(--bronze-core)}
+.stages{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem}
+.pill{font-family:var(--font-ui);font-size:.8rem;font-weight:500;border:1.5px solid var(--gray-light);background:var(--white);color:var(--gray-dark);border-radius:999px;padding:.25rem .75rem;cursor:pointer}
+.pill:hover{border-color:var(--bronze-core)}
+.pill b{color:var(--bronze-dark)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-bottom:.8rem}
+button.ctl{font-family:var(--font-ui);font-size:.9rem;font-weight:500;border:1px solid var(--bronze-core);background:var(--bronze-core);color:var(--white);border-radius:var(--radius);padding:.45rem 1rem;cursor:pointer;min-width:5.5rem}
+.srow{display:grid;grid-template-columns:11rem 1fr 5.5rem;align-items:center;gap:.7rem;flex:1;min-width:16rem}
+.srow>*{min-width:0}
+.srow label{font-size:.88rem;font-weight:500}
+.srow label small{display:block;font-weight:400;font-size:.72rem;color:var(--gray-mid)}
+.srow output{font-family:var(--font-heading);font-size:1.02rem;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--bronze-core)}
+.checks{display:flex;flex-wrap:wrap;gap:1rem;font-size:.86rem;margin:.2rem 0 .6rem}
+.checks label{display:flex;align-items:center;gap:.35rem;cursor:pointer}
+.checks input{accent-color:var(--bronze-core)}
+.panels{display:grid;gap:.8rem}
+.panels.p1{grid-template-columns:1fr 8.5rem}
+.panels.p2{grid-template-columns:20rem 1fr}
+.panel{border:1px solid #eee6da;border-radius:var(--radius);background:#fdfbf8;padding:.5rem;min-width:0}
+.panel-title{font-family:var(--font-display);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gray-mid);padding:.15rem .3rem .35rem}
+canvas{display:block;width:100%;height:auto}
+.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin:.8rem 0}
+.readout{background:#fdfbf8;border:1px solid #eee6da;border-radius:var(--radius);padding:.45rem .7rem;min-width:0}
+.readout .lbl{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-mid)}
+.readout .val{font-family:var(--font-heading);font-size:1.2rem;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readout.area{border-left:4px solid var(--area-line)} .readout.strip{border-left:4px solid var(--ek)} .readout.grad{border-left:4px solid var(--res)}
+.readout.w{border-left:4px solid var(--ep)} .readout.ar{border-left:4px solid var(--ek)} .readout.rf{border-left:4px solid var(--res)}
+.explain{border-radius:var(--radius);padding:.8rem 1.1rem;font-family:var(--font-body);font-size:.94rem;line-height:1.75;border-left:4px solid var(--bronze-core);background:#faf6ef;min-height:5.5rem}
+.explain b{font-family:var(--font-ui);font-weight:600}
+.c-area{color:var(--bronze-dark);font-weight:700} .c-strip{color:var(--ek);font-weight:700} .c-grad{color:var(--res);font-weight:700}
+.c-w{color:var(--ep);font-weight:700} .c-ar{color:var(--ek);font-weight:700} .c-rf{color:var(--res);font-weight:700}
+.nw{white-space:nowrap}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.6rem}
+.card{background:var(--white);border:1px solid #eee6da;border-radius:6px;padding:1rem 1.1rem;border-top:4px solid var(--bronze-core)}
+.card h3{font-family:var(--font-heading);font-size:1rem;margin-bottom:.5rem}
+.card li{font-family:var(--font-body);font-size:.92rem;color:var(--gray-dark);padding:.28rem 0;line-height:1.6;list-style:none;border-bottom:1px solid #f3eee6}
+.card li:last-child{border-bottom:none}
+.footer{margin-top:2.5rem;font-family:var(--font-display);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gray-mid);text-align:center}
+[hidden]{display:none!important}
+@media (max-width:760px){
+  .panels.p1,.panels.p2,.keys{grid-template-columns:1fr}
+  .readouts{grid-template-columns:1fr 1fr}
+  .srow{grid-template-columns:1fr 4.8rem}
+  .srow label{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <nav class="breadcrumb">
+    <a href="../../../../">The Vault</a><span>·</span>
+    <a href="../../../">Physics</a><span>·</span>
+    <a href="../../">AQA GCSE Physics</a><span>·</span>
+    <a href="../">P5 Forces</a><span>·</span>
+    Skydiver Graphs
+  </nav>
+  <span class="eyebrow">AQA GCSE · Trilogy 8464 · P5 Forces · Forces 2</span>
+  <h1>Skydiver Graphs</h1>
+  <p class="subtitle">One fall, two ways to read it: the area and gradient of the velocity–time graph, then the forces behind the shape.</p>
+  <div class="rule"></div>
+
+  <div class="scenario">
+    A skydiver jumps from a plane at <strong>0&nbsp;s</strong>, falls until she reaches <strong>54&nbsp;m/s</strong>, opens her parachute at <strong>80&nbsp;s</strong>, slows to <strong>4&nbsp;m/s</strong> and lands at <strong>120&nbsp;s</strong>.
+    Move the time slider to put her anywhere on the graph.
+  </div>
+
+  <div class="applet">
+    <div class="tabbar" role="tablist">
+      <button class="tab on" id="tab1" role="tab" aria-selected="true">1 · Area and gradient</button>
+      <button class="tab" id="tab2" role="tab" aria-selected="false">2 · Acceleration and forces</button>
+    </div>
+
+    <div class="stages" id="pills"></div>
+
+    <div class="controls">
+      <button class="ctl" id="play">Play</button>
+      <div class="srow">
+        <label for="tSl">Time on the graph<small>where she is now</small></label>
+        <input type="range" id="tSl" min="0" max="120" step="0.5" value="10">
+        <output id="tOut"></output>
+      </div>
+    </div>
+
+    <!-- TAB 1 -->
+    <section id="view1">
+      <div class="controls">
+        <div class="srow">
+          <label for="dSl">Strip width<small>seconds of falling in one strip</small></label>
+          <input type="range" id="dSl" min="1" max="10" step="1" value="1">
+          <output id="dOut"></output>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="cArea" checked> Area so far</label>
+        <label><input type="checkbox" id="cStrip" checked> The next strip</label>
+        <label><input type="checkbox" id="cCount"> Build the area from strips</label>
+        <label><input type="checkbox" id="cGrad" checked> Gradient (tangent)</label>
+      </div>
+      <div class="panels p1">
+        <div class="panel">
+          <div class="panel-title">Velocity–time graph</div>
+          <canvas id="vt" data-w="680" data-h="380" aria-label="Velocity-time graph of the skydiver with the area underneath shaded and a tangent at the chosen time"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Height</div>
+          <canvas id="alt" data-w="140" data-h="380" aria-label="Column showing the skydiver's height above the ground"></canvas>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout"><div class="lbl">Velocity, downwards</div><div class="val" id="r1v"></div></div>
+        <div class="readout grad"><div class="lbl">Gradient = acceleration</div><div class="val" id="r1a"></div></div>
+        <div class="readout strip"><div class="lbl" id="r1sL">Drops in the next 1 s</div><div class="val" id="r1s"></div></div>
+        <div class="readout area"><div class="lbl">Area so far = distance fallen</div><div class="val" id="r1d"></div></div>
+        <div class="readout"><div class="lbl">Height above the ground</div><div class="val" id="r1h"></div></div>
+        <div class="readout"><div class="lbl" id="r1cL">Strips added up</div><div class="val" id="r1c"></div></div>
+      </div>
+      <div class="explain" id="ex1"></div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="view2" hidden>
+      <div class="panels p2">
+        <div class="panel">
+          <div class="panel-title">The forces on her</div>
+          <canvas id="fbd" data-w="340" data-h="380" aria-label="The skydiver with a weight arrow down, an air resistance arrow up and the resultant force beside them"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Acceleration–time graph</div>
+          <canvas id="at" data-w="620" data-h="380" aria-label="Acceleration-time graph of the skydiver"></canvas>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout w"><div class="lbl">Weight</div><div class="val" id="r2w"></div></div>
+        <div class="readout ar"><div class="lbl">Air resistance</div><div class="val" id="r2r"></div></div>
+        <div class="readout rf"><div class="lbl">Resultant force</div><div class="val" id="r2f"></div></div>
+        <div class="readout"><div class="lbl">Velocity, downwards</div><div class="val" id="r2v"></div></div>
+        <div class="readout grad"><div class="lbl">Acceleration = F ÷ m</div><div class="val" id="r2a"></div></div>
+        <div class="readout"><div class="lbl">Mass</div><div class="val">70 kg</div></div>
+      </div>
+      <div class="explain" id="ex2"></div>
+    </section>
+  </div>
+
+  <div class="keys">
+    <div class="card">
+      <h3>Reading a velocity–time graph</h3>
+      <ul>
+        <li><b>Gradient</b> = change in velocity ÷ time taken = <b>acceleration</b>.</li>
+        <li>A flat line has gradient zero: constant velocity.</li>
+        <li><b>Area under the graph</b> = <b>distance travelled</b>.</li>
+        <li>A velocity of 54&nbsp;m/s means 54&nbsp;m every second: each 1-second strip has an area of 54&nbsp;m.</li>
+        <li>The whole area, 0 to 120&nbsp;s, is the height she jumped from.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Forces and motion</h3>
+      <ul>
+        <li>Resultant force = the bigger force − the smaller force, in the direction of the bigger one.</li>
+        <li>Resultant force downwards: she speeds up.</li>
+        <li>Resultant force zero (balanced): constant velocity. This is terminal velocity, Newton's First Law.</li>
+        <li>Resultant force upwards while moving down: she slows down.</li>
+        <li>Acceleration = resultant force ÷ mass, <span class="nw"><i>a</i> = <i>F</i> ÷ <i>m</i></span> (Newton's Second Law).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer">The Vault · rawsonvault.com</div>
+</div>
+
+<script>
+(() => {
+// ---------------- model (downwards positive) ----------------
+const g = 9.8, m = 70, W = m * g;
+const VT1 = 54, VT2 = 4, T_OPEN = 80, T_LAND = 120, T_STOP = 120.5;
+const TAU1 = VT1 / g, TAU2 = VT2 / g;
+const V80 = VT1 * (1 - Math.exp(-T_OPEN / TAU1));
+const D80 = VT1 * T_OPEN - VT1 * TAU1 * (1 - Math.exp(-T_OPEN / TAU1));
+const D120 = D80 + VT2 * (T_LAND - T_OPEN) + (V80 - VT2) * TAU2 * (1 - Math.exp(-(T_LAND - T_OPEN) / TAU2));
+const V120 = VT2 + (V80 - VT2) * Math.exp(-(T_LAND - T_OPEN) / TAU2);
+const H = D120 + V120 * 0.25;   // landing: v falls linearly to 0 over 0.5 s
+
+function vel(t) {
+  if (t <= 0) return 0;
+  if (t < T_OPEN) return VT1 * (1 - Math.exp(-t / TAU1));
+  if (t <= T_LAND) return VT2 + (V80 - VT2) * Math.exp(-(t - T_OPEN) / TAU2);
+  if (t < T_STOP) return V120 * (1 - (t - T_LAND) / (T_STOP - T_LAND));
+  return 0;
+}
+function acc(t) {
+  if (t < T_OPEN) return g * Math.exp(-Math.max(t, 0) / TAU1);
+  if (t <= T_LAND) return -(V80 - VT2) / TAU2 * Math.exp(-(t - T_OPEN) / TAU2);
+  return 0;
+}
+function dist(t) {
+  if (t <= 0) return 0;
+  if (t < T_OPEN) return VT1 * t - VT1 * TAU1 * (1 - Math.exp(-t / TAU1));
+  if (t <= T_LAND) return D80 + VT2 * (t - T_OPEN) + (V80 - VT2) * TAU2 * (1 - Math.exp(-(t - T_OPEN) / TAU2));
+  if (t < T_STOP) { const s = t - T_LAND, L = T_STOP - T_LAND; return D120 + V120 * (s - s * s / (2 * L)); }
+  return H;
+}
+function airRes(t) { return W - m * acc(t); }
+
+// ---------------- helpers ----------------
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 1) => { const s = Math.abs(x).toFixed(d); return (x < 0 && +s !== 0 ? '−' : '') + s; };
+const big = x => Math.round(x).toLocaleString('en-GB');
+function prep(c) {
+  const dpr = window.devicePixelRatio || 1, w = +c.dataset.w, h = +c.dataset.h;
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function arrow(ctx, x, y1, y2, col, width = 5) {
+  const dir = Math.sign(y2 - y1) || 1, head = 12;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = width; ctx.lineCap = 'butt';
+  ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y2 - dir * head); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y2); ctx.lineTo(x - 9, y2 - dir * head); ctx.lineTo(x + 9, y2 - dir * head); ctx.closePath(); ctx.fill();
+}
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {};
+['--ep','--ek','--res','--area','--area-line','--ink-black','--gray-mid','--gray-light','--bronze-core','--bronze-dark'].forEach(k => C[k] = css(k));
+
+// Graph frame shared by both graphs
+function frame(ctx, w, h, ymin, ymax, ystep, ylabel) {
+  const P = { l: 52, r: 14, t: 14, b: 44 };
+  const X = t => P.l + (t / 130) * (w - P.l - P.r);
+  const Y = v => h - P.b - ((v - ymin) / (ymax - ymin)) * (h - P.t - P.b);
+  ctx.fillStyle = '#fff'; ctx.fillRect(P.l, P.t, w - P.l - P.r, h - P.t - P.b);
+  // minor grid
+  ctx.lineWidth = 0.5; ctx.strokeStyle = '#ece5d8';
+  for (let t = 0; t <= 130; t += 2) { ctx.beginPath(); ctx.moveTo(X(t), Y(ymin)); ctx.lineTo(X(t), Y(ymax)); ctx.stroke(); }
+  for (let v = ymin; v <= ymax + 1e-9; v += ystep / 5) { ctx.beginPath(); ctx.moveTo(X(0), Y(v)); ctx.lineTo(X(130), Y(v)); ctx.stroke(); }
+  // major grid + labels
+  ctx.lineWidth = 1; ctx.strokeStyle = '#d6cbb8';
+  ctx.fillStyle = C['--gray-mid']; ctx.font = '12px Inter, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let t = 0; t <= 130; t += 10) { ctx.beginPath(); ctx.moveTo(X(t), Y(ymin)); ctx.lineTo(X(t), Y(ymax)); ctx.stroke(); ctx.fillText(t, X(t), h - P.b + 5); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = ymin; v <= ymax + 1e-9; v += ystep) { ctx.beginPath(); ctx.moveTo(X(0), Y(v)); ctx.lineTo(X(130), Y(v)); ctx.stroke(); ctx.fillText(fmt(v, 0), P.l - 6, Y(v)); }
+  // axes
+  ctx.strokeStyle = C['--ink-black']; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(ymax)); ctx.lineTo(X(0), Y(ymin)); ctx.moveTo(X(0), Y(Math.max(0, ymin))); ctx.lineTo(X(130), Y(Math.max(0, ymin))); ctx.stroke();
+  ctx.fillStyle = C['--ink-black']; ctx.font = '12.5px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Time in seconds', X(65), h - 6);
+  ctx.save(); ctx.translate(13, Y((ymin + ymax) / 2)); ctx.rotate(-Math.PI / 2); ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y, P };
+}
+function samples(f, t0, t1) {
+  const pts = [];
+  for (let t = t0; t <= t1 + 1e-9; t += (t > 79.5 && t < 84) || (t > 119.5) ? 0.01 : 0.1) pts.push([t, f(t)]);
+  if (pts.length && pts[pts.length - 1][0] < t1) pts.push([t1, f(t1)]);
+  return pts;
+}
+
+// ---------------- state ----------------
+let T = 10, DT = 1, view = 1, playing = false, last = 0;
+const tSl = $('tSl'), dSl = $('dSl');
+
+const STAGES = [['A', 0, 'jumps'], ['B', 4.5, ''], ['C', 40, ''], ['D', 80, 'parachute opens'], ['', 100, 'under the parachute'], ['', 120, 'lands']];
+STAGES.forEach(([L, t, txt]) => {
+  const b = document.createElement('button'); b.className = 'pill';
+  b.innerHTML = (L ? `<b>${L}</b> ` : '') + `${t} s` + (txt ? ` · ${txt}` : '');
+  b.onclick = () => { stop(); setT(t); }; $('pills').appendChild(b);
+});
+
+// ---------------- tab 1 drawing ----------------
+function drawVT() {
+  const { ctx, w, h } = prep($('vt'));
+  const { X, Y } = frame(ctx, w, h, 0, 60, 10, 'Velocity in m/s');
+  const curve = samples(vel, 0, T_STOP);
+  ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(60), X(130) - X(0), Y(0) - Y(60)); ctx.clip();
+
+  if ($('cCount').checked) {        // area built from strips, height at each strip's middle
+    ctx.lineWidth = 1; ctx.strokeStyle = C['--area-line'];
+    for (let a = 0; a < T - 1e-9; a += DT) {
+      const b = Math.min(a + DT, T), vm = vel((a + b) / 2);
+      ctx.fillStyle = 'rgba(226,201,160,.55)';
+      ctx.fillRect(X(a), Y(vm), X(b) - X(a), Y(0) - Y(vm));
+      ctx.strokeRect(X(a), Y(vm), X(b) - X(a), Y(0) - Y(vm));
+    }
+  } else if ($('cArea').checked && T > 0) {
+    ctx.fillStyle = 'rgba(226,201,160,.7)';
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0));
+    samples(vel, 0, T).forEach(([t, v]) => ctx.lineTo(X(t), Y(v)));
+    ctx.lineTo(X(T), Y(0)); ctx.closePath(); ctx.fill();
+  }
+  if ($('cStrip').checked && T < T_STOP) {
+    const t1 = Math.min(T + DT, T_STOP);
+    ctx.fillStyle = 'rgba(192,98,42,.38)'; ctx.strokeStyle = C['--ek']; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(T), Y(0));
+    samples(vel, T, t1).forEach(([t, v]) => ctx.lineTo(X(t), Y(v)));
+    ctx.lineTo(X(t1), Y(0)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // the curve
+  ctx.strokeStyle = C['--ink-black']; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  ctx.beginPath(); curve.forEach(([t, v], i) => i ? ctx.lineTo(X(t), Y(v)) : ctx.moveTo(X(t), Y(v))); ctx.stroke();
+
+  // tangent and rise/run triangle
+  if ($('cGrad').checked && T <= T_LAND) {
+    const v0 = vel(T), a = acc(T);
+    ctx.strokeStyle = C['--res']; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(X(T - 15), Y(v0 - 15 * a)); ctx.lineTo(X(T + 15), Y(v0 + 15 * a)); ctx.stroke();
+    ctx.setLineDash([]);
+    const run = 10, rise = a * run;
+    if (Math.abs(rise) <= 50 && Math.abs(rise) >= 1 && T - run / 2 >= 0 && T + run / 2 <= 130) {
+      // rise/run triangle centred on the point, under the tangent
+      const xa = T - run / 2, xb = T + run / 2, ya = v0 - rise / 2, yb = v0 + rise / 2;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(X(xa), Y(ya)); ctx.lineTo(X(xb), Y(ya)); ctx.lineTo(X(xb), Y(yb)); ctx.stroke();
+      ctx.font = '600 12px Inter, sans-serif';
+      const label = (txt, x, y, align) => {
+        ctx.textAlign = align; ctx.textBaseline = 'middle';
+        const wd = ctx.measureText(txt).width, x0 = align === 'center' ? x - wd / 2 : x;
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x0 - 3, y - 8, wd + 6, 16);
+        ctx.fillStyle = C['--res']; ctx.fillText(txt, x, y);
+      };
+      label('run 10 s', X(T), Y(ya) + (rise > 0 ? 11 : -11), 'center');
+      label(`rise ${fmt(rise)} m/s`, X(xb) + 6, Y(v0), 'left');
+    }
+  }
+  ctx.restore();
+
+  // letters
+  ctx.font = '600 13px Merriweather, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [['A', 0, 0, 10, -12], ['B', 4.5, vel(4.5), -12, -4], ['C', 40, vel(40), 0, -14], ['D', 80, vel(80), 10, -14]].forEach(([L, t, v, dx, dy]) => {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = C['--gray-mid']; ctx.lineWidth = 1;
+    ctx.fillRect(X(t) + dx - 8, Y(v) + dy - 9, 16, 18); ctx.strokeRect(X(t) + dx - 8, Y(v) + dy - 9, 16, 18);
+    ctx.fillStyle = C['--ink-black']; ctx.fillText(L, X(t) + dx, Y(v) + dy + 1);
+  });
+  // marker
+  ctx.fillStyle = C['--res']; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(X(T), Y(vel(T)), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+}
+
+function drawAlt() {
+  const { ctx, w, h } = prep($('alt'));
+  const top = 34, gnd = h - 44, x0 = 34, x1 = w - 12;
+  const sky = ctx.createLinearGradient(0, top, 0, gnd); sky.addColorStop(0, '#e6eff8'); sky.addColorStop(1, '#f7fbff');
+  ctx.fillStyle = sky; ctx.fillRect(x0, top, x1 - x0, gnd - top);
+  ctx.fillStyle = '#7d9b5a'; ctx.fillRect(x0, gnd, x1 - x0, 8);
+  // scale
+  ctx.fillStyle = C['--gray-mid']; ctx.font = '11px Inter, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#d6cbb8'; ctx.lineWidth = 1;
+  for (let hh = 0; hh <= 4000; hh += 1000) {
+    const y = gnd - (hh / H) * (gnd - top);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + 6, y); ctx.stroke();
+    ctx.fillText(hh === 0 ? '0' : `${hh / 1000}k`, x0 - 4, y);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = C['--ink-black'];
+  ctx.fillText('height in m', (x0 + x1) / 2, h - 18);
+  // plane
+  ctx.fillStyle = C['--gray-mid'];
+  ctx.beginPath(); ctx.ellipse((x0 + x1) / 2 + 8, top - 14, 22, 5, 0, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillRect((x0 + x1) / 2 + 2, top - 24, 6, 10);
+  // fallen so far = the shaded area
+  const d = dist(T), y = top + (d / H) * (gnd - top), cx = (x0 + x1) / 2 + 6;
+  ctx.fillStyle = 'rgba(226,201,160,.8)'; ctx.fillRect(cx - 12, top, 24, y - top);
+  ctx.strokeStyle = C['--area-line']; ctx.strokeRect(cx - 12, top, 24, y - top);
+  // skydiver
+  ctx.fillStyle = C['--res']; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, Math.min(y, gnd - 5), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  if (T >= T_OPEN && T < T_STOP) {
+    ctx.strokeStyle = C['--ek']; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(cx, y - 8, 11, Math.PI, 2 * Math.PI); ctx.stroke();
+  }
+}
+
+// ---------------- tab 2 drawing ----------------
+function drawAT() {
+  const { ctx, w, h } = prep($('at'));
+  const { X, Y } = frame(ctx, w, h, -15, 12, 5, 'Acceleration in m/s²');
+  ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(12), X(130) - X(0), Y(-15) - Y(12)); ctx.clip();
+  ctx.strokeStyle = C['--res']; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  samples(t => Math.max(acc(t), -40), 0, T_LAND).forEach(([t, a], i) => i ? ctx.lineTo(X(t), Y(a)) : ctx.moveTo(X(t), Y(a)));
+  ctx.lineTo(X(T_LAND), Y(0)); ctx.lineTo(X(130), Y(0));
+  ctx.stroke(); ctx.restore();
+  // off-scale label for the opening
+  ctx.fillStyle = C['--res']; ctx.font = '600 11.5px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(`↓ off the scale: ${fmt(acc(T_OPEN), 0)} m/s² at 80 s`, X(81.5), Y(-13.2));
+  ctx.fillStyle = C['--gray-mid']; ctx.font = '11.5px Inter, sans-serif';
+  ctx.fillText('above 0: speeding up', X(92), Y(9)); ctx.fillText('below 0: slowing down', X(92), Y(-5.5));
+  // marker
+  const a = Math.max(acc(Math.min(T, T_LAND)), -15);
+  ctx.fillStyle = C['--res']; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(X(T), Y(T >= T_LAND ? 0 : a), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+}
+
+function drawFBD() {
+  const { ctx, w, h } = prep($('fbd'));
+  const cx = 130, cy = 190, SCALE = 110 / W, CAP = 150;
+  ctx.fillStyle = '#f3f7fc'; ctx.fillRect(0, 0, w, h);
+  const open = T >= T_OPEN;
+  // parachute
+  if (open) {
+    ctx.fillStyle = C['--ek-soft'] || '#F6E1D3'; ctx.strokeStyle = C['--ek']; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy - 70, 60, Math.PI, 2 * Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1; ctx.beginPath();
+    [-60, -20, 20, 60].forEach(dx => { ctx.moveTo(cx + dx, cy - 70); ctx.lineTo(cx, cy - 18); }); ctx.stroke();
+  }
+  // body
+  ctx.fillStyle = '#3a3a3a';
+  if (open) { ctx.beginPath(); ctx.arc(cx, cy - 22, 8, 0, 2 * Math.PI); ctx.fill(); ctx.fillRect(cx - 6, cy - 14, 12, 30); }
+  else { ctx.beginPath(); ctx.ellipse(cx, cy, 30, 9, 0, 0, 2 * Math.PI); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 36, cy - 2, 8, 0, 2 * Math.PI); ctx.fill();
+         ctx.lineWidth = 4; ctx.strokeStyle = '#3a3a3a'; ctx.beginPath(); ctx.moveTo(cx - 20, cy); ctx.lineTo(cx - 40, cy - 14); ctx.moveTo(cx + 16, cy); ctx.lineTo(cx + 28, cy - 18); ctx.stroke(); }
+  ctx.fillStyle = C['--ink-black']; ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, 2 * Math.PI); ctx.fill();
+
+  const t = Math.min(T, T_LAND);
+  const R = airRes(t), F = W - R;   // F > 0: resultant downwards
+  // weight
+  arrow(ctx, cx - 6, cy, cy + W * SCALE, C['--ep']);
+  ctx.fillStyle = C['--ep']; ctx.font = '600 12.5px Inter, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText('weight', cx - 16, cy + W * SCALE - 14); ctx.fillText(`${big(W)} N`, cx - 16, cy + W * SCALE + 2);
+  // air resistance
+  const rl = R * SCALE;
+  if (rl > 2) {
+    const len = Math.min(rl, CAP);
+    arrow(ctx, cx + 6, cy, cy - len, C['--ek']);
+    const lines = [['air resistance', '600 12.5px Inter, sans-serif'], [`${big(R)} N`, '600 12.5px Inter, sans-serif']];
+    if (rl > CAP) lines.push(['arrow not to scale', '11px Inter, sans-serif']);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    lines.forEach(([txt, font], i) => {
+      ctx.font = font; const y = cy - len + 10 + 16 * i, wd = ctx.measureText(txt).width;
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(cx + 14, y - 8, wd + 6, 16);
+      ctx.fillStyle = C['--ek']; ctx.fillText(txt, cx + 17, y);
+    });
+  }
+  // resultant
+  const rx = 290;
+  ctx.fillStyle = C['--res']; ctx.font = '600 12.5px Inter, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('resultant', rx, 28);
+  if (Math.abs(F) < 5) {
+    ctx.font = '600 15px Inter, sans-serif'; ctx.fillText('0 N', rx, cy); ctx.font = '12px Inter, sans-serif'; ctx.fillText('balanced', rx, cy + 20);
+  } else {
+    const len = Math.min(Math.abs(F) * SCALE, CAP);
+    arrow(ctx, rx, cy, F > 0 ? cy + len : cy - len, C['--res']);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${big(Math.abs(F))} N`, rx, F > 0 ? cy - 14 : cy + 14);
+    ctx.fillText(F > 0 ? 'down' : 'up', rx, F > 0 ? cy - 30 : cy + 30);
+    if (Math.abs(F) * SCALE > CAP) { ctx.font = '11px Inter, sans-serif'; ctx.fillText('not to scale', rx, F > 0 ? cy - 46 : cy + 46); }
+  }
+  ctx.fillStyle = C['--gray-mid']; ctx.font = '11px Inter, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('weight arrow: 110 px = 686 N', 10, h - 12);
+}
+
+// ---------------- text ----------------
+function explain1() {
+  const v = vel(T), a = acc(T), d = dist(T), s = dist(Math.min(T + DT, T_STOP)) - d;
+  const area = `<span class="c-area">Shaded area so far = distance fallen = ${big(d)} m.</span>`;
+  const strip = `<span class="c-strip">The next ${DT} s strip has an area of ${fmt(s, 0)} m: that is how far she drops in those ${DT} s.</span>`;
+  if (T >= T_LAND) return `She lands at 120 s. ${area} The whole area under the graph is the height she jumped from: about <b>${big(H)} m</b>.`;
+  if (T >= T_OPEN && a < -0.3) return `The parachute is open. The line falls steeply: <span class="c-grad">a large negative gradient, ${fmt(a)} m/s²</span>, so she slows down quickly while still moving down. ${strip} ${area}`;
+  if (T >= T_OPEN) return `The line is flat again at 4 m/s: <span class="c-grad">gradient zero, acceleration zero</span>. This is her second terminal velocity, so she drops 4 m every second. ${strip} ${area}`;
+  if (a > 0.3) return `The line slopes upwards: <span class="c-grad">gradient = acceleration = ${fmt(a)} m/s²</span>, so she speeds up. The line curves over, so the gradient gets smaller and the acceleration falls. ${strip} ${area}`;
+  return `The line is flat at 54 m/s: <span class="c-grad">gradient zero, acceleration zero</span>, terminal velocity. 54 m/s means she drops 54 m every second, so every 1 s strip has an area of 54 m. ${strip} ${area}`;
+}
+function explain2() {
+  const t = Math.min(T, T_LAND), R = airRes(t), F = W - R, a = acc(t);
+  const w = `<span class="c-w">weight (${big(W)} N)</span>`, r = `<span class="c-ar">air resistance (${big(R)} N)</span>`;
+  if (T >= T_LAND) return `She has landed: the ground stops her. Under the parachute she was at a steady 4 m/s, with ${r} equal to ${w}.`;
+  if (Math.abs(F) < 5) return `Air resistance equals weight: ${r} = ${w}. The forces are <b>balanced</b>, so the <span class="c-rf">resultant force is zero</span> and the acceleration is zero. She keeps moving at a constant velocity of ${fmt(vel(t), 0)} m/s: terminal velocity (Newton's First Law).`;
+  if (F > 0) return `Weight is bigger than air resistance: <span class="c-rf">resultant = ${big(W)} − ${big(R)} = ${big(F)} N downwards</span>. Acceleration = F ÷ m = ${big(F)} ÷ 70 = <b>${fmt(a)} m/s²</b> downwards, so she speeds up. As she gets faster the air resistance grows, so the resultant force and the acceleration both get smaller.`;
+  return `The parachute makes the air resistance much bigger than the weight: <span class="c-rf">resultant = ${big(R)} − ${big(W)} = ${big(-F)} N upwards</span>. She is still moving down, so an upward resultant slows her down: acceleration = ${fmt(a)} m/s². As she slows, the air resistance falls back towards the weight.`;
+}
+
+// ---------------- update ----------------
+function render() {
+  tSl.value = T; $('tOut').textContent = `${fmt(T, 1)} s`;
+  $('dOut').textContent = `${DT} s`;
+  const v = vel(T), a = T >= T_LAND ? 0 : acc(T), d = dist(T);
+  if (view === 1) {
+    drawVT(); drawAlt();
+    $('r1v').textContent = `${fmt(v)} m/s`;
+    $('r1a').textContent = `${fmt(a)} m/s²`;
+    $('r1sL').textContent = `Drops in the next ${DT} s`;
+    $('r1s').textContent = `${fmt(dist(Math.min(T + DT, T_STOP)) - d, 0)} m`;
+    $('r1d').textContent = `${big(d)} m`;
+    $('r1h').textContent = `${big(H - d)} m`;
+    let sum = 0; for (let x = 0; x < T - 1e-9; x += DT) { const b = Math.min(x + DT, T); sum += vel((x + b) / 2) * (b - x); }
+    $('r1cL').textContent = `${DT} s strips added up`;
+    $('r1c').textContent = `≈ ${big(sum)} m`;
+    $('ex1').innerHTML = explain1();
+  } else {
+    drawFBD(); drawAT();
+    const t = Math.min(T, T_LAND), R = airRes(t), F = W - R;
+    $('r2w').textContent = `${big(W)} N`;
+    $('r2r').textContent = `${big(R)} N`;
+    $('r2f').textContent = Math.abs(F) < 5 ? '0 N' : `${big(Math.abs(F))} N ${F > 0 ? 'down' : 'up'}`;
+    $('r2v').textContent = `${fmt(v)} m/s`;
+    $('r2a').textContent = `${fmt(a)} m/s²`;
+    $('ex2').innerHTML = explain2();
+  }
+}
+function setT(t) { T = Math.max(0, Math.min(120, Math.round(t * 100) / 100)); render(); }
+function setView(n) {
+  view = n; $('view1').hidden = n !== 1; $('view2').hidden = n !== 2;
+  $('tab1').classList.toggle('on', n === 1); $('tab2').classList.toggle('on', n === 2);
+  $('tab1').setAttribute('aria-selected', n === 1); $('tab2').setAttribute('aria-selected', n === 2);
+  render();
+}
+function stop() { playing = false; $('play').textContent = 'Play'; }
+function tick(now) {
+  if (!playing) return;
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  const rate = (T > 79 && T < 84) ? 1 : 6;          // slow motion through the parachute opening
+  T = Math.min(120, T + rate * dt); render();
+  if (T >= 120) { stop(); return; }
+  requestAnimationFrame(tick);
+}
+$('play').onclick = () => {
+  if (playing) { stop(); return; }
+  if (T >= 120) T = 0;
+  playing = true; $('play').textContent = 'Pause'; last = performance.now(); requestAnimationFrame(tick);
+};
+tSl.oninput = () => { stop(); setT(+tSl.value); };
+dSl.oninput = () => { DT = +dSl.value; render(); };
+['cArea', 'cStrip', 'cCount', 'cGrad'].forEach(id => $(id).onchange = render);
+$('tab1').onclick = () => setView(1);
+$('tab2').onclick = () => setView(2);
+window.addEventListener('resize', render);
+
+const hash = location.hash;
+const mt = hash.match(/t=([\d.]+)/); if (mt) T = +mt[1];
+setView(/forces/.test(hash) ? 2 : 1);
+})();
+</script>
+</body>
+</html>
