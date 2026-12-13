@@ -15,6 +15,7 @@
    label = the word "language" in that language (shown on the button). */
 (function () {
   var GAME = !!(document.currentScript && document.currentScript.hasAttribute('data-game'));
+  var HERE = document.currentScript && document.currentScript.src;   /* so autoclick.js is found from any folder */
 
   var LANGS = [
     { code: 'en',    flag: '🇬🇧', name: 'English',    label: 'LANGUAGE' },
@@ -371,4 +372,11 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
+
+  /* the auto clicker sits next to the Language button, so it comes along with it */
+  if (HERE) {
+    var ac = document.createElement('script');
+    ac.src = new URL('autoclick.js', HERE).href;
+    document.head.appendChild(ac);
+  }
 })();

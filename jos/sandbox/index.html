@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../swirl.js"></script>
+<script src="../mods.js" data-game></script><script src="../cursors.js"></script>
+<script src="../lang.js" data-game></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sandbox — Jos' Projects</title>
+<script src="../intro/rawson-intro.js"></script>
+<script src="../hide.js"></script>
+<style>
+  html, body { margin:0; height:100%; background:#1b1e28; overflow:hidden; user-select:none;
+               font-family:Nunito, Arial, sans-serif; }
+  #world { position:fixed; left:0; top:0; image-rendering:pixelated; cursor:crosshair; touch-action:none; }
+  #bar { position:fixed; left:0; right:0; bottom:0; height:190px; background:#11131a;
+         border-top:3px solid #2c3242; color:#fff; display:flex; flex-direction:column; }
+  #top { display:flex; align-items:center; gap:6px; padding:8px 10px 4px; }
+  .tab, .tool { font:inherit; font-weight:800; font-size:.9rem; color:#fff; background:#232838;
+                border:2px solid #2c3242; border-radius:10px; padding:5px 12px; cursor:pointer; }
+  .tab, .tool { white-space:nowrap; padding:5px 8px; flex-shrink:0; }
+  .tool { font-size:.76rem; }
+  .tab { font-size:.85rem; }
+  #tools { gap:4px; }
+  #tabs { display:flex; gap:4px; flex-shrink:0; }
+  #tools { flex-wrap:wrap; justify-content:flex-end; row-gap:4px; }
+  #top { flex-wrap:wrap; row-gap:4px; }
+  .tab.on { background:#3d9595; border-color:#7fe0d0; }
+  .tool.on { background:#2f3650; border-color:#fff; }
+  #energy, #select, #savebtn { margin-left:6px; }
+  #select.on { background:#1e4a6a; border-color:#7fd0ff; }
+  #delall { max-width:170px; overflow:hidden; text-overflow:ellipsis; background:#4a1e24; border-color:#7a2e36; }
+  #energy.on { background:#8a7a10; border-color:#ffe040; }
+  #eyedrop.on { background:#3d6a2a; border-color:#a0f070; }
+  #heat.on { background:#8a2a10; border-color:#ff7a40; }
+  #cold.on { background:#10508a; border-color:#7fd0ff; }
+  #temp { font-weight:800; font-size:.9rem; min-width:64px; text-align:center; flex-shrink:0; }
+  .tab small { opacity:.7; font-weight:700; }
+  #search { margin-left:10px; font:inherit; font-weight:700; font-size:.9rem; width:80px; padding:5px 8px; flex-shrink:1; min-width:50px;
+            border-radius:10px; border:2px solid #2c3242; background:#0b0d12; color:#fff; outline:none; }
+  #search:focus { border-color:#7fe0d0; }
+  #tools { margin-left:auto; display:flex; gap:6px; }
+  #mats { flex:1; display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px;
+          padding:4px 10px 8px; overflow-y:auto; margin-right:330px; }
+  .pickme { width:100%; color:#ffe040; font-weight:800; padding:2px 4px; }
+  .mat.hard { background:#5f6676; }
+  .mat.hard:hover { background:#6d7485; }
+  .mat.hard.on { background:#717a8f; }
+  .mat.no { opacity:.3; pointer-events:none; }
+  .mat { display:flex; align-items:center; gap:6px; padding:4px 11px 4px 6px; border-radius:999px;
+         background:#232838; border:2px solid transparent; cursor:pointer; font-weight:700;
+         font-size:.85rem; color:#fff; }
+  .mat:hover { background:#2a3042; }
+  .mat.on { border-color:#fff; background:#2f3650; }
+  .mat i { width:16px; height:16px; border-radius:5px; display:inline-block; box-shadow:inset 0 0 0 1px rgba(255,255,255,.25); }
+</style>
+</head>
+<body>
+
+<canvas id="world"></canvas>
+
+<div id="bar">
+  <div id="top">
+    <div id="tabs"></div>
+    <input id="search" placeholder="Search..." autocomplete="off">
+    <button class="tool" id="energy">⚡ Energy</button>
+    <button class="tool" id="select">⬚ Move</button>
+    <button class="tool" id="savebtn">💾 Save</button>
+    <button class="tool" id="heat">🔥 Heat</button>
+    <button class="tool" id="cold">❄️ Cold</button>
+    <span id="temp" title="How hot or cold it is where the mouse is">20°C</span>
+    <div id="tools">
+      <button class="tool" id="eyedrop" title="Click a pixel to pick that thing">🎯 Pick</button>
+      <button class="tool" data-brush="2">Small</button>
+      <button class="tool on" data-brush="5">Medium</button>
+      <button class="tool" data-brush="10">Big</button>
+      <button class="tool" id="eraser">Eraser</button>
+      <button class="tool" id="pause">Pause</button>
+      <button class="tool" id="delall"></button>
+      <button class="tool" id="clear">Clear</button>
+      <button class="tool" id="undo">↩ Undo</button>
+    </div>
+  </div>
+  <div id="mats"></div>
+</div>
+
+<a href="../" style="position:fixed;top:12px;left:12px;background:#3d9595;color:white;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.85rem;padding:0.45rem 1.1rem;border-radius:50px;text-decoration:none;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,0.2);" onmouseover="this.style.background='#2d7575'" onmouseout="this.style.background='#3d9595'">← home</a>
+
+<script>
+/* Sandbox — Jos's falling-sand game (started 12 Dec 2026).
+   Pick something from the bar at the bottom, then click and drag on the screen.
+   Every pixel is one grain. Objects pile up, liquids flow, gases float, life moves,
+   and extras stay where you put them. Right-click (or the Eraser) rubs out.
+   12 Dec: at least 50 in every category, more extras, new duplicator. */
+(function () {
+  'use strict';
+
+  var CELL = 4, BAR = 190;
+  var cv = document.getElementById('world'), ctx = cv.getContext('2d');
+  var off = document.createElement('canvas'), octx = off.getContext('2d');
+
+  /* ---------------- All the things ---------------- */
+  var M = [null], ID = {}, CATS = ['Objects', 'Liquids', 'Gases', 'Life', 'Extras'], LIST = {};
+  CATS.forEach(function (c) { LIST[c] = []; });
+  function add(cat, key, name, rgb, kind, o) {
+    var m = { cat: cat, key: key, name: name, rgb: rgb, kind: kind, d: 1, flam: 0, paint: 0.5 };
+    for (var k in o || {}) m[k] = o[k];
+    m.id = M.length; M.push(m); ID[key] = m.id;
+    if (cat) LIST[cat].push(m);
+    return m;
+  }
+  function hexrgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function key(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  function many(cat, kind, base, rows) {
+    rows.forEach(function (r) {
+      var o = {}; for (var k in base) o[k] = base[k];
+      for (var k2 in r[2] || {}) o[k2] = r[2][k2];
+      add(cat, o.key || key(r[0]), r[0], hexrgb(r[1]), o.kind || kind, o);
+    });
+  }
+  /* kinds: powder (falls and piles), liquid (flows), gas (floats), fire, static (stays put),
+     walker, flyer, swimmer, digger, plant, tree, and the extras' own jobs */
+
+  // ---------- Objects: everyday things, as sand ----------
+  many('Objects', 'powder', { d: 3 }, [
+    ['Sand', '#dec478'], ['Red Sand', '#c8643c'], ['Black Sand', '#3a3638'],
+    ['Wood', '#966437', { d: 0.7, flam: 0.04, ash: true }], ['Sawdust', '#d2a96e', { d: 0.5, flam: 0.2, ash: true }],
+    ['Brick', '#ac4834', { slide: 0.3 }], ['Grass', '#52aa3e', { d: 2, flam: 0.15, ash: true }],
+    ['Dirt', '#704c2e', { d: 2.5 }], ['Concrete', '#a0a09e', { d: 3.2, slide: 0.3 }], ['Cement', '#bdbab2', { d: 3 }],
+    ['Stone', '#78787e', { d: 3.5 }], ['Gravel', '#8e8880', { d: 3.3 }], ['Pebbles', '#a89c8c', { d: 3.2 }],
+    ['Clay', '#c07a5a', { d: 2, slide: 0.4 }], ['Snow', '#f0f5ff', { d: 0.9, melts: true }],
+    ['Ice', '#aad7f0', { d: 0.92, melts: true }], ['Salt', '#f5f5ee', { d: 2.2 }], ['Sugar', '#fffae8', { d: 1.6 }],
+    ['Flour', '#f4efe2', { d: 1.5, flam: 0.05 }], ['Rice', '#f2ede0', { d: 1.5 }], ['Coffee Beans', '#4a2c1a', { d: 1.3, flam: 0.05 }],
+    ['Cocoa Powder', '#6b3e26', { d: 1.4 }], ['Glass', '#bee6ec', { d: 2.6, acidProof: true }],
+    ['Iron', '#70747e', { d: 7, metal: true }], ['Steel', '#9aa2ac', { d: 7.8, metal: true }],
+    ['Gold', '#e8be34', { d: 19, acidProof: true }], ['Silver', '#c8ccd4', { d: 10.5 }], ['Copper', '#c4703c', { d: 9, metal: true }],
+    ['Aluminium', '#d0d4d8', { d: 2.7 }], ['Coal', '#2c2c2e', { d: 1.4, flam: 0.02, burnLong: true }],
+    ['Charcoal', '#1e1c1c', { d: 1.2, flam: 0.03, burnLong: true }], ['Ash', '#989898', { d: 0.6 }],
+    ['Gunpowder', '#48484e', { d: 1.7, flam: 1, explode: 5 }], ['Diamond', '#b4f6ff', { d: 3.5, acidProof: true, sparkle: true }],
+    ['Emerald', '#2ec46a', { d: 2.7, sparkle: true }], ['Ruby', '#e0204c', { d: 4, sparkle: true }],
+    ['Sapphire', '#2a4ce0', { d: 4, sparkle: true }], ['Amethyst', '#9a5ad6', { d: 2.6, sparkle: true }],
+    ['Marble', '#ece8e4', { d: 2.7 }], ['Granite', '#8c7a76', { d: 2.7 }], ['Obsidian', '#1c1426', { d: 2.4, acidProof: true }],
+    ['Chalk', '#fafaf2', { d: 2 }], ['Cotton', '#ffffff', { d: 0.3, flam: 0.3, ash: true }],
+    ['Wool', '#ece6d6', { d: 0.4, flam: 0.15, ash: true }], ['Paper', '#f8f6ee', { d: 0.6, flam: 0.4, ash: true }],
+    ['Cardboard', '#b98c58', { d: 0.7, flam: 0.25, ash: true }], ['Plastic', '#e84c8c', { d: 0.95 }],
+    ['Rubber', '#2a2a30', { d: 1.1, flam: 0.02 }], ['Glitter', '#ff9ef0', { d: 1.2, rainbow: true }],
+    ['Confetti', '#ffd84a', { d: 0.4, rainbow: true }], ['Sprinkles', '#ff6a9a', { d: 1.2, rainbow: true }],
+    ['Cereal', '#e8b052', { d: 0.4, flam: 0.1 }], ['Crumbs', '#c8964e', { d: 0.6 }], ['Hay', '#e2c25a', { d: 0.4, flam: 0.3, ash: true }],
+    ['Dry Leaves', '#b4682a', { d: 0.3, flam: 0.3, ash: true }], ['Bone', '#ece4cc', { d: 1.9 }],
+    ['Shells', '#f2d6c4', { d: 2.5 }], ['Pearls', '#f4f0ff', { d: 2.7, sparkle: true }], ['Rust', '#9a4a24', { d: 5 }],
+    ['Sulfur', '#e8e040', { d: 2, flam: 0.2 }], ['Uranium', '#7cff3a', { d: 19, hot: true, glow: true }],
+    ['Moon Dust', '#c4c4cc', { d: 1.5 }], ['Magic Dust', '#c890ff', { d: 1, sparkle: true, rainbow: true }],
+    ['Cheese', '#ffc83c', { d: 1.1 }], ['Cookie', '#c88a48', { d: 1.1 }], ['Bread', '#e0b47a', { d: 0.3, flam: 0.1 }],
+    ['Candy', '#ff4a7a', { d: 1.5, rainbow: true }], ['Lego', '#e02424', { d: 1.05 }],
+    ['Marbles', '#4ac4ff', { d: 2.5, sparkle: true }], ['Seeds', '#8a6a3a', { d: 1.2 }]
+  ]);
+
+  // ---------- Liquids ----------
+  many('Liquids', 'liquid', { d: 1.02, spread: 3, wet: true }, [
+    ['Water', '#286ede', { d: 1, spread: 4 }], ['Salt Water', '#2a7ac0', { d: 1.03, spread: 4 }],
+    ['Lava', '#ff5c14', { d: 2.5, spread: 1, wet: false, hot: true, glow: true }], ['Magma', '#d23c0a', { d: 2.7, spread: 1, wet: false, hot: true, glow: true }],
+    ['Molten Gold', '#ffbc28', { d: 17, spread: 1, wet: false, hot: true, glow: true }],
+    ['Pee', '#ecdc3c', { d: 1.01, spread: 4 }], ['Acid', '#78ff3c', { d: 1.2, wet: false, acid: true }],
+    ['Milk', '#fafaf4', { d: 1.03 }], ['Slime', '#64de5c', { d: 1.3, spread: 1, wet: false }],
+    ['Oil', '#3e2e1e', { d: 0.8, wet: false, flam: 0.3 }], ['Petrol', '#d8c46a', { d: 0.74, wet: false, flam: 0.9 }],
+    ['Diesel', '#a8903a', { d: 0.83, wet: false, flam: 0.5 }], ['Olive Oil', '#a6a02c', { d: 0.91, wet: false, flam: 0.2 }],
+    ['Honey', '#eca828', { d: 1.4, spread: 1 }], ['Syrup', '#9c4e14', { d: 1.35, spread: 1 }],
+    ['Orange Juice', '#ffa01e'], ['Apple Juice', '#e8c450'], ['Grape Juice', '#6a1e5a'], ['Lemonade', '#f4f2a2'],
+    ['Smoothie', '#e05a8a', { spread: 2 }], ['Tea', '#a0602a'], ['Coffee', '#4a2a16'], ['Hot Chocolate', '#6a3a20', { spread: 2 }],
+    ['Soup', '#d8783a', { spread: 2 }], ['Gravy', '#6e4426', { spread: 1 }], ['Ketchup', '#c81e1e', { d: 1.15, spread: 1 }],
+    ['Mustard', '#e8c020', { d: 1.1, spread: 1 }], ['Mayo', '#f6f0d0', { d: 1.1, spread: 1 }], ['Custard', '#f6d860', { d: 1.1, spread: 1 }],
+    ['Yoghurt', '#f4f4ec', { d: 1.08, spread: 1 }], ['Cream', '#fff8e6'], ['Melted Ice Cream', '#f8c8d8', { spread: 2 }], ['Melted Rubber', '#3a3a42', { d: 1.1, spread: 1, wet: false, flam: 0.02 }],
+    ['Jelly', '#ff3c6a', { d: 1.1, spread: 1, wet: false }], ['Chocolate', '#60381e', { d: 1.3, spread: 2, wet: false }],
+    ['Soda', '#48240e', { spread: 4, fizz: true }], ['Energy Drink', '#b4ff3a', { fizz: true }],
+    ['Mud', '#64462c', { d: 1.6, spread: 1, wet: false }], ['Tar', '#141414', { d: 1.2, spread: 1, wet: false, flam: 0.05 }],
+    ['Glue', '#f0f0f6', { d: 1.1, spread: 1, wet: false }], ['Shampoo', '#6ac8f0', { d: 1.05, spread: 2 }],
+    ['Soap', '#ff9ad8', { d: 1.05, spread: 2, bubbles: true }], ['Bleach', '#e8f0ff', { d: 1.1, wet: false, poison: true }],
+    ['Vinegar', '#e8dcb4'], ['Ink', '#1c1c4a'], ['Red Paint', '#e02828', { spread: 2 }], ['Blue Paint', '#2848e0', { spread: 2 }],
+    ['Yellow Paint', '#f4d020', { spread: 2 }], ['Green Paint', '#28b040', { spread: 2 }],
+    ['Liquid Nitrogen', '#cce8ff', { d: 0.8, spread: 5, wet: false, cold: true }],
+    ['Mercury', '#c0c4ce', { d: 13.5, wet: false }], ['Toxic Waste', '#8cff00', { d: 1.1, wet: false, poison: true, glow: true }],
+    ['Perfume', '#ffb4e6', { d: 0.9 }], ['Nectar', '#ffd25a', { d: 1.3, spread: 1 }], ['Sap', '#c88c2a', { d: 1.3, spread: 1 }],
+    ['Potion', '#a03cff', { glow: true }], ['Rainbow Juice', '#ff4040', { rainbow: true }], ['Slushie', '#3ac8ff', { spread: 2 }]
+  ]);
+
+  // ---------- Gases (all made visible) ----------
+  many('Gases', 'gas', { d: 0.4 }, [
+    ['Steam', '#d2dce8', { d: 0.3, life: [200, 400], condense: true }], ['Smoke', '#525258', { life: [120, 260] }],
+    ['Fire', '#ff8c00', { kind: 'fire', d: 0.01, life: [25, 60], paint: 0.4 }],
+    ['Hydrogen', '#c8e6ff', { d: 0.07, flam: 1, explode: 4 }], ['Oxygen', '#b4dcff', { d: 0.5, oxygen: true }],
+    ['Nitrogen', '#beb4ff', { d: 0.45 }], ['Helium', '#ffbee8', { d: 0.05, fast: true }], ['Neon', '#ff523e', { d: 0.3, glow: true }],
+    ['Argon', '#c47aff', { d: 0.6, glow: true }], ['Krypton', '#e8f0ff', { d: 0.7, glow: true }], ['Xenon', '#7aa8ff', { d: 0.8, glow: true }],
+    ['Radon', '#64ff8c', { d: 0.95, sinks: true, glow: true }], ['Chlorine', '#c0f05c', { d: 0.9, sinks: true, poison: true }],
+    ['Fluorine', '#f0f08c', { d: 0.6, poison: true }], ['Ammonia', '#e8f4c8', { d: 0.3, poison: true }],
+    ['Methane', '#aaffc8', { d: 0.25, flam: 1, explode: 3 }], ['Propane', '#ffd2a0', { d: 0.9, sinks: true, flam: 1, explode: 4 }],
+    ['Butane', '#ffe0b4', { d: 0.9, sinks: true, flam: 1, explode: 3 }], ['Carbon Dioxide', '#a0a0aa', { d: 0.95, sinks: true }],
+    ['Carbon Monoxide', '#8c8c96', { d: 0.4, poison: true }], ['Ozone', '#78c8ff', { d: 0.6 }],
+    ['Sulfur Dioxide', '#e6e66e', { d: 0.9, sinks: true, poison: true }], ['Stink Gas', '#a0c83c', { d: 0.5 }],
+    ['Laughing Gas', '#ffaad2', { d: 0.6 }], ['Nitrogen Dioxide', '#a0502a', { d: 0.8, poison: true }],
+    ['Acetylene', '#e6e6e6', { d: 0.3, flam: 1, explode: 5 }], ['Fart Gas', '#b4a03c', { d: 0.45, flam: 0.6, life: [300, 600] }],
+    ['Cloud', '#f4f6fa', { d: 0.2, cloud: 'water', slow: true }], ['Snow Cloud', '#e6ecf6', { d: 0.2, cloud: 'snow', slow: true }],
+    ['Storm Cloud', '#5a5e6e', { d: 0.2, cloud: 'water', storm: true, slow: true }], ['Fog', '#c8ccd2', { d: 0.35, slow: true, life: [600, 1200] }],
+    ['Mist', '#dce6f0', { d: 0.3, life: [300, 600] }], ['Dust Cloud', '#b4a07a', { d: 0.6, life: [300, 700] }],
+    ['Pollen', '#ffe650', { d: 0.5, life: [400, 900] }], ['Spores', '#a08c6e', { d: 0.5, life: [400, 900] }],
+    ['Glitter Gas', '#ffaaf0', { d: 0.4, rainbow: true, life: [300, 600] }], ['Rainbow Gas', '#ff6464', { d: 0.4, rainbow: true }],
+    ['Plasma', '#c864ff', { d: 0.1, glow: true, hot: true, life: [60, 160] }], ['Dragon Breath', '#ff3c78', { d: 0.2, hot: true, life: [40, 90] }],
+    ['Ghost Gas', '#e6f0ff', { d: 0.1, ghost: true }], ['Bubbles', '#bff0ff', { d: 0.2, life: [100, 300] }],
+    ['Water Vapour', '#e6eef6', { d: 0.3, life: [300, 600], condense: true }], ['Exhaust', '#3c3c40', { d: 0.5, life: [150, 300] }],
+    ['Volcanic Ash', '#646060', { d: 0.6, life: [300, 600] }], ['Perfume Mist', '#ffc8f0', { d: 0.5, life: [300, 600] }],
+    ['Sparkle Gas', '#fffab4', { d: 0.3, sparkle: true }], ['Space Dust', '#6a5a9a', { d: 0.2, sparkle: true }],
+    ['Toxic Gas', '#78ff28', { d: 0.5, poison: true, glow: true }], ['Hot Air', '#ffcca0', { d: 0.15, life: [100, 250] }],
+    ['Cold Air', '#c8e6ff', { d: 0.9, sinks: true, cold: true, life: [200, 400] }], ['Smoke Bomb', '#7a5ab4', { d: 0.4, life: [400, 800] }]
+  ]);
+
+  // ---------- Life ----------
+  var L_ = { d: 1.1, flam: 0.3, paint: 0.02 };
+  many('Life', 'walker', L_, [
+    ['Human', '#ffcda0', { speed: 0.35 }], ['Mouse', '#a0a0aa', { speed: 0.9, eats: ['cheese', 'bread', 'cookie'] }],
+    ['Moose', '#704628', { speed: 0.2 }], ['Ant', '#241818', { speed: 0.7, climber: true, eats: ['sugar', 'crumbs'] }],
+    ['Cat', '#e08a3a', { speed: 0.5, eats: ['mouse', 'fish'] }], ['Dog', '#a0703c', { speed: 0.6 }],
+    ['Cow', '#f0f0f0', { speed: 0.15, eats: ['grass', 'hay'] }], ['Pig', '#ffaab4', { speed: 0.2, eats: ['crumbs', 'cookie', 'bread'] }],
+    ['Sheep', '#f8f4e8', { speed: 0.2, eats: ['grass', 'hay'] }], ['Horse', '#8a5a32', { speed: 0.7, eats: ['hay'] }],
+    ['Chicken', '#fff6e8', { speed: 0.4, eats: ['seeds', 'worm'] }], ['Rabbit', '#d2c8b4', { speed: 0.8, eats: ['grass', 'plant'] }],
+    ['Fox', '#e0601e', { speed: 0.6, eats: ['rabbit', 'chicken', 'mouse'] }], ['Wolf', '#7a7a82', { speed: 0.6, eats: ['sheep', 'rabbit'] }],
+    ['Bear', '#5a3a1e', { speed: 0.3, eats: ['fish', 'honey'] }], ['Deer', '#b4783c', { speed: 0.6 }],
+    ['Lion', '#d8a248', { speed: 0.5, eats: ['zebra', 'deer'] }], ['Tiger', '#f08c1e', { speed: 0.5, eats: ['deer', 'pig'] }],
+    ['Elephant', '#8c8c96', { speed: 0.1 }], ['Giraffe', '#e8b452', { speed: 0.25, eats: ['leaf'] }],
+    ['Zebra', '#dcdcdc', { speed: 0.6 }], ['Monkey', '#8a5a2a', { speed: 0.6, climber: true }],
+    ['Squirrel', '#b46428', { speed: 0.8, climber: true }], ['Snail', '#c8a06a', { speed: 0.05, climber: true }],
+    ['Spider', '#1e1e1e', { speed: 0.5, climber: true, eats: ['fly', 'mosquito'] }], ['Beetle', '#2a4a2a', { speed: 0.3 }],
+    ['Ladybird', '#e01e1e', { speed: 0.3, climber: true }], ['Snake', '#4a8c2a', { speed: 0.4, eats: ['mouse', 'frog'] }],
+    ['Frog', '#3cc83c', { kind: 'swimmer', land: true, speed: 0.5, eats: ['fly', 'mosquito'] }],
+    ['Duck', '#f0e050', { kind: 'swimmer', land: true, d: 0.9, speed: 0.4 }],
+    ['Penguin', '#20202a', { kind: 'swimmer', land: true, speed: 0.3, eats: ['fish'] }],
+    ['Turtle', '#5a8a3a', { kind: 'swimmer', land: true, speed: 0.1 }], ['Crab', '#e0502a', { kind: 'swimmer', land: true, speed: 0.3 }]
+  ]);
+  many('Life', 'flyer', L_, [
+    ['Bee', '#ffdc00', { speed: 0.8 }], ['Bird', '#4682e8', { speed: 0.6, eats: ['worm', 'seeds'] }],
+    ['Butterfly', '#ff78d2', { speed: 0.5 }], ['Fly', '#3a3a3a', { speed: 0.9 }], ['Mosquito', '#6a6a5a', { speed: 0.9 }],
+    ['Bat', '#3a2a3a', { speed: 0.8, eats: ['mosquito', 'fly'] }], ['Owl', '#8c6a4a', { speed: 0.5, eats: ['mouse'] }],
+    ['Eagle', '#5a3a1e', { speed: 0.7, eats: ['fish', 'rabbit'] }], ['Dragonfly', '#28c8c8', { speed: 0.9, eats: ['mosquito'] }],
+    ['Parrot', '#28c83c', { speed: 0.6, eats: ['seeds'] }]
+  ]);
+  many('Life', 'swimmer', L_, [
+    ['Fish', '#ff8c3c', { speed: 0.6 }], ['Shark', '#6a7a8a', { speed: 0.7, eats: ['fish'] }], ['Whale', '#3a4a6a', { speed: 0.2 }],
+    ['Jellyfish', '#ffb4f0', { speed: 0.2 }], ['Octopus', '#c83c6a', { speed: 0.4, eats: ['crab'] }],
+    ['Dolphin', '#8aa0b4', { speed: 0.8, eats: ['fish'] }], ['Seahorse', '#f0a028', { speed: 0.3 }]
+  ]);
+  many('Life', 'digger', L_, [['Worm', '#e88296', { speed: 0.3 }], ['Mole', '#4a3a32', { speed: 0.4, eats: ['worm'] }]]);
+  var P_ = { d: 1.5, flam: 0.1, paint: 0.03 };
+  many('Life', 'plant', P_, [
+    ['Plant', '#3ec83e', { tall: 60 }], ['Flower', '#46b43c', { tall: 10, top: 'petal' }],
+    ['Sunflower', '#3ca03c', { tall: 22, top: 'sunpetal' }], ['Bamboo', '#8cc83c', { tall: 90, fast: true }],
+    ['Cactus', '#3c8c3c', { tall: 14, dry: true, flam: 0.02 }], ['Seaweed', '#2a7a4a', { tall: 50, sea: true }],
+    ['Mushroom', '#e8dcc8', { tall: 4, top: 'cap', dry: true }], ['Vine', '#2e9a2e', { tall: 40, hang: true, dry: true }],
+    ['Moss', '#5a8a3a', { tall: 0, moss: true }]
+  ]);
+  var T_ = { d: 1.5, flam: 0.05, ash: true, paint: 0.004 };
+  many('Life', 'tree', T_, [
+    ['Tree', '#7a5028', { leaf: 'leaf' }], ['Pine Tree', '#5a3a1e', { leaf: 'pineleaf', shape: 'cone' }],
+    ['Palm Tree', '#a07a46', { leaf: 'palmleaf', shape: 'palm' }], ['Birch Tree', '#e8e4dc', { leaf: 'birchleaf' }],
+    ['Apple Tree', '#6a4422', { leaf: 'leaf', fruit: 'apple' }], ['Cherry Tree', '#5a3420', { leaf: 'cherryleaf' }]
+  ]);
+  // hidden helpers (not on the bar)
+  add(null, 'leaf', 'Leaf', [60, 170, 70], 'static', { flam: 0.1 });
+  add(null, 'pineleaf', 'Pine Needles', [30, 100, 50], 'static', { flam: 0.15 });
+  add(null, 'palmleaf', 'Palm Leaf', [90, 190, 60], 'static', { flam: 0.1 });
+  add(null, 'birchleaf', 'Birch Leaf', [150, 210, 80], 'static', { flam: 0.1 });
+  add(null, 'cherryleaf', 'Blossom', [255, 170, 210], 'static', { flam: 0.1 });
+  add(null, 'petal', 'Petal', [255, 80, 160], 'static', { flam: 0.2 });
+  add(null, 'sunpetal', 'Petal', [255, 210, 30], 'static', { flam: 0.2 });
+  add(null, 'cap', 'Mushroom Cap', [220, 40, 40], 'static', { flam: 0.1 });
+  add(null, 'apple', 'Apple', [220, 30, 30], 'powder', { d: 1.2 });
+  add(null, 'spark', 'Spark', [255, 255, 255], 'gas', { d: 0.01, life: [20, 50], rainbow: true, fast: true });
+  add(null, 'rocket', 'Rocket', [255, 255, 200], 'rocket', {});
+  add(null, 'bolt', 'Lightning', [255, 255, 160], 'static', {});
+
+  // ---------- Extras: these stay where you put them, and acid cannot hurt them ----------
+  many('Extras', 'static', { paint: 1, solid: true }, [
+    ['___ Generator', '#9a9aa8', { job: 'gen' }], ['___ Deleter', '#c83c3c', { job: 'del' }], ['Deleter', '#7a1e2a', { job: 'erase', key: 'plaindeleter' }], ['Everything', '#ffffff', { everything: true }],
+    ['Border', '#5c5c68', { tough: true }], ['Black', '#000000', { tough: true }],
+    ['Glass Wall', '#bee6ec'], ['Metal Wall', '#8a929c'], ['Brick Wall', '#9c4030'], ['Stone Wall', '#6a6a70'],
+    ['Wood Wall', '#8a5a2e', { flam: 0.03, ash: true }], ['Ice Wall', '#aad7f0', { melts: true }],
+    ['Diamond Wall', '#b4f6ff', { tough: true, sparkle: true }], ['Rainbow Wall', '#ff4040', { rainbow: true }],
+    ['Lamp', '#fff6b4', { job: 'lamp' }],
+    ['Wire', '#7a4a24', { job: 'wire' }], ['Battery', '#3cc83c', { job: 'battery' }],
+    ['Duplicator', '#ff00ff', { job: 'dup' }],
+    ['Portal 1', '#00a0ff', { job: 'portal', to: 'portal2' }], ['Portal 2', '#ff8c00', { job: 'portal', to: 'portal1' }],
+    ['Portal 3', '#28e05a', { job: 'portal', to: 'portal4' }], ['Portal 4', '#b43cff', { job: 'portal', to: 'portal3' }],
+    ['Teleporter', '#40ffe0', { job: 'teleport', glow: true }], ['Mutator', '#ff40a0', { job: 'mutate', rainbow: true }],
+    ['Incinerator', '#ff2828', { job: 'burn', glow: true }], ['Void', '#140a1e', { job: 'void', tough: true }],
+    ['Drain', '#3a4450', { job: 'drain' }], ['Vacuum', '#5a6a7a', { job: 'vacuum' }], ['Sponge', '#f0e060', { job: 'sponge' }],
+    ['Bug Zapper', '#64a0ff', { job: 'zap', glow: true }],
+    ['Heater', '#ff7a50', { job: 'heat', hot: true }], ['Freezer', '#78dcff', { job: 'freeze', cold: true }],
+    ['Fan Up', '#b4c8dc', { job: 'fan', dir: [0, -1] }], ['Fan Down', '#a0b4c8', { job: 'fan', dir: [0, 1] }],
+    ['Fan Left', '#c8d2dc', { job: 'fan', dir: [-1, 0] }], ['Fan Right', '#dce6f0', { job: 'fan', dir: [1, 0] }],
+    ['Conveyor Left', '#46464e', { job: 'conveyor', dir: -1 }], ['Conveyor Right', '#52525a', { job: 'conveyor', dir: 1 }],
+    ['Bouncer', '#ff6ab4', { job: 'bounce' }], ['Magnet', '#d22828', { job: 'magnet' }],
+    ['Black Hole', '#0a0010', { job: 'blackhole', tough: true }], ['White Hole', '#f8f8ff', { job: 'whitehole', glow: true }],
+    ['Grower', '#64ff64', { job: 'grow' }],
+    ['TNT', '#d21e1e', { job: 'bomb', boom: 8 }], ['Bomb', '#28282e', { job: 'bomb', boom: 5 }],
+    ['Nuke', '#d2d228', { job: 'bomb', boom: 30 }], ['Mine', '#5a5a3a', { job: 'mine', boom: 6 }],
+    ['Firework', '#ff3c8c', { job: 'firework' }], ['Lightning', '#ffffa0', { job: 'lightning', paint: 0.05 }],
+    ['Water Tap', '#3c78dc', { job: 'source', src: 'water' }], ['Lava Tap', '#c84614', { job: 'source', src: 'lava' }],
+    ['Sand Tap', '#c8aa64', { job: 'source', src: 'sand' }], ['Gunpowder Tap', '#5a5a62', { job: 'source', src: 'gunpowder', rate: 0.15 }], ['Oil Tap', '#4a3a2a', { job: 'source', src: 'oil' }],
+    ['Milk Tap', '#e6e6e0', { job: 'source', src: 'milk' }], ['Slime Tap', '#50b44a', { job: 'source', src: 'slime' }],
+    ['Rain Maker', '#8ab4e6', { job: 'source', src: 'water', rate: 0.03 }], ['Snow Maker', '#dce6f0', { job: 'source', src: 'snow', rate: 0.03 }],
+    ['Torch', '#ffb43c', { job: 'source', src: 'fire', up: true, rate: 0.3, glow: true }],
+    ['Steam Vent', '#8c96a0', { job: 'source', src: 'steam', up: true }], ['Smoke Machine', '#46464c', { job: 'source', src: 'smoke', up: true }],
+    ['Bubble Maker', '#a0e6ff', { job: 'source', src: 'bubbles', up: true }],
+    ['Volcano', '#7a2a0a', { job: 'source', src: 'lava', up: true, rate: 0.4 }], ['Geyser', '#5a8ab4', { job: 'source', src: 'water', up: true, rate: 0.4 }],
+    ['Gold Mine', '#9a7a28', { job: 'source', src: 'gold', rate: 0.05 }], ['Seed Spitter', '#6a8a3a', { job: 'source', src: 'plant', rate: 0.01 }],
+    ['Beehive', '#e6b428', { job: 'source', src: 'bee', rate: 0.004, any: true }], ['Ant Hill', '#8a5a32', { job: 'source', src: 'ant', rate: 0.004, any: true }],
+    ['Mouse Hole', '#3a2a22', { job: 'source', src: 'mouse', rate: 0.003, any: true }], ['Bird Nest', '#a07a46', { job: 'source', src: 'bird', rate: 0.003, any: true }],
+    ['Fish Egg', '#ffc8a0', { job: 'source', src: 'fish', rate: 0.003, any: true }], ['House', '#c8643c', { job: 'source', src: 'human', rate: 0.002, any: true }]
+  ]);
+
+  /* Water Bubble (13 Dec): the bubbles you see inside water. Bubbles can only be placed in water, and hot water makes them.
+     They rise to the top and pop, and the water comes back, so no water is lost. Not on the bar; you get them by placing Bubbles. */
+  add(null, 'waterbubble', 'Bubbles', hexrgb('#cdf4ff'), 'gas', { d: 0.2, inWater: true });
+  /* Electrified ___ (13 Dec): only shows up in Extras after you Pick electrified water. It draws that water with energy in it.
+     As soon as you pick something else, it disappears from Extras again. */
+  var ELEC = add(null, 'electrified', 'Electrified Water', hexrgb('#286ede'), 'liquid', { job: 'elec', base: 0 });
+  var FIRE = ID.fire, SMOKE = ID.smoke, STEAM = ID.steam, ASH = ID.ash, WATER = ID.water, STONE = ID.stone;
+  /* Machines that need energy (from a Battery through Wire, or the Energy button) before they start */
+  ['fanup', 'fandown', 'fanleft', 'fanright', 'conveyorleft', 'conveyorright', 'heater', 'freezer', 'lamp',
+   'magnet', 'bugzapper', 'teleporter', 'mutator', 'bouncer',
+   // 13 Dec, Jos: every real-life machine needs a Battery too (touching it, or joined to it by Wire)
+   'incinerator', 'vacuum', 'watertap', 'lavatap', 'sandtap', 'gunpowdertap', 'oiltap', 'milktap', 'slimetap',
+   'rainmaker', 'snowmaker', 'smokemachine', 'bubblemaker'].forEach(function (k) { M[ID[k]].power = true; });
+  var RANDOMS = LIST.Objects.concat(LIST.Liquids).map(function (m) { return m.id; });
+  var IN_EVERY = []; RANDOMS.forEach(function (id) { IN_EVERY[id] = true; });
+
+  /* ---------------- The world grid ---------------- */
+  var ROOM = 20;   // room temperature, °C
+  var W = 0, H = 0, T, S, Lf, C, stamp, PW, TP, img, buf, tick = 0;   // TP = temperature of each spot, in °C
+  var sources = [], sourcesNext = [];
+  var exits = {}, exitsNext = {};
+  function makeWorld() {
+    var nW = Math.max(40, Math.floor(innerWidth / CELL)), nH = Math.max(30, Math.floor((innerHeight - BAR) / CELL));
+    var nT = new Uint16Array(nW * nH), nS = new Int8Array(nW * nH), nL = new Uint16Array(nW * nH), nC = new Uint8Array(nW * nH);
+    if (T) for (var y = 0; y < Math.min(H, nH); y++) for (var x = 0; x < Math.min(W, nW); x++) {
+      var a = (y + H - Math.min(H, nH)) * W + x, b = (y + nH - Math.min(H, nH)) * nW + x;   // keep the bottom
+      nT[b] = T[a]; nS[b] = S[a]; nL[b] = Lf[a]; nC[b] = C[a];
+    }
+    W = nW; H = nH; T = nT; S = nS; Lf = nL; C = nC; stamp = new Uint32Array(W * H); PW = new Uint32Array(W * H); sources = [];
+    TP = new Float32Array(W * H).fill(ROOM);
+    off.width = W; off.height = H;
+    img = octx.createImageData(W, H); buf = new Uint32Array(img.data.buffer);
+    cv.width = W * CELL; cv.height = H * CELL;
+    ctx.imageSmoothingEnabled = false;
+  }
+  addEventListener('resize', makeWorld);
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function chance(p) { return Math.random() < p; }
+  function set(j, id) {
+    T[j] = id; C[j] = rnd(4); S[j] = 0; stamp[j] = tick;
+    var m = M[id]; Lf[j] = m && m.life ? m.life[0] + rnd(m.life[1] - m.life[0]) : 0;
+  }
+  function swap(i, j) {
+    var a = T[i]; T[i] = T[j]; T[j] = a;
+    a = S[i]; S[i] = S[j]; S[j] = a;
+    a = Lf[i]; Lf[i] = Lf[j]; Lf[j] = a;
+    a = C[i]; C[i] = C[j]; C[j] = a;
+    stamp[i] = tick; stamp[j] = tick;
+  }
+  function moveTo(j, e) {   // move whatever is in j to e (e must be empty)
+    T[e] = T[j]; S[e] = S[j]; Lf[e] = Lf[j]; C[e] = C[j]; stamp[e] = tick; T[j] = 0;
+  }
+  function kindOf(t) { return M[t].kind; }
+  function fluid(t) { var k = M[t].kind; return k === 'liquid' || k === 'gas' || k === 'fire'; }
+  function movable(t) { return t && M[t].cat !== 'Extras' && M[t].kind !== 'static'; }
+  function extra(t) { return t && M[t].cat === 'Extras'; }
+  function isLife(t) { return t && M[t].cat === 'Life'; }
+  /* can thing t move into cell j? Only if it is empty, or a lighter liquid or gas */
+  function canEnter(t, j) {
+    var o = T[j];
+    if (!o) return true;
+    if (M[o].inWater) return false;   // water can't push bubbles around; they move by themselves
+    return fluid(o) && M[o].d < M[t].d;
+  }
+  function tryMove(i, x, y, dx, dy) {
+    var nx = x + dx, ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return -1;
+    var j = ny * W + nx;
+    if (canEnter(T[i], j)) {
+      swap(i, j);
+      if (dy > 0 && T[i] && M[T[i]].kind === 'liquid') splash(i, x, y);   // something sank into a liquid
+      return j;
+    }
+    return -1;
+  }
+  /* Splash (13 Dec): when something drops into water, the water it pushes out goes to the sides (and up a bit),
+     like a real splash, instead of jumping on top of the thing that fell in. */
+  function splash(i, x, y) {
+    var d0 = chance(0.5) ? 1 : -1;
+    for (var k = 1; k <= 4; k++) for (var s2 = 0; s2 < 2; s2++) {
+      var d = s2 ? -d0 : d0, nx = x + d * k;
+      if (nx < 0 || nx >= W) continue;
+      var ny = chance(0.4) && y > 0 ? y - 1 : y, e = ny * W + nx;
+      if (!T[e]) { moveTo(i, e); S[e] = d; return; }
+    }
+  }
+  var N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  var N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  function nb(x, y, d) { var nx = x + d[0], ny = y + d[1]; return (nx < 0 || ny < 0 || nx >= W || ny >= H) ? -1 : ny * W + nx; }
+  function randomEmpty(x, y) { var d = N4[rnd(4)], j = nb(x, y, d); return j >= 0 && !T[j] ? j : -1; }
+
+  /* ---------------- Fire, heat, cold and explosions ---------------- */
+  function ignite(j) {
+    var m = M[T[j]], x = j % W, y = (j / W) | 0;
+    if (m.explode) { explode(x, y, m.explode); return; }
+    if (m.job === 'firework') { set(j, ID.rocket); Lf[j] = 25 + rnd(25); return; }
+    var ash = m.ash;
+    set(j, FIRE);
+    if (m.burnLong) Lf[j] = 200 + rnd(200);
+    if (ash) S[j] = 1;   // leaves ash behind
+  }
+  function explode(cx, cy, r) {
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue;
+      var x = cx + dx, y = cy + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      var j = y * W + x, t = T[j];
+      if (t && M[t].tough) continue;
+      if (t && (M[t].explode || M[t].boom) && !(dx === 0 && dy === 0)) { set(j, FIRE); Lf[j] = 2; continue; }  // chain reaction
+      if (t && M[t].job === 'firework') { ignite(j); continue; }
+      if (t && M[t].cat === 'Extras') continue;   // everything else in Extras can't be blown up
+      if (chance(0.6)) { set(j, FIRE); Lf[j] = 10 + rnd(25); } else T[j] = 0;
+    }
+  }
+  var COOLS_TO = { lava: 'stone', magma: 'obsidian', moltengold: 'gold', meltedrubber: 'rubber' };
+  function heatUp(i, x, y) {   // hot things: melt, boil, burn and cook what they touch
+    var me = M[T[i]];
+    for (var k = 0; k < 4; k++) {
+      var j = nb(x, y, N4[k]); if (j < 0 || !T[j]) continue;
+      var o = M[T[j]];
+      if (COOLS_TO[me.key] && o.wet) { set(j, STEAM); set(i, ID[COOLS_TO[me.key]]); return; }
+      if (o.key === 'sand' && chance(0.01)) { set(j, ID.glass); continue; }
+      if (o.melts) set(j, WATER);
+      else if (o.wet && chance(0.3)) set(j, STEAM);
+      else if ((o.flam || o.job === 'firework') && chance(0.5)) ignite(j);
+      else if (o.cat === 'Life') set(j, ASH);
+    }
+  }
+  function coolDown(i, x, y) {   // cold things: freeze what they touch
+    for (var k = 0; k < 4; k++) {
+      var j = nb(x, y, N4[k]); if (j < 0 || !T[j]) continue;
+      var o = M[T[j]];
+      if (o.wet && o.kind === 'liquid') set(j, ID.ice);
+      else if (o.key === 'steam' || o.key === 'watervapour') set(j, WATER);
+      else if (COOLS_TO[o.key]) set(j, ID[COOLS_TO[o.key]]);
+      else if (o.kind === 'fire') T[j] = 0;
+    }
+  }
+  function poison(x, y) {
+    for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && isLife(T[j]) && M[T[j]].kind !== 'tree' && M[T[j]].kind !== 'plant') set(j, ASH); }
+  }
+
+  /* ---------------- How each kind of thing moves ---------------- */
+  function inside(x, y) { return x >= 0 && y >= 0 && x < W && y < H; }
+  /* Belt sides: every space that isn't belt gets a number for the area it is in. An area that doesn't reach the edge of
+     the screen is the inside of a closed conveyor loop. Worked out again every 15 frames. */
+  var REG = null, REGIN = [], RSTK = null;
+  function regions() {
+    var n = W * H, id = 0, i, j, sp;
+    if (!REG || REG.length !== n) { REG = new Int32Array(n); RSTK = new Int32Array(n); }
+    REG.fill(-1); REGIN = [];
+    for (var s0 = 0; s0 < n; s0++) {
+      if (REG[s0] !== -1 || (T[s0] && M[T[s0]].job === 'conveyor')) continue;
+      var edge = false; sp = 0; RSTK[sp++] = s0; REG[s0] = id;
+      while (sp) {
+        i = RSTK[--sp]; var x = i % W, y = (i / W) | 0;
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true;
+        for (var k = 0; k < 4; k++) {
+          var nx = x + N4[k][0], ny = y + N4[k][1];
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          j = ny * W + nx;
+          if (REG[j] !== -1 || (T[j] && M[T[j]].job === 'conveyor')) continue;
+          REG[j] = id; RSTK[sp++] = j;
+        }
+      }
+      REGIN[id++] = !edge;
+    }
+  }
+  function inLoop(j) { return REG && REG[j] >= 0 && REGIN[REG[j]]; }
+  function sameSide(a, b) { return !REG || REG[a] === REG[b] || REG[a] < 0 || REG[b] < 0; }
+  function nearBelt(x, y) {   // is a conveyor touching this spot?
+    for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && M[T[j]].job === 'conveyor') return true; }
+    return false;
+  }
+  function gripped(x, y) {   // touching a conveyor that is running: it holds on, so the belt can carry it round
+    for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && M[T[j]].job === 'conveyor' && on(j)) return true; }
+    return false;
+  }
+  function powder(i, x, y, m) {
+    if (gripped(x, y)) return;
+    if (tryMove(i, x, y, 0, 1) >= 0) return;
+    var under = nb(x, y, [0, 1]);
+    if (under >= 0 && T[under] && M[T[under]].job === 'conveyor') return;   // grips the belt instead of sliding off (so it can go uphill)
+    if (m.slide !== undefined && Math.random() > m.slide) return;
+    var d = chance(0.5) ? 1 : -1;
+    if (tryMove(i, x, y, d, 1) >= 0) return;
+    tryMove(i, x, y, -d, 1);
+  }
+  function liquid(i, x, y, m) {
+    if (tryMove(i, x, y, 0, 1) >= 0) return;
+    var d = S[i] || (S[i] = chance(0.5) ? 1 : -1);
+    if (tryMove(i, x, y, d, 1) >= 0) return;
+    if (tryMove(i, x, y, -d, 1) >= 0) return;
+    var cx = x, ci = i;
+    for (var k = 0; k < m.spread; k++) {
+      var nx = cx + d;
+      if (nx < 0 || nx >= W) { S[ci] = -d; return; }
+      var j = y * W + nx;
+      if (canEnter(T[ci], j)) { swap(ci, j); ci = j; cx = nx; }
+      else { if (k === 0) S[ci] = -d; return; }
+    }
+  }
+  function gasEnter(t, j, down) {
+    var o = T[j];
+    if (!o) return true;
+    var k = M[o].kind;
+    if (k === 'liquid') return !down;                           // bubbles rise through liquids
+    if (k !== 'gas' && k !== 'fire') return false;
+    return down ? M[o].d < M[t].d : M[o].d > M[t].d;           // light gas floats above heavy gas
+  }
+  function gas(i, x, y, m) {
+    if (m.inWater) {   // a bubble in water. Lf counts how many frames old it is.
+      if (Lf[i] < 60000) Lf[i]++;
+      if (Lf[i] === 1) { S[i] = 6 + rnd(19); return; }   // just made: wait 0.1 to 0.4 seconds
+      if (--S[i] > 0) return;
+      S[i] = 6 + rnd(19);   // moves again after a random 0.1 to 0.4 seconds
+      var up = nb(x, y, [0, -1]);
+      if (up >= 0 && T[up] && M[T[up]].inWater) return;   // another bubble is in the way: wait
+      if (up < 0 || !T[up] || M[T[up]].kind !== 'liquid') { if (Lf[i] >= 60) set(i, WATER); return; }   // at the top: pop (after at least 1 second)
+      var go = nb(x, y, [rnd(3) - 1, -1]);   // up one, and randomly left, right or straight
+      if (go < 0 || !T[go] || M[T[go]].kind !== 'liquid') go = up;
+      swap(i, go);
+      return;
+    }
+    if (m.life && --Lf[i] <= 0) {
+      if (m.condense && chance(0.3)) set(i, WATER); else T[i] = 0;
+      return;
+    }
+    if (m.slow && chance(0.8)) return;
+    var tries = m.fast ? 2 : 1;
+    for (var n = 0; n < tries; n++) {
+      var up = m.sinks ? 1 : -1;
+      var dx = rnd(3) - 1, dy = chance(0.75) ? up : 0;
+      if (dx === 0 && dy === 0) dx = chance(0.5) ? 1 : -1;
+      var nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return;
+      var j = ny * W + nx;
+      if (gasEnter(T[i], j, dy > 0)) { swap(i, j); i = j; x = nx; y = ny; } else return;
+    }
+  }
+  function fire(i, x, y) {
+    if (--Lf[i] <= 0 || Lf[i] > 60000) {
+      if (S[i] === 1 && chance(0.5)) set(i, ASH);
+      else if (chance(0.4)) set(i, SMOKE);
+      else T[i] = 0;
+      return;
+    }
+    for (var k = 0; k < 4; k++) {
+      var j = nb(x, y, N4[k]); if (j < 0 || !T[j]) continue;
+      var o = M[T[j]];
+      if (o.wet) { set(j, STEAM); T[i] = 0; return; }
+      if (o.oxygen) { set(j, FIRE); Lf[j] = 40 + rnd(40); continue; }
+      if (o.melts) { set(j, WATER); continue; }
+      if (o.job === 'firework') { ignite(j); continue; }
+      if (o.flam && chance(o.flam)) ignite(j);
+    }
+    if (T[i] === FIRE) gas(i, x, y, M[FIRE]);   // the fire may have blown itself up
+  }
+  function acid(i, x, y) {
+    var j = nb(x, y, N4[rnd(4)]); if (j < 0 || !T[j]) return;
+    var o = M[T[j]];
+    if (o.acid || o.acidProof || o.tough || o.cat === 'Extras' || o.kind === 'gas' || o.kind === 'fire') return;
+    T[j] = 0;
+    if (chance(0.25)) T[i] = 0;
+  }
+  function rocket(i, x, y) {
+    if (--Lf[i] <= 0 || Lf[i] > 60000 || y === 0 || T[(y - 1) * W + x]) {   // bang!
+      T[i] = 0;
+      for (var n = 0; n < 40; n++) {
+        var a = Math.random() * 6.283, r = Math.random() * 8;
+        var j = nb(x, y, [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)]);
+        if (j >= 0 && !T[j]) { set(j, ID.spark); C[j] = rnd(4); }
+      }
+      return;
+    }
+    var up = (y - 1) * W + x;
+    swap(i, up);
+    if (chance(0.5)) { set(i, ID.spark); Lf[i] = 6; }
+  }
+
+  /* ---------------- Life ---------------- */
+  function eat(i, x, y, m) {
+    if (!m.eats) return;
+    var j = nb(x, y, N8[rnd(8)]);
+    if (j >= 0 && T[j] && m.eats.indexOf(M[T[j]].key) > -1) T[j] = 0;
+  }
+  function walker(i, x, y, m) {
+    eat(i, x, y, m);
+    if (tryMove(i, x, y, 0, 1) >= 0) return;
+    if (Math.random() > m.speed) return;
+    var d = S[i] || (S[i] = chance(0.5) ? 1 : -1);
+    if (chance(0.01)) { S[i] = -d; return; }
+    var nx = x + d;
+    if (nx < 0 || nx >= W) { S[i] = -d; return; }
+    var j = y * W + nx;
+    if (!T[j] || kindOf(T[j]) === 'gas') { swap(i, j); return; }
+    var up = m.climber ? 3 : 1;
+    for (var h = 1; h <= up; h++) {
+      if (y - h < 0 || T[(y - h) * W + x]) break;
+      if (!T[(y - h) * W + nx]) { swap(i, (y - h) * W + nx); return; }
+    }
+    S[i] = -d;
+  }
+  function flyer(i, x, y, m) {
+    eat(i, x, y, m);
+    if (Math.random() > m.speed) return;
+    var nx = x + rnd(3) - 1, ny = y + rnd(3) - 1;
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return;
+    var j = ny * W + nx;
+    if (!T[j] || kindOf(T[j]) === 'gas') swap(i, j);
+  }
+  function swimmer(i, x, y, m) {
+    var inWater = false;
+    for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && M[T[j]].wet) { inWater = true; break; } }
+    if (!inWater) {
+      if (m.land) { walker(i, x, y, m); return; }
+      if (++Lf[i] > 600) { set(i, ASH); return; }   // a fish out of water does not last long
+      powder(i, x, y, m); return;
+    }
+    Lf[i] = 0;
+    eat(i, x, y, m);
+    if (Math.random() > m.speed) return;
+    var t = nb(x, y, N8[rnd(8)]);
+    if (t >= 0 && T[t] && M[T[t]].wet) swap(i, t);
+  }
+  var SOFT = { dirt: 1, mud: 1, sand: 1, grass: 1, clay: 1, redsand: 1, blacksand: 1 };
+  function digger(i, x, y, m) {
+    eat(i, x, y, m);
+    if (tryMove(i, x, y, 0, 1) >= 0) return;
+    if (Math.random() > m.speed) return;
+    var t = nb(x, y, N8[rnd(8)]);
+    if (t >= 0 && (!T[t] || SOFT[M[T[t]].key])) swap(i, t);
+  }
+  function plant(i, x, y, m) {
+    if (m.moss) {   // moss creeps over things
+      if (chance(0.01)) {
+        var e = nb(x, y, N8[rnd(8)]);
+        if (e >= 0 && !T[e]) {
+          var ex = e % W, ey = (e / W) | 0, touch = false;
+          for (var q = 0; q < 4; q++) { var s = nb(ex, ey, N4[q]); if (s >= 0 && T[s] && T[s] !== T[i] && !fluid(T[s])) touch = true; }
+          if (touch) set(e, T[i]);
+        }
+      }
+      return;
+    }
+    if (Lf[i] === 0) {   // a seed: fall until it lands
+      if (!m.hang && tryMove(i, x, y, 0, 1) >= 0) return;
+      Lf[i] = 1;
+    }
+    var dir = m.hang ? 1 : -1;
+    if (m.sea) {   // seaweed grows up through water
+      if (S[i] === 2 || !chance(0.03)) return;
+      var w = nb(x, y, [chance(0.2) ? rnd(3) - 1 : 0, -1]);
+      if (w >= 0 && T[w] && M[T[w]].wet && Lf[i] < m.tall) { set(w, T[i]); Lf[w] = Lf[i] + 1; }
+      S[i] = 2; return;
+    }
+    if (m.dry) {
+      if (S[i] !== 2 && chance(0.02)) S[i] = 1;
+    } else {
+      for (var k = 0; k < 4; k++) {   // drink water that touches it
+        var j = nb(x, y, N4[k]);
+        if (j >= 0 && T[j] && M[T[j]].wet && chance(m.fast ? 0.2 : 0.05)) { T[j] = 0; S[i] = 1; break; }
+      }
+    }
+    if (S[i] !== 1) return;
+    // pass the water up to the tip, then grow
+    var nxt = nb(x, y, [0, dir]);
+    if (nxt >= 0 && T[nxt] === T[i]) { S[nxt] = 1; S[i] = 0; return; }
+    if (Lf[i] >= m.tall) {
+      S[i] = 2;
+      if (m.top) for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var p = nb(x, y, [a, b - 1]); if (p >= 0 && !T[p]) set(p, ID[m.top]);
+      }
+      return;
+    }
+    var dx = !m.top && chance(0.15) ? (chance(0.5) ? -1 : 1) : 0;
+    var g = nb(x, y, [dx, dir]);
+    if (g >= 0 && !T[g]) { set(g, T[i]); Lf[g] = Lf[i] + 1; S[i] = 0; }
+    else S[i] = 2;
+  }
+  function tree(i, x, y, m) {
+    if (Lf[i] === 0) {
+      if (tryMove(i, x, y, 0, 1) >= 0) return;
+      Lf[i] = 1;
+    }
+    var top = 14 + C[i] * 5;
+    if (S[i] || !chance(0.05)) return;
+    if (Lf[i] < top) {
+      var g = y > 0 ? (y - 1) * W + x : -1;
+      if (g >= 0 && !T[g]) { set(g, T[i]); Lf[g] = Lf[i] + 1; C[g] = C[i]; }
+      S[i] = 2;
+      return;
+    }
+    var r = 4 + C[i], leaf = ID[m.leaf];
+    for (var dy = -r * 2; dy <= r; dy++) for (var dx = -r * 2; dx <= r * 2; dx++) {
+      var inside;
+      if (m.shape === 'cone') inside = dy <= 0 && dy >= -r * 2 && Math.abs(dx) <= (r * 2 + dy) / 2 + 1;
+      else if (m.shape === 'palm') inside = (dy === -1 && Math.abs(dx) <= r + 2) || (dy === 0 && (Math.abs(dx) === r + 2 || Math.abs(dx) === r + 3)) || (dy === -2 && Math.abs(dx) <= 2);
+      else inside = dx * dx + (dy + r - 1) * (dy + r - 1) <= r * r;
+      if (!inside || chance(0.12)) continue;
+      var j = nb(x, y, [dx, dy]);
+      if (j >= 0 && !T[j]) set(j, m.fruit && chance(0.08) ? ID[m.fruit] : leaf);
+    }
+    S[i] = 2;
+  }
+
+  /* ---------------- Extras ---------------- */
+  var JOBS = {
+    /* Duplicator: whatever touches it goes through to the other side, and a copy comes out with it */
+    dup: function (i, x, y) {
+      var k = rnd(4), j = nb(x, y, N4[k]);
+      if (j < 0 || !movable(T[j]) || stamp[j] === tick) return;
+      var d = [-N4[k][0], -N4[k][1]], cx = x, cy = y;
+      while (true) {   // walk through the duplicator to its far side
+        var n = nb(cx, cy, d); if (n < 0) return;
+        if (T[n] === T[i]) { cx += d[0]; cy += d[1]; continue; }
+        if (T[n]) return;
+        var t = T[j];
+        moveTo(j, n);
+        var side = chance(0.5) ? [d[1], d[0]] : [-d[1], -d[0]];
+        var c = nb(cx + d[0], cy + d[1], side);
+        if (c < 0 || T[c]) c = nb(cx + d[0], cy + d[1], [-side[0], -side[1]]);
+        if (c >= 0 && !T[c]) { set(c, t); S[c] = S[n]; }
+        return;
+      }
+    },
+    /* Portals come in pairs: the 1st Portal 1 you draw joins the 1st Portal 2, the 2nd joins the 2nd, and so on
+       (the pair number is kept in Lf). They work both ways. Things keep going the same way they went in. */
+    portal: function (i, x, y, m) {
+      (exitsNext[m.key + ':' + Lf[i]] = exitsNext[m.key + ':' + Lf[i]] || []).push(i);
+      var out = exits[m.to + ':' + Lf[i]]; if (!out || !out.length) return;
+      for (var k = 0; k < 4; k++) {
+        var j = nb(x, y, N4[k]);
+        if (j < 0 || !movable(T[j]) || stamp[j] === tick) continue;
+        var d = [-N4[k][0], -N4[k][1]], o = M[T[j]], kind = o.kind, goingIn;
+        if (kind === 'gas' || kind === 'fire') goingIn = d[1] === -1;               // gases go in from below
+        else if (kind === 'flyer') goingIn = true;
+        else if (kind === 'walker' || kind === 'swimmer' || kind === 'digger') goingIn = d[1] === 1 || (d[1] === 0 && d[0] === S[j]);
+        else goingIn = d[1] === 1;                                                  // everything else falls in from above
+        if (!goingIn) continue;
+        for (var n = 0; n < 4; n++) {
+          var q = out[rnd(out.length)], e = nb(q % W, (q / W) | 0, d);
+          if (e >= 0 && !T[e]) { moveTo(j, e); break; }
+        }
+      }
+    },
+    teleport: function (i, x, y) {
+      var j = nb(x, y, N4[rnd(4)]); if (j < 0 || !movable(T[j])) return;
+      for (var n = 0; n < 10; n++) { var e = rnd(W * H); if (!T[e]) { moveTo(j, e); return; } }
+    },
+    mutate: function (i, x, y) {
+      var j = nb(x, y, N4[rnd(4)]);
+      if (j >= 0 && movable(T[j]) && chance(0.1)) set(j, RANDOMS[rnd(RANDOMS.length)]);
+    },
+    burn: function (i, x, y) { for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && movable(T[j]) && kindOf(T[j]) !== 'fire') { set(j, FIRE); } } },
+    erase: function (i, x, y) { for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && !extra(T[j])) T[j] = 0; } },   // Deleter: whatever touches it is gone
+    void: function (i, x, y) { for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && movable(T[j])) T[j] = 0; } },
+    drain: function (i, x, y) { for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && kindOf(T[j]) === 'liquid') T[j] = 0; } },
+    vacuum: function (i, x, y) { for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && (kindOf(T[j]) === 'gas' || kindOf(T[j]) === 'fire')) T[j] = 0; } },
+    sponge: function (i, x, y) { var j = nb(x, y, N4[rnd(4)]); if (j >= 0 && T[j] && kindOf(T[j]) === 'liquid' && chance(0.5)) T[j] = 0; },
+    zap: function (i, x, y) { for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && isLife(T[j])) set(j, ASH); } },
+    heat: function (i, x, y) { heatUp(i, x, y); },
+    freeze: function (i, x, y) { coolDown(i, x, y); },
+    fan: function (i, x, y, m) {
+      if (!chance(0.5)) return;
+      for (var k = Lf[i] || 10; k >= 1; k--) {   // how far it blows: the Fan power slider, 10 to 100 pixels
+        var j = nb(x, y, [m.dir[0] * k, m.dir[1] * k]), e = nb(x, y, [m.dir[0] * (k + 1), m.dir[1] * (k + 1)]);
+        if (j >= 0 && e >= 0 && movable(T[j]) && !T[e] && stamp[j] !== tick) moveTo(j, e);
+      }
+    },
+    conveyor: function (i, x, y, m) {   // moves everything sitting on it, the whole pile together (13 Dec)
+      var sp = Lf[i] || 15;   // speed in pixels a second (the Conveyor speed slider); its stripes move at the same speed
+      if (Math.floor(tick * sp / 60) === Math.floor((tick - 1) * sp / 60)) return;
+      /* 13 Dec, Jos: a belt is one loop going round, like a real belt.
+         Conveyor Left goes round anticlockwise: its top goes left, left side down, bottom right, right side up.
+         Upside down it goes the other way, so INSIDE a closed loop everything is reversed (the inside of the
+         bottom goes right, just like the outside of the bottom). Things never cross through a belt to the other side. */
+      for (var f = 0; f < 3; f++) {
+        var n = f === 0 ? [-1, 0] : f === 1 ? [1, 0] : [0, 1];
+        var jx = x + n[0], jy = y + n[1];
+        if (!inside(jx, jy)) continue;
+        var s0 = jy * W + jx;
+        if (!movable(T[s0]) || stamp[s0] === tick) continue;
+        var sg = m.dir * (inLoop(s0) ? -1 : 1);   // which way round, for this side of the belt
+        var tx = sg < 0 ? n[1] : -n[1], ty = sg < 0 ? -n[0] : n[0];
+        var ax = jx + tx, ay = jy + ty;
+        if (!inside(ax, ay)) continue;
+        var a = ay * W + ax;
+        if (!T[a] && nearBelt(ax, ay) && sameSide(s0, a)) { moveTo(s0, a); continue; }      // along the belt
+        var bx = ax - n[0], by = ay - n[1], b2 = by * W + bx;                               // round a corner
+        if (!T[a] && inside(bx, by) && !T[b2] && sameSide(s0, b2)) { moveTo(s0, b2); continue; }
+        if (T[a] && M[T[a]].job === 'conveyor') {                                            // the belt bulges out: step round it
+          var cx2 = ax + n[0], cy2 = ay + n[1], c2 = cy2 * W + cx2;
+          if (inside(cx2, cy2) && !T[c2] && sameSide(s0, c2)) moveTo(s0, c2);
+        }
+      }
+      var j = nb(x, y, [0, -1]);
+      if (j < 0 || !movable(T[j]) || stamp[j] === tick) return;
+      var d = m.dir * (inLoop(j) ? -1 : 1);   // the top of a belt goes left, but inside a loop it is the belt's underside: right
+      var run = [j], cx = x, row = y - 1, climb = -1;   // the row of things on the belt, from here to the front
+      while (run.length < 200) {
+        cx += d; if (cx < 0 || cx >= W) return;
+        var k = row * W + cx;
+        if (!T[k]) {   // the space in front is empty
+          if (!nearBelt(cx, row) && row + 1 < H && !T[k + W] && nearBelt(cx, row + 1) && sameSide(j, k + W)) climb = k + W;   // round the corner, down the side
+          break;
+        }
+        if (M[T[k]].job === 'conveyor') {   // the belt goes uphill here: climb up it, however many pixels
+          var c = k;
+          while (c >= W && T[c] && M[T[c]].job === 'conveyor') c -= W;
+          if (c >= 0 && !T[c] && sameSide(j, c)) { climb = c; break; }
+          return;
+        }
+        if (!movable(T[k]) || stamp[k] === tick) return;
+        run.push(k);
+      }
+      for (var q = run.length - 1; q >= 0; q--) {   // front first, so each one moves into the space left by the one ahead
+        var from = run[q], to = q === run.length - 1 && climb >= 0 ? climb : from + d;
+        moveTo(from, to);
+        if (to !== from + d) continue;   // it climbed: anything on top of it just falls
+        var up = from - W;   // whatever is stacked on top rides along too
+        while (up >= 0 && movable(T[up]) && stamp[up] !== tick && !T[up + d]) { moveTo(up, up + d); up -= W; }
+      }
+    },
+    bounce: function (i, x, y) {
+      var j = nb(x, y, [0, -1]); if (j < 0 || !movable(T[j]) || stamp[j] === tick) return;
+      var best = -1;
+      for (var h = 2; h <= 14; h++) { var e = nb(x, y, [0, -h]); if (e < 0 || T[e]) break; best = e; }
+      if (best >= 0) moveTo(j, best);
+    },
+    magnet: function (i, x, y) {
+      for (var n = 0; n < 10; n++) {
+        var dx = rnd(25) - 12, dy = rnd(25) - 12, j = nb(x, y, [dx, dy]);
+        if (j < 0 || !T[j] || !M[T[j]].metal) continue;
+        var e = nb(x, y, [dx - Math.sign(dx), dy - Math.sign(dy)]);
+        if (e >= 0 && !T[e]) moveTo(j, e);
+      }
+    },
+    blackhole: function (i, x, y) {
+      for (var n = 0; n < 25; n++) {
+        var dx = rnd(31) - 15, dy = rnd(31) - 15, j = nb(x, y, [dx, dy]);
+        if (j < 0 || !movable(T[j])) continue;
+        if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) { T[j] = 0; continue; }
+        var e = nb(x, y, [dx - Math.sign(dx), dy - Math.sign(dy)]);
+        if (e >= 0 && !T[e]) moveTo(j, e);
+      }
+    },
+    whitehole: function (i, x, y) { if (chance(0.1)) { var e = randomEmpty(x, y); if (e >= 0) set(e, RANDOMS[rnd(RANDOMS.length)]); } },
+    grow: function (i, x, y) {
+      for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && T[j] && kindOf(T[j]) === 'plant' && S[j] !== 2) S[j] = 1; }
+    },
+    bomb: function (i, x, y, m) {
+      for (var k = 0; k < 4; k++) {
+        var j = nb(x, y, N4[k]);
+        if (j >= 0 && T[j] && (kindOf(T[j]) === 'fire' || M[T[j]].hot)) { T[i] = 0; explode(x, y, m.boom); return; }
+      }
+    },
+    mine: function (i, x, y, m) {
+      for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && isLife(T[j])) { T[i] = 0; explode(x, y, m.boom); return; } }
+    },
+    firework: function () {},
+    del: function (i, x, y) {   // when its block touches it, every one of that block in the world is deleted
+      var t = Lf[i]; if (!t) return;
+      if (M[t].everything) {   // Everything Deleter: any of the White Hole's things touching it deletes ALL of them
+        for (var q = 0; q < 4; q++) {
+          var h = nb(x, y, N4[q]);
+          if (h >= 0 && T[h] && IN_EVERY[T[h]]) { for (var b = 0; b < W * H; b++) if (IN_EVERY[T[b]]) T[b] = 0; return; }
+        }
+        return;
+      }
+      for (var k = 0; k < 4; k++) {
+        var j = nb(x, y, N4[k]);
+        if (j >= 0 && T[j] === t) { for (var a = 0; a < W * H; a++) if (T[a] === t) T[a] = 0; return; }
+      }
+    },
+    gen: function (i, x, y) {   // makes its thing: gases and fire go up, everything else comes out the bottom
+      var t = Lf[i]; if (!t || !M[t]) return;
+      var every = M[t].everything;
+      var per = (1 / 60) / delayOf(S[i]), n = Math.floor(per) + (chance(per % 1) ? 1 : 0);   // how many this step
+      var up = M[t].kind === 'gas' || M[t].kind === 'fire' ? -1 : 1;
+      for (var k = 0; k < n && k < 400; k++) {
+        if (every) t = RANDOMS[rnd(RANDOMS.length)];
+        var e = k === 0 ? nb(x, y, [0, up]) : nb(x, y, [rnd(5) - 2, up * (1 + rnd(4))]);   // fast ones spray out
+        if (M[t].cat === 'Extras') {   // Extras don't fall, so they grow in a line, one after another
+          var d = 1; e = nb(x, y, [0, d]);
+          while (e >= 0 && T[e] === t) e = nb(x, y, [0, ++d]);
+        }
+        if (e >= 0 && !T[e]) { set(e, t); if (M[t].cat === 'Life') S[e] = chance(0.5) ? 1 : -1; }
+      }
+    },
+    wire: function () {}, battery: function () {}, lamp: function () {},
+    lightning: function (i, x, y) {   // one zap from the sky, straight down
+      T[i] = 0;
+      for (var yy = y + 1; yy < H; yy++) {
+        var j = yy * W + x + (chance(0.3) ? rnd(3) - 1 : 0);
+        if (j < 0 || j >= W * H) break;
+        if (T[j] && !fluid(T[j])) {
+          var o = M[T[j]];
+          if (o.flam) ignite(j); else if (o.cat !== 'Extras' && !o.tough) { set(j, FIRE); }
+          explode(j % W, yy, 2);
+          break;
+        }
+        set(j, ID.bolt); Lf[j] = 4 + rnd(4);
+      }
+    },
+    source: function (i, x, y, m) {
+      if (!chance(m.rate || 0.3)) return;
+      var e = m.any ? randomEmpty(x, y) : nb(x, y, [m.up ? 0 : 0, m.up ? -1 : 1]);
+      if (e >= 0 && !T[e]) { set(e, ID[m.src]); if (M[ID[m.src]].cat === 'Life') S[e] = chance(0.5) ? 1 : -1; }
+    }
+  };
+
+  /* ---------------- Energy: Battery -> Wire -> machine ----------------
+     S = 5 on a wire or machine means the Energy button charged it, so it stays on. */
+  var CHARGED = 5;
+  function boomable(m) { return m.job === 'bomb' || m.job === 'mine' || m.job === 'firework' || m.explode; }
+  function setOff(j) {   // energy reached an explosive
+    var m = M[T[j]], x = j % W, y = (j / W) | 0;
+    if (m.job === 'firework') { ignite(j); return; }
+    T[j] = 0; explode(x, y, m.boom || m.explode || 4);
+  }
+  /* ---------- What energy does to things ----------
+     Metals, watery liquids and the glowing gases carry energy like Wire.
+     Watery liquids touching Wire or a Battery split into Hydrogen and Oxygen bubbles (Salt Water makes Chlorine).
+     Glowing gases (Neon, Argon...) light up while energy goes through them, like a neon sign. */
+  ['iron', 'steel', 'gold', 'silver', 'copper', 'aluminium', 'mercury', 'moltengold'].forEach(function (k) { if (ID[k]) M[ID[k]].cond = true; });
+  ['neon', 'argon', 'krypton', 'xenon', 'helium'].forEach(function (k) { if (ID[k]) { M[ID[k]].cond = true; M[ID[k]].neon = true; } });
+  M.forEach(function (m) { if (m && m.wet && m.cat === 'Liquids') m.cond = true; });
+  var SHOCK = { oxygen: 'ozone', nitrogen: 'nitrogendioxide', sand: 'glass', redsand: 'glass', blacksand: 'glass',
+                cloud: 'stormcloud', rust: 'iron', snowcloud: 'stormcloud' };
+  var zapQ = [];
+  function splitWater(j) {
+    var salty = T[j] === ID.saltwater;
+    set(j, chance(0.67) ? ID.hydrogen : salty ? ID.chlorine : ID.oxygen);
+  }
+  function shocked(j, strong) {   // energy touching something that doesn't carry it
+    var m = M[T[j]];
+    if (boomable(m)) { if (strong || m.kind !== 'gas') setOff(j); return; }   // wires set off bombs; gas needs the Energy button's spark
+    if (m.cat === 'Extras') return;
+    if (m.flam && strong) { ignite(j); return; }   // the Energy button is a spark: things that burn catch fire
+    if (isLife(T[j])) { if (strong || chance(0.05)) set(j, ASH); return; }
+    if (m.melts) { if (strong || chance(0.02)) set(j, WATER); return; }
+    var to = SHOCK[m.key];
+    if (to && ID[to]) { if (strong || chance(0.01)) set(j, ID[to]); return; }
+    if (strong && m.kind === 'gas' && m.key !== 'plasma' && chance(0.3)) set(j, ID.plasma);
+  }
+  function powerUp() {
+    var q = [], hit = [], split = [];
+    sources.forEach(function (i) { if (T[i] && (M[T[i]].job === 'battery' || S[i] === CHARGED)) { PW[i] = tick; q.push(i); } });
+    zapQ.forEach(function (i) { if (T[i] && M[T[i]].cond && PW[i] !== tick) { PW[i] = tick; q.push(i); if (M[T[i]].wet && chance(0.05)) split.push(i); } });
+    zapQ = [];
+    while (q.length) {
+      var i = q.pop(), x = i % W, y = (i / W) | 0;
+      if (!T[i]) continue;
+      var me = M[T[i]], electrode = me.job === 'wire' || me.job === 'battery', conducts = electrode || me.cond;
+      if (!conducts && !me.power) continue;
+      for (var k = 0; k < 4; k++) {
+        var j = nb(x, y, N4[k]); if (j < 0 || !T[j] || PW[j] === tick) continue;
+        var m = M[T[j]];
+        if (!conducts) {   // a machine shares its energy with the rest of the same machine
+          if (T[j] === T[i]) { PW[j] = tick; q.push(j); }
+          continue;
+        }
+        if (m.job === 'wire' || m.power || m.cond) {
+          PW[j] = tick; q.push(j);
+          if (electrode && m.wet && chance(0.02)) split.push(j);   // bubbles form where the wire goes into the water
+        }
+        else hit.push(j);
+      }
+    }
+    split.forEach(function (j) { if (T[j] && M[T[j]].wet) splitWater(j); });
+    hit.forEach(function (j) { if (T[j] && PW[j] !== tick) shocked(j, false); });
+  }
+  /* Energy in water (13 Dec): where Energy touches water it goes yellow. The energy then spreads through the water,
+     and about 1 in 5 bits of energised water shows a yellow dot. It stays there forever. */
+  function wetLiquid(j) { return T[j] && M[T[j]].wet && M[T[j]].kind === 'liquid'; }
+  var front = [];   // the edge of the spreading energy
+  function energise(j, dot) { C[j] |= 8; if (dot || chance(0.04)) C[j] |= 16; front.push(j); }
+  function spreadFront() {   // energy races through the water: 3 pixels further every frame (a whole screen in about 2 seconds)
+    for (var ring = 0; ring < 3 && front.length; ring++) {
+      var now = front; front = [];
+      for (var q = 0; q < now.length; q++) {
+        var i = now[q], x = i % W, y = (i / W) | 0;
+        for (var k = 0; k < 4; k++) { var j = nb(x, y, N4[k]); if (j >= 0 && !(C[j] & 8) && wetLiquid(j)) energise(j, false); }
+      }
+    }
+  }
+  function shockTouching(i, x, y) {   // energised water sets off bombs (Nukes too) and zaps living things it touches
+    var j = nb(x, y, N4[rnd(4)]);
+    if (j < 0 || !T[j]) return;
+    var m = M[T[j]];
+    if (boomable(m) && m.kind !== 'gas') setOff(j);
+    else if (isLife(T[j]) && chance(0.05)) set(j, ASH);
+  }
+  function spreadEnergy(i, x, y) {   // slowly reaches new water poured in later
+    if (!chance(0.02)) return;
+    var j = nb(x, y, N4[rnd(4)]);
+    if (j >= 0 && T[j] && !(C[j] & 8) && M[T[j]].wet && M[T[j]].kind === 'liquid') energise(j, false);
+  }
+  function zap(j) {   // the Energy button touching something
+    if (!T[j]) return;
+    var m = M[T[j]];
+    if (m.job === 'wire' || m.power) S[j] = CHARGED;
+    else if (m.cond) zapQ.push(j);
+    else shocked(j, true);
+  }
+
+  /* ---------------- One step of the whole world ---------------- */
+  function step() {
+    tick++;
+    exitsNext = {};
+    sourcesNext = [];
+    powerUp();
+    spreadFront();
+    if (tick % 15 === 0 || !REG || REG.length !== W * H) regions();
+    for (var y = H - 1; y >= 0; y--) {
+      var ltr = chance(0.5);
+      for (var k = 0; k < W; k++) {
+        var x = ltr ? k : W - 1 - k, i = y * W + x, t = T[i];
+        if (!t || stamp[i] === tick) continue;
+        var m = M[t];
+        if (m.poison) poison(x, y);
+        switch (m.kind) {
+          case 'powder':
+            if (m.kind0 === 'static') { hardJob(i, x, y, t, m); if (T[i] !== t) break; }   // a hard thing made to fall still does its job
+            if (m.melts) for (var q = 0; q < 4; q++) { var h = nb(x, y, N4[q]); if (h >= 0 && T[h] && M[T[h]].hot) { set(i, WATER); break; } }
+            if (m.hot) heatUp(i, x, y);
+            if (T[i] === t) powder(i, x, y, m);
+            break;
+          case 'liquid':
+            if (m.hot) heatUp(i, x, y);
+            else if (m.cold) { coolDown(i, x, y); if (chance(0.002)) { set(i, ID.nitrogen); break; } }
+            else if (m.acid) acid(i, x, y);
+            else if (m.key === 'water' && chance(0.002)) { var dd = nb(x, y, N4[rnd(4)]); if (dd >= 0 && T[dd] === ID.dirt) { set(dd, ID.mud); T[i] = 0; } }
+            if (C[i] & 8) { spreadEnergy(i, x, y); shockTouching(i, x, y); }
+            if ((m.fizz && chance(0.003)) || (m.bubbles && chance(0.006))) { var b = nb(x, y, [0, -1]); if (b >= 0 && !T[b]) set(b, ID.bubbles); }
+            if (T[i] === t) liquid(i, x, y, m);
+            break;
+          case 'gas':
+            if (m.hot) heatUp(i, x, y);
+            if (m.cold) coolDown(i, x, y);
+            if (m.cloud && chance(m.storm ? 0.006 : 0.003)) {
+              var below = nb(x, y, [0, 1]);
+              if (below >= 0 && !T[below]) set(below, ID[m.cloud]);
+              if (m.storm && chance(0.02)) { JOBS.lightning(i, x, y); break; }
+            }
+            if (T[i] === t) gas(i, x, y, m);
+            break;
+          case 'fire': fire(i, x, y); break;
+          case 'rocket': rocket(i, x, y); break;
+          case 'walker': walker(i, x, y, m); break;
+          case 'flyer': flyer(i, x, y, m); break;
+          case 'swimmer': swimmer(i, x, y, m); break;
+          case 'digger': digger(i, x, y, m); break;
+          case 'plant': plant(i, x, y, m); break;
+          case 'tree': tree(i, x, y, m); break;
+          case 'static': hardJob(i, x, y, t, m); break;
+        }
+      }
+    }
+    exits = exitsNext;
+    sources = sourcesNext;
+  }
+
+  /* ---------------- Heat and Cold (13 Dec, Jos's idea) ----------------
+     Every spot has a temperature. Hold Heat or Cold down on an area: it goes up (or down) 5°C every 2 seconds you hold it.
+     Hot: ice and snow melt at 0°C, water boils at 100°C, rubber melts at 180°C, grass and other burnable things catch fire at 300°C,
+          sand turns to glass at 1700°C, gold melts at 1064°C, stone melts into lava at 1200°C.
+     Cold: the opposite. Water freezes below 0°C, steam turns back into water, fire goes out, lava turns to stone.
+     Left alone, an area slowly goes back to room temperature. */
+  var MELT_AT = { rubber: [180, 'meltedrubber'], gold: [1064, 'moltengold'], sand: [1700, 'glass'] };
+  /* Heat spreads (13 Dec). Hot things (lava, magma, fire, a Heater that is on) keep their spot hot, and the heat travels
+     to the spots next to them. Metal carries heat fastest, so a metal pan on lava gets hot and heats the water in it.
+     Liquids carry heat quite well, solids slowly, and air hardly at all (and air cools down fast). */
+  var KC = null, WL = null, AIRY = null, DT = null;
+  function conductOf(m) {
+    if (!m) return 0.01;
+    if (m.metal || /metal|iron|steel|copper|silver|alumin/.test(m.key) || (m.cond && m.kind !== 'liquid' && m.kind !== 'gas')) return 0.2;
+    if (m.kind === 'liquid') return 0.22;
+    if (m.kind === 'gas' || m.kind === 'fire') return 0.01;
+    return 0.03;
+  }
+  function sourceTemp(m, i) {   // how hot (or cold) a thing keeps its own spot, or NaN if it doesn't
+    if (m.kind === 'fire') return 700;
+    if (m.power && !on(i)) return NaN;
+    if (m.hot) return m.key === 'heater' ? 250 : m.key === 'magma' ? 1300 : 1100;
+    if (m.cold) return m.key === 'liquidnitrogen' ? -196 : -40;
+    return NaN;
+  }
+  function held(i) {   // is this spot under the mouse while Heat or Cold is held down?
+    if (!(down && heatMode && !rubber)) return false;
+    var hx = i % W - lastX, hy = ((i / W) | 0) - lastY;
+    return hx * hx + hy * hy <= brush * brush;
+  }
+  /* Water shares heat with itself quickly (so the whole pan warms up together), but takes it in from the pan slowly,
+     and hardly loses any to the air. That gives: quiet for about 5 s, then a few bubbles, more and more, then boiling at about 20 s. */
+  function pairK(i, j, ki) {
+    var a = T[i], b = T[j], k = Math.min(ki, KC[b]);
+    if (WL[a] !== WL[b]) k = Math.min(k, AIRY[WL[a] ? b : a] ? 0.0003 : 0.011);
+    return k;
+  }
+  function temperature() {
+    var n = W * H, i, j, k, f;
+    if (!KC) {
+      KC = M.map(conductOf);
+      WL = M.map(function (m) { return m && m.wet && m.kind === 'liquid' ? 1 : 0; });   // water-like liquids
+      AIRY = M.map(function (m) { return !m || m.kind === 'gas' || m.kind === 'fire' ? 1 : 0; });
+    }
+    if (!DT || DT.length !== n) DT = new Float32Array(n);
+    DT.fill(0);
+    for (i = 0; i < n; i++) {   // heat flows from hot spots to cooler spots next door
+      var ti = TP[i], ki = KC[T[i]], x = i % W;
+      if (x < W - 1) { j = i + 1; k = pairK(i, j, ki); f = k * (TP[j] - ti); DT[i] += f; DT[j] -= f; }
+      if (i + W < n) { j = i + W; k = pairK(i, j, ki); f = k * (TP[j] - ti); DT[i] += f; DT[j] -= f; }
+    }
+    for (i = 0; i < n; i++) {
+      var t = T[i], m = t ? M[t] : null, st = m ? sourceTemp(m, i) : NaN;
+      if (st === st) { TP[i] = st; continue; }
+      if (held(i)) continue;   // where you're holding Heat or Cold stays how you made it
+      var tp = TP[i] + DT[i];
+      if (!WL[t]) tp += (ROOM - tp) * (t ? 0.0005 : 0.01);   // things slowly go back to room temperature, air quickly (water keeps its heat)
+      TP[i] = tp;
+    }
+    mixWater();
+    for (i = 0; i < n; i++) {
+      var t2 = T[i]; if (!t2) continue;
+      var tp2 = TP[i]; if (tp2 > ROOM - 1 && tp2 < ROOM + 1) continue;
+      var m2 = M[t2];
+      if (tp2 > ROOM) {
+        if (m2.melts && tp2 > 0) set(i, WATER);
+        else if (WL[t2] && tp2 >= 100 && held(i) && chance(0.01)) set(i, STEAM);   // boiling right under the Heat tool
+        else if (t2 === WATER && tp2 >= 40 && chance(0.000015 * Math.exp((tp2 - 45) / 12))) set(i, ID.waterbubble);
+        // hot water bubbles: from 40°C just one or two, then more and more, then lots just before it boils at 100°C
+        else if (MELT_AT[m2.key] && tp2 >= MELT_AT[m2.key][0]) set(i, ID[MELT_AT[m2.key][1]]);
+        else if ((m2.flam || m2.job === 'firework') && tp2 >= 300 && m2.cat !== 'Extras' && chance(0.3)) ignite(i);
+        else if (m2.cat === 'Life' && tp2 >= 60 && chance(0.05)) set(i, ASH);
+      } else {
+        if (WL[t2] && tp2 < 0) set(i, ID.ice);
+        else if ((m2.key === 'steam' || m2.key === 'watervapour') && tp2 < 0) set(i, WATER);
+        else if (m2.kind === 'fire' && tp2 < 0) T[i] = 0;
+        else if (COOLS_TO[m2.key] && tp2 < 0) set(i, ID[COOLS_TO[m2.key]]);
+      }
+    }
+  }
+  /* A pool of water stirs itself (like a real pot), so all of it is the same temperature and it warms up together.
+     Once it is past 100°C it boils: the extra heat turns some of the water into steam. Boiling takes a lot of heat
+     (LATENT), so a pan boils away slowly instead of all at once. */
+  var WARM_MAX = 4 / 60;   // water warms up by 4°C a second at most
+  var LATENT = 250, LBL = null, STK = null, BODY = null;
+  function mixWater() {
+    var n = W * H, s0, i, j, q;
+    if (!LBL || LBL.length !== n) { LBL = new Uint8Array(n); STK = new Int32Array(n); BODY = new Int32Array(n); }
+    LBL.fill(0);
+    for (s0 = 0; s0 < n; s0++) {
+      if (LBL[s0] || !WL[T[s0]]) continue;
+      var sp = 0, cnt = 0, sum = 0, gain = 0;
+      STK[sp++] = s0; LBL[s0] = 1;
+      while (sp) {
+        i = STK[--sp];
+        if (!held(i)) { BODY[cnt++] = i; sum += TP[i]; gain += DT[i]; }
+        var x = i % W;
+        if (x > 0 && !LBL[j = i - 1] && WL[T[j]]) { LBL[j] = 1; STK[sp++] = j; }
+        if (x < W - 1 && !LBL[j = i + 1] && WL[T[j]]) { LBL[j] = 1; STK[sp++] = j; }
+        if (i >= W && !LBL[j = i - W] && WL[T[j]]) { LBL[j] = 1; STK[sp++] = j; }
+        if (i + W < n && !LBL[j = i + W] && WL[T[j]]) { LBL[j] = 1; STK[sp++] = j; }
+      }
+      if (!cnt) continue;
+      if (gain > cnt * WARM_MAX) sum -= gain - cnt * WARM_MAX;   // speed limit: Jos's timeline (quiet 5 s, bubbles, boiling at 20 s)
+      var mean = sum / cnt;
+      if (mean > 100) {
+        var E = (mean - 100) * cnt, boil = Math.min(cnt, Math.floor(E / LATENT));
+        for (q = 0; q < boil; q++) { var r = rnd(cnt), c = BODY[r]; set(c, STEAM); TP[c] = 100; BODY[r] = BODY[--cnt]; }
+        mean = cnt ? 100 + (E - boil * LATENT) / cnt : 100;
+      }
+      for (q = 0; q < cnt; q++) TP[BODY[q]] = mean;
+    }
+  }
+  function heatAt(cx, cy, dir) {   // dir +1 = Heat, -1 = Cold. Every spot in the circle goes up (or down) by 5°C.
+    var r = brush;
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue;
+      var x = cx + dx, y = cy + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      var j = y * W + x;
+      TP[j] = dir > 0 ? Math.min(3000, TP[j] + 5) : Math.max(-273, TP[j] - 5);
+    }
+  }
+  var HEAT_EVERY = 2000, heatNext = 0;   // +5°C (or -5°C) every 2 seconds while you hold the mouse down
+  var tempEl = document.getElementById('temp');
+  function showTemp(cx, cy) {
+    if (cx < 0 || cy < 0 || cx >= W || cy >= H) return;
+    var tp = Math.round(TP[cy * W + cx]);
+    tempEl.textContent = tp + '°C';
+    tempEl.style.color = tp > 30 ? '#ff5040' : tp < 10 ? '#50a8ff' : '#ffffff';
+  }
+
+  /* ---------------- Drawing ---------------- */
+  var PAL = [], BG = rgba(27, 30, 40), RAINBOW = [];
+  function rgba(r, g, b) { return (255 << 24) | (b << 16) | (g << 8) | r; }
+  function clamp(v) { return Math.max(0, Math.min(255, Math.round(v))); }
+  M.forEach(function (m, id) {
+    if (!m) return;
+    var f = m.cat === 'Extras' ? [1, 1, 1, 1] : [0.88, 0.96, 1.04, 1.12];
+    for (var v = 0; v < 4; v++) PAL[id * 4 + v] = rgba(clamp(m.rgb[0] * f[v]), clamp(m.rgb[1] * f[v]), clamp(m.rgb[2] * f[v]));
+  });
+  for (var h = 0; h < 64; h++) {
+    var a = h / 64 * 6.283;
+    RAINBOW.push(rgba(clamp(160 + 95 * Math.cos(a)), clamp(160 + 95 * Math.cos(a - 2.094)), clamp(160 + 95 * Math.cos(a + 2.094))));
+  }
+  var FIRECOL = [rgba(255, 60, 0), rgba(255, 140, 0), rgba(255, 210, 40), rgba(255, 100, 10)];
+  var WHITE = rgba(255, 255, 255);
+  var LIT = M.map(function (m) { return !m || !m.cond ? 0 : m.neon ? 2 : 1; });   // 1 = sparks when it carries energy, 2 = glows bright
+  var BRIGHT = M.map(function (m) { return m ? rgba(clamp(m.rgb[0] * 1.2 + 50), clamp(m.rgb[1] * 1.2 + 50), clamp(m.rgb[2] * 1.2 + 50)) : 0; });
+  var FX = M.map(function (m) { return !m ? 0 : m.job === 'conveyor' ? 8 : m.job === 'gen' || m.job === 'del' ? 7 : m.job === 'wire' ? 5 : m.job === 'lamp' ? 6 : m.kind === 'fire' ? 1 : m.rainbow ? 2 : m.glow ? 3 : m.sparkle ? 4 : 0; });
+  var YELLOW = rgba(255, 225, 40), LAMPOFF = rgba(90, 86, 60), LAMPON = [rgba(255, 246, 180), rgba(255, 255, 220), rgba(255, 236, 150)];
+  function on(i) { return PW[i] >= tick - 1 || S[i] === CHARGED; }
+  function draw() {
+    for (var i = 0, n = W * H; i < n; i++) {
+      var t = T[i];
+      if (!t) {
+        var tp = TP[i];
+        if (tp > ROOM + 5) { var h1 = Math.min(1, (tp - ROOM) / 600); buf[i] = rgba(27 + 120 * h1, 30 + 10 * h1, 40); }
+        else if (tp < ROOM - 5) { var c1 = Math.min(1, (ROOM - tp) / 100); buf[i] = rgba(27, 30 + 30 * c1, 40 + 100 * c1); }
+        else buf[i] = BG;
+        continue;
+      }
+      if (LIT[t] && PW[i] >= tick - 1) {
+        if (LIT[t] === 2) { buf[i] = chance(0.15) ? WHITE : BRIGHT[t]; continue; }
+        if (chance(0.06)) { buf[i] = YELLOW; continue; }
+      }
+      if (POWERED[t] && (PW[i] >= tick - 1 || S[i] === CHARGED)) {
+        if (chance(0.0005)) zigzag(i, t);
+        if (FAN[t] && chance(0.02)) wind(i, t);
+      }
+      var fx = FX[t];
+      if (C[i] & 16) { buf[i] = chance(0.1) ? WHITE : YELLOW; continue; }   // a yellow energy dot in water
+      if (fx === 0) buf[i] = PAL[t * 4 + (C[i] & 3)];
+      else if (fx === 1) buf[i] = FIRECOL[rnd(4)];
+      else if (fx === 2) buf[i] = RAINBOW[(i % W + ((i / W) | 0) + (tick >> 1) + (C[i] & 3) * 9) & 63];
+      else if (fx === 3) buf[i] = chance(0.06) ? WHITE : PAL[t * 4 + (C[i] & 3)];
+      else if (fx === 5) buf[i] = on(i) && ((i % W + ((i / W) | 0) + (tick >> 2)) & 3) === 0 ? YELLOW : PAL[t * 4];
+      else if (fx === 6) buf[i] = on(i) ? LAMPON[rnd(3)] : LAMPOFF;
+      else if (fx === 7) buf[i] = ((i % W) + ((i / W) | 0)) & 1 && M[Lf[i]] ? PAL[Lf[i] * 4 + 1] : PAL[t * 4];   // checks in its thing's colour
+      else if (fx === 8) {   // conveyor: diagonal stripes leaning the way it goes, and moving that way when it is on
+        var cx = i % W, cy = (i / W) | 0, sh = on(i) ? Math.floor(tick * (Lf[i] || 15) / 60) : 0;
+        var p = M[t].dir > 0 ? cx + cy - sh : cx - cy + sh;
+        buf[i] = ((p % 6) + 6) % 6 < 2 ? BRIGHT[t] : PAL[t * 4];
+      }
+      else buf[i] = chance(0.02) ? WHITE : PAL[t * 4 + (C[i] & 3)];
+    }
+    if (float) float.forEach(function (f) {   // things being carried by the Move tool
+      var x = sel.x + f[0], y = sel.y + f[1];
+      if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = PAL[f[2] * 4 + (f[5] & 3)];
+    });
+    octx.putImageData(img, 0, 0);
+    ctx.drawImage(off, 0, 0, W * CELL, H * CELL);
+    drawLines();
+  }
+  /* ---------- Running machines (13 Dec, Jos's idea) ----------
+     A machine with power gets a yellow zigzag spark across it now and then (half see-through).
+     A fan with power blows little white lines out of its front that fade away. */
+  var POWERED = M.map(function (m) { return m && m.power ? 1 : 0; });
+  var FAN = M.map(function (m) { return m && m.job === 'fan' ? 1 : 0; });
+  var LINES = [];
+  function zigzag(i, t) {   // a pixel zigzag: across 2, up 1, across 2, down 1, across 2... staying on the machine
+    var D = N4[rnd(4)], P = [D[1], D[0]], side = chance(0.5) ? 1 : -1;
+    var x = i % W, y = (i / W) | 0, cells = [];
+    function ok(cx, cy) { return cx >= 0 && cy >= 0 && cx < W && cy < H && T[cy * W + cx] === t; }
+    for (var k = 0; k < 40 && ok(x, y); k++) {
+      cells.push([x, y]);
+      if (k % 3 === 2) { x += P[0] * side; y += P[1] * side; side = -side; }   // step up or down
+      else { x += D[0]; y += D[1]; }   // step across
+    }
+    if (cells.length >= 5) LINES.push({ cells: cells, life: 8, max: 8, col: '255,225,40' });
+  }
+  function wind(i, t) {   // a short white line of pixels blowing out of the front of a fan
+    var d = M[t].dir, x = i % W, y = (i / W) | 0, f = nb(x, y, d);
+    if (f < 0 || T[f] === t) return;   // only from the front edge of the fan
+    var reach = Lf[i] || 10, life = Math.round(reach / 0.35 * (0.4 + Math.random() * 0.6));   // fades out at random, before it gets to the end
+    LINES.push({ x: x + d[0], y: y + d[1], dx: d[0] * 0.35, dy: d[1] * 0.35, d: d, len: 3, life: life, max: life, col: '255,255,255' });
+  }
+  function drawLines() {
+    if (!LINES.length) return;
+    for (var q = LINES.length - 1; q >= 0; q--) {
+      var L = LINES[q];
+      ctx.fillStyle = 'rgba(' + L.col + ',' + (0.5 * Math.min(1, 2 * L.life / L.max)).toFixed(3) + ')';
+      if (L.cells) L.cells.forEach(function (c) { ctx.fillRect(c[0] * CELL, c[1] * CELL, CELL, CELL); });
+      else {
+        var hx = Math.floor(L.x), hy = Math.floor(L.y);
+        for (var k = 0; k < L.len; k++) ctx.fillRect((hx - L.d[0] * k) * CELL, (hy - L.d[1] * k) * CELL, CELL, CELL);
+        L.x += L.dx; L.y += L.dy;
+      }
+      if (--L.life <= 0) LINES.splice(q, 1);
+    }
+  }
+
+  /* ---------------- The bar at the bottom ---------------- */
+  var current = ID.sand, cat = 'Objects', brush = 5, erasing = false, energy = false, paused = false, search = '';
+  var tabs = document.getElementById('tabs'), mats = document.getElementById('mats');
+  function showTabs() {
+    tabs.innerHTML = '';
+    CATS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'tab' + (c === cat && !search ? ' on' : '');
+      b.innerHTML = c + ' <small>' + LIST[c].length + '</small>';
+      b.onclick = function () { cat = c; search = ''; document.getElementById('search').value = ''; showTabs(); showMats(); };
+      tabs.appendChild(b);
+    });
+  }
+  /* ___ Generator: click it, pick what it makes, then draw it. Each generator block remembers its thing (in Lf). */
+  var genSrc = 0, delSrc = 0, picking = false, genDelay = 60, fanPower = 20, beltSpeed = 15;   // picking = 'gen' or 'del' while choosing
+  function delayOf(k) { return 5 * Math.pow(0.0001 / 5, k / 100); }   // slider 0..100 -> 5 s .. 0.0001 s
+  function showDelay(k) { var d = delayOf(k); return (d >= 0.1 ? d.toFixed(2) : d >= 0.001 ? d.toFixed(4) : d.toFixed(5).replace(/0+$/, '')) + ' seconds'; }
+  function nameOf(m) {
+    if (m.job === 'gen') return (genSrc ? M[genSrc].name : '___') + ' Generator';
+    if (m.job === 'del') return (delSrc ? M[delSrc].name : '___') + ' Deleter';
+    return m.name;
+  }
+  function showElec(base) {
+    ELEC.base = base; ELEC.name = 'Electrified ' + M[base].name; ELEC.rgb = M[base].rgb; ELEC.cat = 'Extras';
+    if (LIST.Extras.indexOf(ELEC) < 0) LIST.Extras.push(ELEC);
+  }
+  function hideElec() {
+    ELEC.cat = null;
+    var k = LIST.Extras.indexOf(ELEC); if (k > -1) LIST.Extras.splice(k, 1);
+  }
+  function showMats() {
+    if (current !== ELEC.id && ELEC.cat) { hideElec(); showTabs(); }
+    var del = document.getElementById('delall');   // "Delete all ..." only shows when something is picked
+    del.style.display = erasing || energy || selecting || heatMode || eyedrop || current === ELEC.id ? 'none' : '';
+    del.textContent = '🗑 Delete all ' + (M[current].job === 'gen' ? 'Generators' : M[current].job === 'del' ? 'Deleters' : M[current].name); del.title = 'Delete all ' + M[current].name;
+    mats.innerHTML = '';
+    if (picking) {
+      var tip = document.createElement('div'); tip.className = 'pickme';
+      tip.textContent = picking === 'gen' ? 'What should the Generator make? Pick anything (use the tabs or Search):'
+                                          : 'What block do you want to delete? When one touches the Deleter, ALL of them go:';
+      mats.appendChild(tip);
+    } else if (M[current].job === 'gen' && genSrc && !erasing && !energy && !selecting) {
+      var row = document.createElement('div'); row.className = 'pickme';
+      row.innerHTML = 'Making: ' + M[genSrc].name + ' &nbsp; Spawn delay: <input type="range" min="0" max="100" value="' + genDelay +
+        '" style="vertical-align:middle;width:220px"> <span>' + showDelay(genDelay) + '</span>';
+      var sl = row.querySelector('input'), lab = row.querySelector('span');
+      sl.oninput = function () { genDelay = +sl.value; lab.textContent = showDelay(genDelay); };
+      mats.appendChild(row);
+    } else if (M[current].job === 'fan' && !erasing && !energy && !selecting && !heatMode && !eyedrop) {
+      var frow = document.createElement('div'); frow.className = 'pickme';
+      frow.innerHTML = 'Fan power: <input type="range" min="10" max="100" value="' + fanPower +
+        '" style="vertical-align:middle;width:220px"> <span>blows ' + fanPower + ' pixels</span>';
+      var fs = frow.querySelector('input'), fl = frow.querySelector('span');
+      fs.oninput = function () { fanPower = +fs.value; fl.textContent = 'blows ' + fanPower + ' pixels'; };
+      mats.appendChild(frow);
+    } else if (M[current].job === 'conveyor' && !erasing && !energy && !selecting && !heatMode && !eyedrop) {
+      var crow = document.createElement('div'); crow.className = 'pickme';
+      crow.innerHTML = 'Conveyor speed: <input type="range" min="1" max="60" value="' + beltSpeed +
+        '" style="vertical-align:middle;width:220px"> <span>' + beltSpeed + ' pixels a second</span>';
+      var cs = crow.querySelector('input'), cl = crow.querySelector('span');
+      cs.oninput = function () { beltSpeed = +cs.value; cl.textContent = beltSpeed + ' pixels a second'; };
+      mats.appendChild(crow);
+    }
+    var list = search ? M.filter(function (m) { return m && m.cat && m.name.toLowerCase().indexOf(search) > -1; }) : LIST[cat];
+    list.forEach(function (m) {
+      var b = document.createElement('div');
+      b.className = 'mat' + (m.id === current && !erasing && !energy && !selecting && !picking ? ' on' : '') + (picking === 'del' && m.job === 'del' ? ' no' : '');
+      var col = m.job === 'gen' && genSrc ? M[genSrc].rgb : m.job === 'del' && delSrc ? M[delSrc].rgb : m.rgb;
+      b.innerHTML = '<i style="background:rgb(' + col.join(',') + ')"></i>' + nameOf(m);
+      if (canHarden(m)) { if (m.kind === 'static') b.className += ' hard'; b.title = 'Double-click: hard \u2194 falls like sand'; }
+      b.onclick = function () {
+        var now = Date.now();   // double-click: hard things fall like sand, other things go hard
+        if (canHarden(m) && !picking && lastTap.id === m.id && now - lastTap.t < 450) { lastTap.id = 0; toggleHard(m, true); current = m.id; setHeat(0); return; }
+        lastTap = { id: m.id, t: now };
+        if (picking === 'gen') { genSrc = m.id; picking = false; current = ID.generator; showMats(); return; }
+        if (picking === 'del') { delSrc = m.id; picking = false; current = ID.deleter; showMats(); return; }
+        current = m.id; setEnergy(false); setEraser(false); setHeat(0); setEyedrop(false); if (selecting) setSelect(false);
+        if (m.job === 'gen' || m.job === 'del') { picking = m.job; showMats(); }
+      };
+      mats.appendChild(b);
+    });
+  }
+  function hardJob(i, x, y, t, m) {
+    if (t === ID.bolt) { if (--Lf[i] <= 0 || Lf[i] > 60000) T[i] = 0; return; }
+    if (m.melts) for (var z = 0; z < 4; z++) { var hz = nb(x, y, N4[z]); if (hz >= 0 && T[hz] && M[T[hz]].hot) { set(i, WATER); return; } }
+    if ((m.job === 'battery' || S[i] === CHARGED) && (m.job === 'battery' || m.job === 'wire' || m.power)) sourcesNext.push(i);
+    if (m.power && PW[i] !== tick && S[i] !== CHARGED) return;   // no energy, machine stays off
+    if (m.job && T[i] === t) JOBS[m.job](i, x, y, m);
+  }
+  // ---------- Hard or falling: double-click a button to switch ----------
+  var lastTap = { id: 0, t: 0 };
+  function canHarden(m) { return !!(m && m.cat && m.job !== 'elec'); }
+  function toggleHard(m, keep) {
+    if (m.kind0 === undefined) m.kind0 = m.kind;
+    if (m.kind === 'static') { m.kind = m.kind0 === 'static' ? 'powder' : m.kind0; if (m.kind0 === 'static') m.d = Math.max(m.d, M[ID.sand].d); }
+    else m.kind = 'static';
+    if (keep) {
+      var flipped = M.filter(function (o) { return o && o.kind0 !== undefined && o.kind !== o.kind0; }).map(function (o) { return o.key; });
+      try { localStorage.setItem('sandboxHard', JSON.stringify(flipped)); } catch (e) {}
+    }
+  }
+  try { (JSON.parse(localStorage.getItem('sandboxHard') || '[]')).forEach(function (k) { if (ID[k] && canHarden(M[ID[k]])) toggleHard(M[ID[k]], false); }); } catch (e) {}
+  document.getElementById('search').addEventListener('input', function () { search = this.value.trim().toLowerCase(); showTabs(); showMats(); });
+  var selecting = false, sel = null, float = null, making = false, moving = false, grab = [0, 0];
+  function setSelect(v) {
+    selecting = v; dropFloat(); sel = null; if (v && heatMode) setHeat(0); if (v && eyedrop) setEyedrop(false);
+    if (v) { erasing = false; energy = false; document.getElementById('eraser').classList.remove('on'); document.getElementById('energy').classList.remove('on'); }
+    document.getElementById('select').classList.toggle('on', v); showMats();
+  }
+  document.getElementById('select').onclick = function () { setSelect(!selecting); };
+  /* Pick (13 Dec): press 🎯 Pick, then click any pixel on the screen to choose that thing. */
+  var eyedrop = false;
+  function setEyedrop(v) {
+    eyedrop = v;
+    if (v) { if (selecting) setSelect(false); erasing = false; energy = false; heatMode = 0;
+      ['eraser', 'energy', 'heat', 'cold'].forEach(function (k) { document.getElementById(k).classList.remove('on'); }); }
+    document.getElementById('eyedrop').classList.toggle('on', v);
+    cv.style.cursor = v ? 'copy' : '';
+    showMats();
+  }
+  document.getElementById('eyedrop').onclick = function () { setEyedrop(!eyedrop); };
+  function pickFrom(c) {
+    if (c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= H) return;
+    var j = c[1] * W + c[0], t = T[j];
+    if (!t) return;
+    if (t === ID.waterbubble) t = ID.bubbles;
+    if (M[t].job === 'fan' && Lf[j]) fanPower = Lf[j];   // picking a fan picks its power too
+    if (M[t].job === 'conveyor' && Lf[j]) beltSpeed = Lf[j];   // and a conveyor its speed
+    if (!M[t].cat) return;   // something hidden, like a leaf on a tree: keep picking
+    var elec = (C[j] & 8) && M[t].wet && M[t].kind === 'liquid';
+    if (elec) showElec(t);
+    current = elec ? ELEC.id : t; cat = elec ? 'Extras' : M[t].cat;
+    search = ''; document.getElementById('search').value = '';
+    setEyedrop(false); showTabs(); showMats();
+  }
+  var heatMode = 0;   // 1 = Heat, -1 = Cold, 0 = off
+  function setHeat(v) {
+    heatMode = v;
+    if (v) { if (selecting) setSelect(false); erasing = false; energy = false; if (eyedrop) setEyedrop(false); document.getElementById('eraser').classList.remove('on'); document.getElementById('energy').classList.remove('on'); }
+    document.getElementById('heat').classList.toggle('on', v === 1); document.getElementById('cold').classList.toggle('on', v === -1); showMats();
+  }
+  document.getElementById('heat').onclick = function () { setHeat(heatMode === 1 ? 0 : 1); };
+  document.getElementById('cold').onclick = function () { setHeat(heatMode === -1 ? 0 : -1); };
+  function setEraser(v) { if (v && selecting) setSelect(false); if (v && eyedrop) setEyedrop(false); erasing = v; if (v) { setEnergy(false); setHeat(0); } document.getElementById('eraser').classList.toggle('on', v); showMats(); }
+  function setEnergy(v) { if (v && selecting) setSelect(false); if (v && eyedrop) setEyedrop(false); energy = v; if (v && erasing) setEraser(false); if (v && heatMode) setHeat(0); document.getElementById('energy').classList.toggle('on', v); showMats(); }
+  document.getElementById('energy').onclick = function () { setEnergy(!energy); showMats(); };
+  document.querySelectorAll('[data-brush]').forEach(function (b) {
+    b.onclick = function () {
+      brush = +b.dataset.brush;
+      document.querySelectorAll('[data-brush]').forEach(function (o) { o.classList.toggle('on', o === b); });
+    };
+  });
+  document.getElementById('eraser').onclick = function () { setEraser(!erasing); };
+  document.getElementById('pause').onclick = function () { paused = !paused; this.textContent = paused ? 'Play' : 'Pause'; this.classList.toggle('on', paused); };
+  document.getElementById('clear').onclick = function () { save(); T.fill(0); };
+  document.getElementById('delall').onclick = function () {
+    save();
+    for (var i = 0; i < W * H; i++) if (T[i] === current) T[i] = 0;
+  };
+
+  /* Undo: the world is saved just before each thing you draw (up to 30 times back) */
+  var history = [];
+  function save() {
+    history.push({ W: W, H: H, T: T.slice(), S: S.slice(), Lf: Lf.slice(), C: C.slice() });
+    if (history.length > 30) history.shift();
+  }
+  function undo() {
+    var h = history.pop();
+    if (!h || h.W !== W || h.H !== H) return;
+    T.set(h.T); S.set(h.S); Lf.set(h.Lf); C.set(h.C);
+  }
+  document.getElementById('undo').onclick = undo;
+  addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z') && e.target.tagName !== 'INPUT') { e.preventDefault(); undo(); }
+  });
+
+  document.querySelectorAll('#bar button').forEach(function (b) { b.addEventListener('mouseup', function () { b.blur(); }); });
+
+  /* ---------------- Painting with the mouse ---------------- */
+  var down = false, rubber = false, lastX = 0, lastY = 0, pairNow = 1;
+  function freePair(id) {   // the smallest pair number this kind of portal is not using yet
+    var used = {};
+    for (var i = 0; i < W * H; i++) if (T[i] === id) used[Lf[i]] = 1;
+    var n = 1; while (used[n]) n++;
+    return n;
+  }
+  function paintAt(cx, cy) {
+    var m = M[current], r = brush;
+    for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue;
+      var x = cx + dx, y = cy + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      var j = y * W + x;
+      if (rubber || erasing) { T[j] = 0; continue; }
+      if (energy) { if (dx === 0 && dy === 0 && wetLiquid(j)) energise(j, true); zap(j); continue; }   // energy goes into water at one pixel
+      if (current === ID.bubbles) { if (T[j] === WATER && chance(0.02)) set(j, ID.waterbubble); continue; }   // Bubbles only go in water, a few at a time
+      var what = m.job === 'elec' ? m.base : current;
+      if (T[j] && (extra(T[j]) || (T[j] === what && m.job !== 'elec'))) continue;   // draw over anything (sand into water, sand into sand...) except Extras
+      if (Math.random() > m.paint) continue;
+      set(j, m.everything ? RANDOMS[rnd(RANDOMS.length)] : what);
+      if (m.job === 'elec') energise(j, false);   // Everything = what the White Hole makes
+      if (m.cat === 'Life') S[j] = chance(0.5) ? 1 : -1;
+      if (m.job === 'portal') Lf[j] = pairNow;
+      if (m.job === 'fan') Lf[j] = fanPower;
+      if (m.job === 'conveyor') Lf[j] = beltSpeed;
+      if (m.job === 'gen') { if (!genSrc) { T[j] = 0; continue; } Lf[j] = genSrc; S[j] = genDelay; }
+      if (m.job === 'del') { if (!delSrc) { T[j] = 0; continue; } Lf[j] = delSrc; }
+      if (m.kind === 'plant' || m.kind === 'tree') S[j] = 0;
+    }
+  }
+  function cellOf(e) {
+    var r = cv.getBoundingClientRect();
+    return [Math.floor((e.clientX - r.left) / CELL), Math.floor((e.clientY - r.top) / CELL)];
+  }
+  function strokeTo(x, y) {
+    var dx = x - lastX, dy = y - lastY, n = Math.max(Math.abs(dx), Math.abs(dy), 1);
+    for (var s = 1; s <= n; s += Math.max(1, brush / 2)) paintAt(Math.round(lastX + dx * s / n), Math.round(lastY + dy * s / n));
+    paintAt(x, y);
+    lastX = x; lastY = y;
+  }
+  /* Move tool: drag a box around things, then drag inside the box to move them. Moves anything, even Extras. */
+  function inSel(c) { return sel && c[0] >= sel.x && c[0] < sel.x + sel.w && c[1] >= sel.y && c[1] < sel.y + sel.h; }
+  function lift() {   // pick up everything inside the box
+    float = [];
+    for (var y = sel.y; y < sel.y + sel.h; y++) for (var x = sel.x; x < sel.x + sel.w; x++) {
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      var j = y * W + x; if (!T[j]) continue;
+      float.push([x - sel.x, y - sel.y, T[j], S[j], Lf[j], C[j]]); T[j] = 0;
+    }
+  }
+  function dropFloat() {   // put it all down where the box is now
+    if (!float) return;
+    float.forEach(function (f) {
+      var x = sel.x + f[0], y = sel.y + f[1];
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      var j = y * W + x; T[j] = f[2]; S[j] = f[3]; Lf[j] = f[4]; C[j] = f[5]; stamp[j] = tick;
+    });
+    float = null;
+  }
+  function selectDown(c) {
+    if (inSel(c)) { save(); lift(); moving = true; grab = [c[0] - sel.x, c[1] - sel.y]; }
+    else { sel = { x: c[0], y: c[1], w: 1, h: 1, ax: c[0], ay: c[1] }; making = true; }
+  }
+  function selectMove(c) {
+    if (moving) { sel.x = c[0] - grab[0]; sel.y = c[1] - grab[1]; }
+    else if (making) { sel.x = Math.min(sel.ax, c[0]); sel.y = Math.min(sel.ay, c[1]); sel.w = Math.abs(c[0] - sel.ax) + 1; sel.h = Math.abs(c[1] - sel.ay) + 1; }
+  }
+  function selectUp() {
+    if (moving) dropFloat();
+    if (making && sel.w < 2 && sel.h < 2) sel = null;
+    moving = making = false;
+  }
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' && selecting) { dropFloat(); sel = null; } });
+
+  cv.addEventListener('pointerdown', function (e) {
+    if (eyedrop) { pickFrom(cellOf(e)); return; }
+    if (selecting) { selectDown(cellOf(e)); cv.setPointerCapture(e.pointerId); return; }
+    if (heatMode && e.button !== 2) { down = true; rubber = false; var h0 = cellOf(e); lastX = h0[0]; lastY = h0[1]; heatAt(lastX, lastY, heatMode); heatNext = performance.now() + HEAT_EVERY; showTemp(lastX, lastY); cv.setPointerCapture(e.pointerId); return; }
+    save();
+    if (M[current].job === 'portal') pairNow = freePair(current);
+    down = true; rubber = e.button === 2;
+    var c = cellOf(e); lastX = c[0]; lastY = c[1]; paintAt(c[0], c[1]);
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (selecting) { selectMove(cellOf(e)); return; }
+    var c = cellOf(e);
+    showTemp(c[0], c[1]);
+    if (heatMode && !rubber) { lastX = c[0]; lastY = c[1]; return; }
+    if (down) strokeTo(c[0], c[1]);
+  });
+  addEventListener('pointerup', function () { down = false; if (selecting) selectUp(); });
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* ---------------- Save: keeps the world in this browser, and it comes back when the page reloads ----------------
+     Things are saved by name, not number, so a save still works after new things are added to the game. */
+  var SAVE_KEY = 'sandboxSave';
+  function toB64(u8) { var s = ''; for (var i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+  function fromB64(str) { var s = atob(str), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function saveWorld() {
+    dropFloat();
+    var keys = [''], idx = {}, n = W * H, t2 = new Uint16Array(n), l2 = new Uint16Array(n);
+    function code(id) { if (!id || !M[id]) return 0; if (idx[id] === undefined) { idx[id] = keys.length; keys.push(M[id].key); } return idx[id]; }
+    for (var i = 0; i < n; i++) { t2[i] = code(T[i]); l2[i] = T[i] && (M[T[i]].job === 'gen' || M[T[i]].job === 'del') ? code(Lf[i]) : Lf[i]; }
+    var data = { W: W, H: H, keys: keys, gen: genSrc ? M[genSrc].key : '',
+      T: toB64(new Uint8Array(t2.buffer)), S: toB64(new Uint8Array(S.buffer)), L: toB64(new Uint8Array(l2.buffer)), C: toB64(C) };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+  }
+  function loadWorld() {
+    var data; try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return; }
+    if (!data || !data.keys) return;
+    var ids = data.keys.map(function (k) { return k && ID[k] ? ID[k] : 0; });
+    var t2 = new Uint16Array(fromB64(data.T).buffer), s2 = new Int8Array(fromB64(data.S).buffer),
+        l2 = new Uint16Array(fromB64(data.L).buffer), c2 = fromB64(data.C);
+    var h = Math.min(H, data.H), w = Math.min(W, data.W);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {   // keep the bottom lined up, like resizing does
+      var a = (y + data.H - h) * data.W + x, b = (y + H - h) * W + x, id = ids[t2[a]];
+      T[b] = id; if (!id) continue;
+      S[b] = s2[a]; C[b] = c2[a]; Lf[b] = M[id].job === 'gen' || M[id].job === 'del' ? ids[l2[a]] : l2[a];
+    }
+    if (ID[data.gen]) genSrc = ID[data.gen];
+  }
+  document.getElementById('savebtn').onclick = function () {
+    var b = this, ok = saveWorld();
+    b.textContent = ok ? '✓ Saved!' : 'Too big to save';
+    setTimeout(function () { b.textContent = '💾 Save'; }, 1500);
+  };
+
+  /* ---------------- Go ---------------- */
+  makeWorld();
+  loadWorld();
+  showTabs(); showMats();
+  function loop() {
+    var k = M[current].kind;   // keep pouring sand, liquids and gases while the mouse is held still
+    if (down && !rubber && !erasing && !energy && !selecting && !heatMode && (k === 'powder' || k === 'liquid' || k === 'gas' || k === 'fire')) paintAt(lastX, lastY);
+    if (down && heatMode && !rubber && performance.now() >= heatNext) { heatAt(lastX, lastY, heatMode); heatNext = performance.now() + HEAT_EVERY; }
+    if (heatMode) showTemp(lastX, lastY);
+    if (!paused) { try { step(); temperature(); } catch (err) { console.error(err); } }
+    draw();
+    if (sel) {
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.lineDashOffset = -tick % 10; ctx.lineWidth = 2;
+      ctx.strokeStyle = '#7fd0ff'; ctx.strokeRect(sel.x * CELL - 1, sel.y * CELL - 1, sel.w * CELL + 2, sel.h * CELL + 2);
+      ctx.restore();
+    }
+    if (paused) {
+      ctx.font = 'bold 28px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cv.width / 2 - 170, 44, 340, 44);
+      ctx.fillStyle = '#ffe040'; ctx.fillText('PAUSED - press Play', cv.width / 2, 76);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
