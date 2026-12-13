@@ -79,6 +79,11 @@
       what:'New Deleter block.',
       more:'Whatever touches it gets deleted.',
       play:'sandbox/' },
+    { emoji:'🧱', when:'12 Dec', title:'Block Dropper',
+      what:'A retro block-dropping game with A and B modes and 2 players.',
+      more:'Five worlds: Plains, Desert, Volcano, Space and Rainbow. The level goes up each time the song ends, and the song and the blocks speed up. ' +
+           'B mode has rows with gaps to clear. 2 players race side by side with a countdown and timers. Send your score to Jos for the leaderboard.',
+      play:'block-dropper/' },
     { emoji:'🏖', when:'12 Dec', title:'Sandbox',
       what:'A falling-sand game with over 300 things: Objects, Liquids, Gases, Life and Extras.',
       more:'Click and drag to pour. Sand piles up, water spreads, gases float, animals walk, plants grow, fire burns and TNT blows up. ' +
