@@ -136,14 +136,18 @@
         .math-d .katex-display { margin: 0.4em 0; }
         .katex { font-size: 1.08em; }
         .wk-step { margin: 10px 0 2px; line-height: 1.6; }
+        body { animation-fill-mode: backwards; } /* the site fade-in keeps a transform on body, which breaks position:fixed */
         .syt { background: linear-gradient(transparent 58%, rgba(214,170,80,.38) 58%); border-bottom: 1px dotted #a07a2c; cursor: help; position: relative; }
         .syt:hover, .syt:focus { background: rgba(214,170,80,.38); outline: none; }
-        .syt::after { content: attr(data-spec); position: absolute; left: 0; bottom: calc(100% + 6px); width: max-content; max-width: 300px; background: #2f3a44; color: #fff; font-family: var(--font-ui, sans-serif); font-size: 0.78rem; font-weight: 400; font-style: normal; line-height: 1.45; letter-spacing: 0; text-transform: none; padding: 7px 10px; border-radius: 5px; box-shadow: 0 3px 10px rgba(0,0,0,.2); opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 50; pointer-events: none; white-space: normal; text-align: left; }
-        .syt:hover::after, .syt:focus::after { opacity: 1; visibility: visible; }
+        .syt::after { content: attr(data-spec); position: absolute; left: 0; bottom: calc(100% + 6px); width: max-content; max-width: 300px; background: #2f3a44; color: #fff; font-family: var(--font-ui, sans-serif); font-size: 0.78rem; font-weight: 400; font-style: normal; line-height: 1.45; letter-spacing: 0; text-transform: none; padding: 7px 10px; border-radius: 5px; box-shadow: 0 3px 10px rgba(0,0,0,.2); display: none; z-index: 50; pointer-events: none; white-space: normal; text-align: left; }
+        .syt:hover::after, .syt:focus::after { display: block; }
+        @media (max-width: 600px) { .syt::after { position: fixed; left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; font-size: 0.85rem; } }
         .syl-key { font-size: 0.85rem; color: var(--gray-mid); margin: 0 0 14px; }
+        figure.sim { position: relative; width: min(1000px, calc(100vw - 32px)); left: 50%; transform: translateX(-50%); box-sizing: border-box; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+        figure.sim figcaption { max-width: 680px; }
         figure.sim { margin: 22px 0; padding: 12px 14px 10px; background: #f3f7f8; border: 1px solid #cfdde2; border-radius: 8px; }
         figure.sim .sim-label { font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: #3d6670; margin: 0 0 8px; }
-        figure.sim iframe { display: block; width: 100%; height: 640px; border: 1px solid #cfdde2; border-radius: 6px; background: #fff; }
+        figure.sim iframe { display: block; width: 100%; height: 620px; border: 1px solid #cfdde2; border-radius: 6px; background: #fff; }
         figure.sim figcaption { font-family: var(--font-body); font-size: 0.88rem; line-height: 1.5; margin-top: 8px; color: var(--ink, #222); }
         figure.sim .anim-credit { display: block; margin-top: 4px; }
         @media (max-width: 600px) { figure.sim iframe { height: 560px; } figure.sim { padding: 10px 8px 8px; } }
