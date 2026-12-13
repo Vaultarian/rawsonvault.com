@@ -90,6 +90,37 @@ listed below still faces the full gate. An override never waives the credit line
   **two figures only**, and the page credits the two sources separately so the distinction
   stays visible. Take-down on request, without argument.
 
+- **2026-12-13 — Theme C textbook figures, five books.** Figures and photographs cropped
+  from the page scans of the Unit C (Wave behaviour) chapters held in
+  `~/vault/01-Teaching/Digital Textbooks/`:
+  Giancoli, *Physics: Principles with Applications* 6e (Pearson Prentice Hall);
+  Hewitt, *Conceptual Physics* 10e (Pearson Addison-Wesley);
+  *Pearson Physics*, Alberta 20–30 (Pearson Education Canada, 2008);
+  Serway and Faughn, *College Physics* 7e (Thomson Brooks/Cole);
+  Serway and Jewett, *Physics for Scientists and Engineers* 6e (Thomson Brooks/Cole).
+  These are licensed textbook pages and meet **neither** the licensed nor the
+  free-for-classroom ground. Alex was shown that and chose to publish with credit, for the
+  web textbook he and Alfred are writing for Theme C. **Scope, exactly:** individual figures
+  and photographs, cropped to the image and its own caption at most, on pages under
+  `physics/dp/theme-c/` only. **Not covered:** whole or part pages, body text, worked
+  examples, end-of-chapter questions, or any chapter outside Unit C; the prose on those pages
+  stays Alex and Alfred's own. Every figure carries a credit line under it naming the author,
+  title, edition and publisher, with the printed page number. Take-down on request, without
+  argument.
+
+- **2026-12-13 — The Physics Classroom animations, Theme C.** Animated GIFs from
+  physicsclassroom.com's Multimedia section (on C.3 so far: reflection at a fixed end and at a
+  free end, the transmitted pulse, the law of reflection, the broken pencil, and the two
+  two-point-source interference animations), shown on
+  `physics/dp/theme-c/` pages, including copies slowed down for teaching. The site's
+  terms (`/terms-and-conditions`, read 13 Dec 2026) say its animations are © The Physics
+  Classroom, LLC and that use of the site gives no right to display them on other websites.
+  Alex was shown that and decided that linking and citing the source is sufficient. Every
+  animation carries a credit line naming The Physics Classroom and linking its own page.
+  Take-down on request, without argument. This does **not** cover Dan Russell's Penn State
+  animations, whose CC BY-NC-ND licence forbids adaptation: those publish at original speed
+  only, hotlinked from Penn State.
+
 ## Verification discipline
 
 - **Every external embed is live-verified before it ships.** YouTube: oEmbed returns
