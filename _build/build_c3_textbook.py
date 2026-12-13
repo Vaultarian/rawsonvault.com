@@ -1,6 +1,6 @@
 """Tim injector (host run only: reads the Mac preview folder). Build the rawsonvault copy of the C.3 page from the preview. Whitelist: only images the page references."""
 import re, shutil, os
-SRC=os.path.expanduser('~/AlfredOS/previews/c3-wave-phenomena')
+SRC=os.path.expanduser('~/vault/01-Teaching/Digital Textbooks/RawsonVault Website/Unit C/c3-wave-phenomena')
 DST=os.path.expanduser('~/rawsonvault/physics/dp/theme-c/c3-wave-phenomena')
 s=open(f'{SRC}/index.html').read()
 s=re.sub(r'\s*<div class="beta-banner">.*?</div><span class="pilot-flag">.*?</span>','',s,count=1)
