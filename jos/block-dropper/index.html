@@ -351,6 +351,11 @@
     data.append(SEND.lasted, (p.endT / 1000).toFixed(2));
     if (G.mode === 'B') data.append(SEND.rows, String(G.rows));
     data.append(SEND.result, String(result(p)));
+    try {   // remember it on this computer, so My Places can find it
+      var mine = JSON.parse(localStorage.getItem('blockDropperSent') || '[]');
+      mine.push({ nick: nick, mode: G.mode, score: result(p), level: Math.min(5, G.level), t: Date.now() });
+      localStorage.setItem('blockDropperSent', JSON.stringify(mine));
+    } catch (e) {}
     G.sendMsg = 'SENDING...';
     fetch(SEND.url, { method: 'POST', mode: 'no-cors', body: data })
       .then(function () { G.sendMsg = 'SENT TO JOS!'; })
@@ -469,6 +474,10 @@
     if (blink()) text('PRESS SPACE', cx, inn.y + inn.h * 0.66, s.big, '#ffffff', 'center');
     text('BY JOS', cx, inn.y + inn.h - 10 * s.px, s.px, '#8a8a8a', 'center');
     buttons.push({ id: 'title', x: 0, y: 0, w: cv.width, h: cv.height });
+    /* 13 Dec: High Scores (top 10) and My Places (where each game you sent came) */
+    var by = inn.y + inn.h * 0.78, bp = Math.max(2, s.px - 1);
+    textButton('scores', 'HIGH SCORES', cx - inn.w / 4, by, bp, inn.w / 2 - B);
+    textButton('places', 'MY PLACES', cx + inn.w / 4, by, bp, inn.w / 2 - B);
   }
 
   function settingRows() {
@@ -746,7 +755,12 @@
     if (id === 'nickno') { finishTyping(false); return; }
     if (G.typing) return;
     if (id === 'home') { go('title'); return; }
-    if (scr === 'title') { if (id === 'title') go('players'); return; }
+    if (scr === 'title') {
+      if (id === 'scores') { location.href = 'scores.html'; return; }
+      if (id === 'places') { location.href = 'scores.html#mine'; return; }
+      if (id === 'title') go('players');
+      return;
+    }
     if (scr === 'players') {
       if (id === 'p1') { G.mode = 'A'; go('type'); }
       if (id === 'p2') { G.mode = '2P'; startGame(); }
