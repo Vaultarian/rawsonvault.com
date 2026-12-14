@@ -211,7 +211,7 @@
             <div class="nav-item">
                 <span class="nav-tab dropdown-trigger">Games ▾</span>
                 <div class="dropdown-menu">
-                    <a href="whack-a-mole/">Whack-a-Mole!</a><a href="yoga/">Yoga Simulator</a><a href="gravity/">Gravity Simulator</a><a href="brick-breaker/">Brick Breaker</a><a href="fortune-teller/">Fortune Teller</a><a href="maze-runner/">Maze Runner</a><a href="type-speed/">Type Speed</a><a href="color-mixer/">Colour Mixer</a><a href="the-red-button/">The Red Button</a><a href="reaction-time/">Reaction Time</a><a href="password-defender/">Password Defender</a><a href="snake/">Snake</a><a href="flappy-bird/">Flappy Bird</a><a href="marble_run.html">Marble Races</a><a href="marble-run-builder/">Marble Run Builder</a><a href="simon-says-among-us/">Simon Says (Among Us)</a><a href="2048/">2048</a><a href="sudoku/">Sudoku</a><a href="bouncy-spinner/">Bouncy Spinner</a><a href="bouncy-balls/">Bouncy Balls</a><a href="song-maker/">Song Maker</a><a href="bomb-sandbox/">Bomb Sandbox</a><a href="puzzled-daily/">Puzzle Daily</a><a href="trampoline-tramp/">Trampoline Tramp</a><a href="space-sea-elevator/">Space &amp; Sea Elevator</a><a href="ldlc/">LDLC Level Creator</a><a href="classic-games/">Classic Games</a><a href="liquefier/">Liquefier</a>
+                    <a href="whack-a-mole/">Whack-a-Mole!</a><a href="yoga/">Yoga Simulator</a><a href="gravity/">Gravity Simulator</a><a href="brick-breaker/">Brick Breaker</a><a href="fortune-teller/">Fortune Teller</a><a href="maze-runner/">Maze Runner</a><a href="type-speed/">Type Speed</a><a href="color-mixer/">Colour Mixer</a><a href="the-red-button/">The Red Button</a><a href="reaction-time/">Reaction Time</a><a href="password-defender/">Password Defender</a><a href="snake/">Snake</a><a href="flappy-bird/">Flappy Bird</a><a href="marble_run.html">Marble Races</a><a href="marble-run-builder/">Marble Run Builder</a><a href="simon-says-among-us/">Simon Says (Among Us)</a><a href="2048/">2048</a><a href="sudoku/">Sudoku</a><a href="bouncy-spinner/">Bouncy Spinner</a><a href="bouncy-balls/">Bouncy Balls</a><a href="song-maker/">Song Maker</a><a href="bomb-sandbox/">Bomb Sandbox</a><a href="puzzled-daily/">Puzzle Daily</a><a href="trampoline-tramp/">Trampoline Tramp</a><a href="space-sea-elevator/">Space &amp; Sea Elevator</a><a href="ldlc/">LDLC Level Creator</a><a href="classic-games/">Classic Games</a><a href="liquefier/">Liquefier</a><a href="block-dropper/">Block Dropper</a><a href="sandbox/">Sandbox</a>
                 </div>
             </div>
             <div class="nav-item">
@@ -253,6 +253,7 @@
                         <div class="pill-row"><a class="pill" href="trampoline-tramp/">🤸 Trampoline Tramp</a></div>
                         <div class="pill-row"><a class="pill" href="space-sea-elevator/">Space &amp; Sea Elevator</a><a class="pill" href="classic-games/">🎲 Classic Games</a></div>
                         <div class="pill-row"><a class="pill" href="sudoku/">🧩 Sudoku</a><a class="pill" href="liquefier/">💧 Liquefier</a></div>
+                        <div class="pill-row"><a class="pill" href="block-dropper/">🧱 Block Dropper</a><a class="pill" href="sandbox/">🏖️ Sandbox</a></div>
                     </div>
                     <div class="snowman-grid">
                         <div class="snowman-col">
@@ -493,6 +494,12 @@
             { e: "💧", t: "Liquefier", u: "liquefier/",
               i: "A swirly liquid you can paint and stir. Pick any colour you like.",
               s: ["Pick a colour (or the rainbow).", "💧 Splat: click for a blob, drag for a trail of liquid.", "🥢 Stir: drag a stick through it. Or turn on 📺 Screensaver and watch."], k: ["🖱️ Click & Drag"] },
+            { e: "🧱", t: "Block Dropper", u: "block-dropper/",
+              i: "A retro block-dropping game. Fill whole rows to clear them, through five worlds from Plains to Rainbow.",
+              s: ["Pick A or B mode, or 2 players.", "Move and spin the falling blocks so they fill whole rows.", "Send your score to Jos and see if you make the Top 10."], k: ["⬅️➡️ Arrow keys", "␣ Space", "👆 Buttons"] },
+            { e: "🏖️", t: "Sandbox", u: "sandbox/",
+              i: "Over 300 things to pour, burn, grow and blow up: sand, water, lava, animals, black holes, portals and machines.",
+              s: ["Pick a tab, then pick a thing.", "Click and drag on the screen to draw it.", "Try Landscape, then put a Black Hole in the sky."], k: ["🖱️ Click & drag"] },
             { e: "🧘", t: "Yoga Simulator", u: "yoga/",
               i: "Stretch, move and feel amazing. It shows you a pose and you copy it.",
               s: ["Start the session.", "Copy each pose it shows you.", "Hold it until the next one comes up."], k: ["🖱️ Click"] },
@@ -1162,7 +1169,7 @@ html.pass-quake { animation:passQuake 0.45s linear; }
   const GAMES = ['whack-a-mole/','yoga/','gravity/','brick-breaker/','fortune-teller/',
                  'maze-runner/','type-speed/','color-mixer/','the-red-button/','reaction-time/',
                  'password-defender/','snake/','flappy-bird/','marble_run.html','marble-run-builder/',
-                 'simon-says-among-us/','2048/','sudoku/','bouncy-spinner/','bouncy-balls/','song-maker/','bomb-sandbox/','puzzled-daily/','trampoline-tramp/','quick-draw/','space-sea-elevator/','classic-games/','ldlc/','liquefier/'];
+                 'simon-says-among-us/','2048/','sudoku/','bouncy-spinner/','bouncy-balls/','song-maker/','bomb-sandbox/','puzzled-daily/','trampoline-tramp/','quick-draw/','space-sea-elevator/','classic-games/','ldlc/','liquefier/','block-dropper/','sandbox/'];
 
   const PLAYED_KEY = 'jos-games-played';
   const SET_KEY    = 'jos-settings';

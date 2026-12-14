@@ -398,7 +398,7 @@
       cv.width = L.panels[0].x + L.pw + pad;
       cv.height = L.btnY + L.btnH + pad;
     } else {
-      B = Math.max(12, Math.floor(Math.min((innerHeight - 30) / 23, (innerWidth - 30) / 34)));
+      B = Math.max(12, Math.floor(Math.min((innerHeight - 30) / 25, (innerWidth - 30) / 34)));
       pad = Math.round(B * 0.5);
       var top = pad + Math.round(B * 1.8);
       L.bw = COLS * B; L.bh = ROWS * B; L.pw = 5 * B;
@@ -407,7 +407,8 @@
       L.boards = [{ x: x1, y: top }, { x: x2, y: top }];
       L.panels = [{ x: p1, y: top }, { x: p2, y: top }];
       cv.width = p2 + L.pw + pad;
-      cv.height = top + L.bh + pad;
+      L.btnY = top + L.bh + Math.round(B * 0.4); L.btnH = Math.round(B * 1.6);   // touch buttons under each board (14 Dec)
+      cv.height = L.btnY + L.btnH + pad;
     }
     ctx.imageSmoothingEnabled = false;
   }
@@ -711,10 +712,15 @@
       var ps = Math.round(B * 1.5);
       addButton('pause', Math.round(cv.width / 2 - ps / 2), Math.round(L.boards[0].y - B * 1.7), ps, ps, G.paused ? 'play' : 'pause');
     }
+    var ids = ['spinL', 'left', 'fast', 'right', 'spinR'];
     if (G.mode !== '2P') {
-      var ids = ['spinL', 'left', 'fast', 'right', 'spinR'];
       var o = L.boards[0], gap = Math.round(B * 0.25), bw = Math.floor((L.bw - gap * 4) / 5);
       ids.forEach(function (id, i) { addButton(id, o.x + i * (bw + gap), L.btnY, bw, L.btnH, id); });
+    } else if (G.screen === 'play' || G.screen === 'countdown') {   // 14 Dec, Jos: touch buttons for BOTH players, under each board
+      G.players.forEach(function (p, n) {
+        var o = L.boards[n], gap = Math.round(B * 0.2), bw = Math.floor((L.bw - gap * 4) / 5);
+        ids.forEach(function (id, i) { addButton(n + ':' + id, o.x + i * (bw + gap), L.btnY, bw, L.btnH, id); });
+      });
     }
     if (G.result) drawResult(sh);
     if (G.typing) drawNickname(sh);
@@ -787,7 +793,10 @@
       if (G.paused) music.pause(); else musicOn();
       return;
     }
-    if (G.mode === '2P') return;
+    if (G.mode === '2P') {   // "0:left" = player 1's left button, "1:left" = player 2's
+      var bits = String(id).split(':'); if (bits.length !== 2) return;
+      p = G.players[+bits[0]]; id = bits[1]; if (!p) return;
+    }
     if (id === 'left') move(p, -1);
     else if (id === 'right') move(p, 1);
     else if (id === 'spinL') spin(p, -1);
@@ -803,15 +812,22 @@
     }
     return null;
   }
+  var fastFinger = {};   // which finger is holding which player's "fast" button, so two people can each hold their own
   cv.addEventListener('pointerdown', function (e) {
     musicOn();
     var id = at(e);
-    if (id) { pressedId = id; act(id); e.preventDefault(); }
+    if (id) {
+      pressedId = id; act(id); e.preventDefault();
+      if (/(^|:)fast$/.test(id)) fastFinger[e.pointerId] = G.mode === '2P' ? +id.split(':')[0] : 0;
+    }
   });
-  addEventListener('pointerup', function () {
+  addEventListener('pointerup', function (e) {
     pressedId = null;
     if (G.mode !== '2P' && G.players[0]) G.players[0].fastHeld = false;
+    var n = fastFinger[e.pointerId];
+    if (n !== undefined) { if (G.players[n]) G.players[n].fastHeld = false; delete fastFinger[e.pointerId]; }
   });
+  addEventListener('pointercancel', function (e) { var n = fastFinger[e.pointerId]; if (n !== undefined && G.players[n]) G.players[n].fastHeld = false; delete fastFinger[e.pointerId]; });
 
   function menuKey(e) {
     var k = e.key, code = e.code, up = k === 'ArrowUp' || code === 'KeyW', down = k === 'ArrowDown' || code === 'KeyS';

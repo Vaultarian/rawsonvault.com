@@ -34,6 +34,8 @@
   #eyedrop.on { background:#3d6a2a; border-color:#a0f070; }
   #heat.on { background:#8a2a10; border-color:#ff7a40; }
   #cold.on { background:#10508a; border-color:#7fd0ff; }
+  #tempcol { background:#5a5e68; border-color:#7a7f8a; color:#ddd; }   /* off = grey */
+  #tempcol.on { background:#2a8a3a; border-color:#70f080; color:#fff; }   /* on = green */
   #temp { font-weight:800; font-size:.9rem; min-width:64px; text-align:center; flex-shrink:0; }
   .tab small { opacity:.7; font-weight:700; }
   #search { margin-left:10px; font:inherit; font-weight:700; font-size:.9rem; width:80px; padding:5px 8px; flex-shrink:1; min-width:50px;
@@ -66,8 +68,10 @@
     <button class="tool" id="energy">⚡ Energy</button>
     <button class="tool" id="select">⬚ Move</button>
     <button class="tool" id="savebtn">💾 Save</button>
+    <button class="tool" id="landscape" title="Dirt and grass along the bottom, with trees and ponds">🏞 Landscape</button>
     <button class="tool" id="heat">🔥 Heat</button>
     <button class="tool" id="cold">❄️ Cold</button>
+    <button class="tool on" id="tempcol" title="Show the red and blue hot and cold colours">🌡 Temperature Colour</button>
     <span id="temp" title="How hot or cold it is where the mouse is">20°C</span>
     <div id="tools">
       <button class="tool" id="eyedrop" title="Click a pixel to pick that thing">🎯 Pick</button>
@@ -261,12 +265,13 @@
     ['Palm Tree', '#a07a46', { leaf: 'palmleaf', shape: 'palm' }], ['Birch Tree', '#e8e4dc', { leaf: 'birchleaf' }],
     ['Apple Tree', '#6a4422', { leaf: 'leaf', fruit: 'apple' }], ['Cherry Tree', '#5a3420', { leaf: 'cherryleaf' }]
   ]);
-  // hidden helpers (not on the bar)
-  add(null, 'leaf', 'Leaf', [60, 170, 70], 'static', { flam: 0.1 });
-  add(null, 'pineleaf', 'Pine Needles', [30, 100, 50], 'static', { flam: 0.15 });
-  add(null, 'palmleaf', 'Palm Leaf', [90, 190, 60], 'static', { flam: 0.1 });
-  add(null, 'birchleaf', 'Birch Leaf', [150, 210, 80], 'static', { flam: 0.1 });
-  add(null, 'cherryleaf', 'Blossom', [255, 170, 210], 'static', { flam: 0.1 });
+  // 14 Dec, Jos: the five tree leaves are items now (Objects tab). Leaves you draw are loose: they fall, and go
+  // through Duplicators. Leaves a tree grows stay on the tree. The rest below are still hidden helpers.
+  add('Objects', 'leaf', 'Leaf', [60, 170, 70], 'static', { flam: 0.1, loose: true });
+  add('Objects', 'pineleaf', 'Pine Needles', [30, 100, 50], 'static', { flam: 0.15, loose: true });
+  add('Objects', 'palmleaf', 'Palm Leaf', [90, 190, 60], 'static', { flam: 0.1, loose: true });
+  add('Objects', 'birchleaf', 'Birch Leaf', [150, 210, 80], 'static', { flam: 0.1, loose: true });
+  add('Objects', 'cherryleaf', 'Blossom', [255, 170, 210], 'static', { flam: 0.1, loose: true });
   add(null, 'petal', 'Petal', [255, 80, 160], 'static', { flam: 0.2 });
   add(null, 'sunpetal', 'Petal', [255, 210, 30], 'static', { flam: 0.2 });
   add(null, 'cap', 'Mushroom Cap', [220, 40, 40], 'static', { flam: 0.1 });
@@ -328,7 +333,7 @@
    // 13 Dec, Jos: every real-life machine needs a Battery too (touching it, or joined to it by Wire)
    'incinerator', 'vacuum', 'watertap', 'lavatap', 'sandtap', 'gunpowdertap', 'oiltap', 'milktap', 'slimetap',
    'rainmaker', 'snowmaker', 'smokemachine', 'bubblemaker'].forEach(function (k) { M[ID[k]].power = true; });
-  var RANDOMS = LIST.Objects.concat(LIST.Liquids).map(function (m) { return m.id; });
+  var RANDOMS = LIST.Objects.concat(LIST.Liquids).filter(function (m) { return !m.loose; }).map(function (m) { return m.id; });
   var IN_EVERY = []; RANDOMS.forEach(function (id) { IN_EVERY[id] = true; });
 
   /* ---------------- The world grid ---------------- */
@@ -372,6 +377,9 @@
   function fluid(t) { var k = M[t].kind; return k === 'liquid' || k === 'gas' || k === 'fire'; }
   function movable(t) { return t && M[t].cat !== 'Extras' && M[t].kind !== 'static'; }
   function extra(t) { return t && M[t].cat === 'Extras'; }
+  /* 14 Dec, Jos: can it go through Portals, Duplicators and the Teleporter? Anything that moves, Extras too
+     when you have made them fall like sand (a falling Nuke). Things that stay still never do. */
+  function travels(t) { return t && M[t].kind !== 'static'; }
   function isLife(t) { return t && M[t].cat === 'Life'; }
   /* can thing t move into cell j? Only if it is empty, or a lighter liquid or gas */
   function canEnter(t, j) {
@@ -723,24 +731,32 @@
   }
 
   /* ---------------- Extras ---------------- */
-  var JOBS = {
-    /* Duplicator: whatever touches it goes through to the other side, and a copy comes out with it */
-    dup: function (i, x, y) {
-      var k = rnd(4), j = nb(x, y, N4[k]);
-      if (j < 0 || !movable(T[j]) || stamp[j] === tick) return;
+  function dupSide(i, x, y, k) {
+      var j = nb(x, y, N4[k]);
+      if (j < 0 || !T[j] || !(travels(T[j]) || ((C[j] & 32) && !extra(T[j])))) return;   // loose leaves and loose hard things too
+      if (C[j] & 64) { if (chance(0.05)) C[j] &= ~64; return; }   // just came out: wait a moment
       var d = [-N4[k][0], -N4[k][1]], cx = x, cy = y;
       while (true) {   // walk through the duplicator to its far side
         var n = nb(cx, cy, d); if (n < 0) return;
         if (T[n] === T[i]) { cx += d[0]; cy += d[1]; continue; }
         if (T[n]) return;
-        var t = T[j];
-        moveTo(j, n);
+        var t = T[j], mark = M[t].kind === 'tree' ? 0 : 64;   // trees use C for their size, so no mark for them
+        moveTo(j, n); C[n] |= mark;
         var side = chance(0.5) ? [d[1], d[0]] : [-d[1], -d[0]];
         var c = nb(cx + d[0], cy + d[1], side);
         if (c < 0 || T[c]) c = nb(cx + d[0], cy + d[1], [-side[0], -side[1]]);
-        if (c >= 0 && !T[c]) { set(c, t); S[c] = S[n]; }
+        if (c >= 0 && !T[c]) { set(c, t); S[c] = S[n]; C[c] |= mark | (C[n] & 32); }   // the copy of a loose leaf is loose too
         return;
       }
+    }
+  var JOBS = {
+    /* Duplicator: whatever touches it goes through to the other side, and a copy comes out with it */
+    /* 14 Dec, Jos: it works on every side: in at the bottom, out at the top; in at the left, out at the right...
+       Something that has just come OUT gets a mark (C bit 64) so it can't go straight back in. That mark used to
+       be "has it moved this step?", which stopped anything a Black Hole was pulling from ever going through. */
+    dup: function (i, x, y) {   // 14 Dec, Jos: checks all four sides every step (was one side at random, so piles had to wait)
+      var k0 = rnd(4);
+      for (var q = 0; q < 4; q++) dupSide(i, x, y, (k0 + q) % 4);
     },
     /* Portals come in pairs: the 1st Portal 1 you draw joins the 1st Portal 2, the 2nd joins the 2nd, and so on
        (the pair number is kept in Lf). They work both ways. Things keep going the same way they went in. */
@@ -749,7 +765,7 @@
       var out = exits[m.to + ':' + Lf[i]]; if (!out || !out.length) return;
       for (var k = 0; k < 4; k++) {
         var j = nb(x, y, N4[k]);
-        if (j < 0 || !movable(T[j]) || stamp[j] === tick) continue;
+        if (j < 0 || !travels(T[j]) || stamp[j] === tick) continue;
         var d = [-N4[k][0], -N4[k][1]], o = M[T[j]], kind = o.kind, goingIn;
         if (kind === 'gas' || kind === 'fire') goingIn = d[1] === -1;               // gases go in from below
         else if (kind === 'flyer') goingIn = true;
@@ -763,7 +779,7 @@
       }
     },
     teleport: function (i, x, y) {
-      var j = nb(x, y, N4[rnd(4)]); if (j < 0 || !movable(T[j])) return;
+      var j = nb(x, y, N4[rnd(4)]); if (j < 0 || !travels(T[j])) return;
       for (var n = 0; n < 10; n++) { var e = rnd(W * H); if (!T[e]) { moveTo(j, e); return; } }
     },
     mutate: function (i, x, y) {
@@ -857,10 +873,10 @@
     blackhole: function (i, x, y) {
       for (var n = 0; n < 25; n++) {
         var dx = rnd(31) - 15, dy = rnd(31) - 15, j = nb(x, y, [dx, dy]);
-        if (j < 0 || !movable(T[j])) continue;
+        if (j < 0 || !suckable(T[j])) continue;   // hard things too (14 Dec), but not Extras
         if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) { T[j] = 0; continue; }
         var e = nb(x, y, [dx - Math.sign(dx), dy - Math.sign(dy)]);
-        if (e >= 0 && !T[e]) moveTo(j, e);
+        if (e >= 0 && !T[e]) { moveTo(j, e); loosen(e); }
       }
     },
     whitehole: function (i, x, y) { if (chance(0.1)) { var e = randomEmpty(x, y); if (e >= 0) set(e, RANDOMS[rnd(RANDOMS.length)]); } },
@@ -1024,6 +1040,74 @@
   }
 
   /* ---------------- One step of the whole world ---------------- */
+  /* Black Hole strength (14 Dec, Jos): at 1% it only sucks what is close, like before.
+     At 100% it pulls things from 300 pixels away. Far away they come slowly, then faster and faster,
+     then they spin round the hole about once and go in. */
+  function holeReach(s) { return Math.round(15 + 285 * (s - 1) / 99); }
+  /* 14 Dec, Jos: a Black Hole goes down as ONE pixel. While the game is not paused it grows to about
+     35 pixels wide, stays for 30 seconds, then shrinks away to nothing.
+     The middle pixel remembers its strength and its age: Lf = strength + 128 x age (age in tenths of a second).
+     The rest of the hole is "body" (S = 1). Hard things that stay still get sucked in too, but never Extras. */
+  var HOLE_R = 17;
+  /* 14 Dec, Jos found this: leaves, tree trunks and hard things that a Black Hole moved stayed in the air
+     after the hole went, and held dirt and grass up with them. Now anything it rips loose gets a mark
+     (C bit 32) and falls like sand from then on. */
+  function loosen(j) { var k = M[T[j]] && M[T[j]].kind; if (k === 'static' || k === 'tree' || k === 'plant') C[j] |= 32; }
+  function suckable(t) { return t && M[t].cat !== 'Extras'; }
+  function holeStr(i) { return (Lf[i] % 128) || 1; }
+  function holeSize(age) { return age < 50 ? HOLE_R * age / 50 : age < 300 ? HOLE_R : Math.max(0, HOLE_R * (350 - age) / 50); }
+  function holePull() {
+    var BH = ID.blackhole, cores = [];
+    for (var i = 0; i < W * H; i++) if (T[i] === BH && S[i] !== 1) { if (cores.length < 20) cores.push(i); else S[i] = 1; }
+    for (var h = 0; h < cores.length; h++) {
+      var i = cores[h], cx = i % W, cy = (i / W) | 0, str = holeStr(i), age = (Lf[i] / 128) | 0;
+      var B = HOLE_R + 3;
+      if (tick % 6 === 0) {
+        age++;
+        Lf[i] = str + 128 * age;
+        var size = holeSize(age), ph = (i % 97) / 15;
+        for (var dy = -B; dy <= B; dy++) for (var dx = -B; dx <= B; dx++) {
+          var j = nb(cx, cy, [dx, dy]); if (j < 0 || j === i) continue;
+          var a = Math.atan2(dy, dx), edge = size * (1 + 0.1 * Math.sin(3 * a + ph) + 0.06 * Math.sin(5 * a + ph * 2));   // a bit lumpy, not a perfect circle
+          if (Math.hypot(dx, dy) <= edge) { if (T[j] !== BH && (!T[j] || suckable(T[j]))) { set(j, BH); S[j] = 1; Lf[j] = 0; } }
+          else if (T[j] === BH && S[j] === 1) T[j] = 0;
+        }
+        if (age >= 350) { T[i] = 0; continue; }   // all gone
+      }
+      if (str <= 1) continue;   // at 1% it only sucks what is close (the body does that)
+      var R = holeReach(str), size = holeSize(age), spin = 6 + 14 * (str - 1) / 99;
+      var x0 = Math.max(0, cx - R), x1 = Math.min(W - 1, cx + R), y0 = Math.max(0, cy - R), y1 = Math.min(H - 1, cy + R);
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+        var j = y * W + x;
+        if (!suckable(T[j]) || stamp[j] === tick) continue;
+        var dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+        if (d > R) continue;
+        if (d <= size + 1.5) { T[j] = 0; continue; }   // in it goes
+        /* 14 Dec, Jos: gravity still works. At the edge the pull is 1 pixel a second; closer in it is
+           stronger and stronger, so things still fall but curve in. At a third of the way (100 pixels at
+           100%) the pull beats gravity and things lift up. A pixel that gets pulled this step does not also fall.
+           (It was "twice as close = 4 times the pull", but then it only beat gravity 39 pixels away.) */
+        var v = Math.min(2, Math.pow(R / d, 3.73) / 60);
+        var steps = Math.floor(v) + (chance(v % 1) ? 1 : 0);
+        if (!steps) continue;
+        /* 14 Dec, Jos: far away it comes STRAIGHT in, from every side. Only right next to the hole does it
+           start to go round (spin), so nothing gets pushed away on one side. */
+        var zone = spin + size, a = d < zone ? 1.17 : d < zone * 1.3 ? 1.17 * (zone * 1.3 - d) / (zone * 0.3) : 0;
+        var ix = -dx / d, iy = -dy / d, ca = Math.cos(a), sa = Math.sin(a);
+        var ux = ix * ca - iy * sa, uy = iy * ca + ix * sa;
+        var here = j, hx = x, hy = y;
+        for (var k = 0; k < steps; k++) {
+          var mx = chance(Math.abs(ux)) ? Math.sign(ux) : 0, my = chance(Math.abs(uy)) ? Math.sign(uy) : 0;
+          if (!mx && !my) continue;
+          var e = nb(hx, hy, [mx, my]);
+          if (e < 0 || T[e]) e = nb(hx, hy, [Math.round(ix), Math.round(iy)]);   // blocked: just go straight in
+          if (e < 0 || T[e]) break;
+          moveTo(here, e); here = e; hx = e % W; hy = (e / W) | 0;
+        }
+        loosen(here);
+      }
+    }
+  }
   function step() {
     tick++;
     exitsNext = {};
@@ -1031,12 +1115,14 @@
     powerUp();
     spreadFront();
     if (tick % 15 === 0 || !REG || REG.length !== W * H) regions();
+    holePull();
     for (var y = H - 1; y >= 0; y--) {
       var ltr = chance(0.5);
       for (var k = 0; k < W; k++) {
         var x = ltr ? k : W - 1 - k, i = y * W + x, t = T[i];
         if (!t || stamp[i] === tick) continue;
         var m = M[t];
+        if ((C[i] & 32) && (m.kind === 'static' || m.kind === 'tree' || m.kind === 'plant')) { powder(i, x, y, m); continue; }   // ripped loose by a Black Hole: falls
         if (m.poison) poison(x, y);
         switch (m.kind) {
           case 'powder':
@@ -1237,7 +1323,8 @@
       var t = T[i];
       if (!t) {
         var tp = TP[i];
-        if (tp > ROOM + 5) { var h1 = Math.min(1, (tp - ROOM) / 600); buf[i] = rgba(27 + 120 * h1, 30 + 10 * h1, 40); }
+        if (!tempColours) buf[i] = BG;   // Temperature Colour button off: no red or blue
+        else if (tp > ROOM + 5) { var h1 = Math.min(1, (tp - ROOM) / 600); buf[i] = rgba(27 + 120 * h1, 30 + 10 * h1, 40); }
         else if (tp < ROOM - 5) { var c1 = Math.min(1, (ROOM - tp) / 100); buf[i] = rgba(27, 30 + 30 * c1, 40 + 100 * c1); }
         else buf[i] = BG;
         continue;
@@ -1326,7 +1413,7 @@
     });
   }
   /* ___ Generator: click it, pick what it makes, then draw it. Each generator block remembers its thing (in Lf). */
-  var genSrc = 0, delSrc = 0, picking = false, genDelay = 60, fanPower = 20, beltSpeed = 15;   // picking = 'gen' or 'del' while choosing
+  var genSrc = 0, delSrc = 0, picking = false, genDelay = 60, fanPower = 20, beltSpeed = 15, holeStrength = 1;   // picking = 'gen' or 'del' while choosing
   function delayOf(k) { return 5 * Math.pow(0.0001 / 5, k / 100); }   // slider 0..100 -> 5 s .. 0.0001 s
   function showDelay(k) { var d = delayOf(k); return (d >= 0.1 ? d.toFixed(2) : d >= 0.001 ? d.toFixed(4) : d.toFixed(5).replace(/0+$/, '')) + ' seconds'; }
   function nameOf(m) {
@@ -1374,6 +1461,14 @@
       var cs = crow.querySelector('input'), cl = crow.querySelector('span');
       cs.oninput = function () { beltSpeed = +cs.value; cl.textContent = beltSpeed + ' pixels a second'; };
       mats.appendChild(crow);
+    } else if (M[current].job === 'blackhole' && !erasing && !energy && !selecting && !heatMode && !eyedrop) {
+      var hrow = document.createElement('div'); hrow.className = 'pickme';
+      function holeText() { return holeStrength + '% \u00b7 pulls ' + holeReach(holeStrength) + ' pixels'; }
+      hrow.innerHTML = 'Black Hole strength: <input type="range" min="1" max="100" value="' + holeStrength +
+        '" style="vertical-align:middle;width:220px"> <span>' + holeText() + '</span>';
+      var hs = hrow.querySelector('input'), hl = hrow.querySelector('span');
+      hs.oninput = function () { holeStrength = +hs.value; hl.textContent = holeText(); };
+      mats.appendChild(hrow);
     }
     var list = search ? M.filter(function (m) { return m && m.cat && m.name.toLowerCase().indexOf(search) > -1; }) : LIST[cat];
     list.forEach(function (m) {
@@ -1403,7 +1498,7 @@
   }
   // ---------- Hard or falling: double-click a button to switch ----------
   var lastTap = { id: 0, t: 0 };
-  function canHarden(m) { return !!(m && m.cat && m.job !== 'elec'); }
+  function canHarden(m) { return !!(m && m.cat && m.job !== 'elec' && !m.loose); }   // not leaves: hardening is for the whole type, it would knock every leaf off every tree
   function toggleHard(m, keep) {
     if (m.kind0 === undefined) m.kind0 = m.kind;
     if (m.kind === 'static') { m.kind = m.kind0 === 'static' ? 'powder' : m.kind0; if (m.kind0 === 'static') m.d = Math.max(m.d, M[ID.sand].d); }
@@ -1440,6 +1535,7 @@
     if (t === ID.waterbubble) t = ID.bubbles;
     if (M[t].job === 'fan' && Lf[j]) fanPower = Lf[j];   // picking a fan picks its power too
     if (M[t].job === 'conveyor' && Lf[j]) beltSpeed = Lf[j];   // and a conveyor its speed
+    if (M[t].job === 'blackhole') holeStrength = Lf[j] % 128 || 1;   // and a black hole its strength
     if (!M[t].cat) return;   // something hidden, like a leaf on a tree: keep picking
     var elec = (C[j] & 8) && M[t].wet && M[t].kind === 'liquid';
     if (elec) showElec(t);
@@ -1454,6 +1550,8 @@
     document.getElementById('heat').classList.toggle('on', v === 1); document.getElementById('cold').classList.toggle('on', v === -1); showMats();
   }
   document.getElementById('heat').onclick = function () { setHeat(heatMode === 1 ? 0 : 1); };
+  var tempColours = true;   // 14 Dec, Jos: Temperature Colour button, starts on
+  document.getElementById('tempcol').onclick = function () { tempColours = !tempColours; this.classList.toggle('on', tempColours); };
   document.getElementById('cold').onclick = function () { setHeat(heatMode === -1 ? 0 : -1); };
   function setEraser(v) { if (v && selecting) setSelect(false); if (v && eyedrop) setEyedrop(false); erasing = v; if (v) { setEnergy(false); setHeat(0); } document.getElementById('eraser').classList.toggle('on', v); showMats(); }
   function setEnergy(v) { if (v && selecting) setSelect(false); if (v && eyedrop) setEyedrop(false); energy = v; if (v && erasing) setEraser(false); if (v && heatMode) setHeat(0); document.getElementById('energy').classList.toggle('on', v); showMats(); }
@@ -1515,8 +1613,10 @@
       if (m.job === 'elec') energise(j, false);   // Everything = what the White Hole makes
       if (m.cat === 'Life') S[j] = chance(0.5) ? 1 : -1;
       if (m.job === 'portal') Lf[j] = pairNow;
+      if (m.loose) C[j] |= 32;   // a leaf you draw falls (see loosen)
       if (m.job === 'fan') Lf[j] = fanPower;
       if (m.job === 'conveyor') Lf[j] = beltSpeed;
+      if (m.job === 'blackhole') Lf[j] = holeStrength;
       if (m.job === 'gen') { if (!genSrc) { T[j] = 0; continue; } Lf[j] = genSrc; S[j] = genDelay; }
       if (m.job === 'del') { if (!delSrc) { T[j] = 0; continue; } Lf[j] = delSrc; }
       if (m.kind === 'plant' || m.kind === 'tree') S[j] = 0;
@@ -1573,7 +1673,13 @@
     save();
     if (M[current].job === 'portal') pairNow = freePair(current);
     down = true; rubber = e.button === 2;
-    var c = cellOf(e); lastX = c[0]; lastY = c[1]; paintAt(c[0], c[1]);
+    var c = cellOf(e); lastX = c[0]; lastY = c[1];
+    if (M[current].job === 'blackhole' && !rubber && !erasing && !energy) {   // a Black Hole is just one pixel, then it grows
+      var bj = c[1] * W + c[0];
+      if (c[0] >= 0 && c[1] >= 0 && c[0] < W && c[1] < H && !extra(T[bj])) { set(bj, ID.blackhole); S[bj] = 0; Lf[bj] = holeStrength; }
+      down = false; return;
+    }
+    paintAt(c[0], c[1]);
     cv.setPointerCapture(e.pointerId);
   });
   cv.addEventListener('pointermove', function (e) {
@@ -1614,6 +1720,34 @@
     }
     if (ID[data.gen]) genSrc = ID[data.gen];
   }
+  /* Landscape (14 Dec, Jos): 20 pixels of dirt along the bottom, 3 of grass on top,
+     and sometimes trees and ponds. Undo takes it away again. */
+  document.getElementById('landscape').onclick = function () {
+    save();
+    var top = H - 23;
+    for (var y = Math.max(0, top); y < H; y++) for (var x = 0; x < W; x++) set(y * W + x, y < top + 3 ? ID.grass : ID.dirt);
+    var used = new Uint8Array(W);   // where ponds and trees already are
+    var ponds = rnd(Math.max(2, Math.round(W / 200)) + 1);   // sometimes none, sometimes a few
+    for (var p = 0; p < ponds; p++) {
+      var w = 16 + rnd(24), deep = 4 + rnd(5), px = 10 + rnd(Math.max(1, W - w - 20)), clash = false;
+      for (var k = px - 4; k < px + w + 4; k++) if (used[k]) clash = true;
+      if (clash) continue;
+      for (var k = px; k < px + w; k++) {
+        used[k] = 1;
+        var f = (k - px + 0.5) / w * 2 - 1, d = Math.round(deep * Math.sqrt(1 - f * f));   // a bowl shape
+        for (var y = top; y < top + d; y++) set(y * W + k, WATER);
+      }
+    }
+    var TREES = ['tree', 'tree', 'pinetree', 'birchtree', 'appletree', 'cherrytree'].filter(function (k) { return ID[k]; });
+    for (var x = 4; x < W - 4; x++) {
+      if (!chance(1 / 30)) continue;
+      var ok = true;
+      for (var k = x - 12; k <= x + 12; k++) if (k >= 0 && k < W && used[k]) ok = false;
+      if (!ok || top < 1) continue;
+      var j = (top - 1) * W + x; set(j, ID[TREES[rnd(TREES.length)]]); S[j] = 0; Lf[j] = 0;
+      used[x] = 1;
+    }
+  };
   document.getElementById('savebtn').onclick = function () {
     var b = this, ok = saveWorld();
     b.textContent = ok ? '✓ Saved!' : 'Too big to save';
