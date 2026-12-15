@@ -476,6 +476,20 @@ STYLE = """    <style>
          Alex's instruction: it is the one standing item a student should act
          on before a test. Warm gold rather than the summative's violet, so the
          two strips never read as the same thing. */
+      /* Y11 mock revision: a standing link to the site's own revision page,
+         at the very top of the class page (Alex: "top of page"). Slate blue,
+         so it never reads as the gold PPQ strip. The Vault mark is the button,
+         because the page stays on rawsonvault.com. */
+      .revision-bar {{ margin-top: 0.5rem; background: #e3ebf2;
+        border-left: 4px solid #4a6378; padding: 0.5rem 0.9rem;
+        border-radius: 2px; box-shadow: 0 1px 0 rgba(0,0,0,0.06);
+        align-items: center; }}
+      .revision-bar .vocab-label {{ color: #2f3b47; font-weight: 600; }}
+      .revision-bar .vocab-link {{ background: #fdfbf3; color: #2f3b47;
+        border-color: #4a6378; }}
+      .revision-bar .vocab-link:hover {{ background: #fff; color: #2f3b47; }}
+      .revision-bar .doc-link {{ background: #fdfbf3; border-radius: 4px; }}
+      .revision-bar .doc-link:hover {{ background: #fff; }}
       .review-bar {{ margin-top: 0.5rem; background: #f7e7b4;
         border-left: 4px solid #b8860b; padding: 0.5rem 0.9rem;
         border-radius: 2px; box-shadow: 0 1px 0 rgba(0,0,0,0.06); }}
@@ -627,6 +641,33 @@ ICON_CALENDAR = (
     # One square picked out -- the lesson you are looking for.
     '<rect x="10.3" y="16.2" width="3.4" height="3" rx="0.6" fill="#c0392b"/>'
     '</svg>')
+
+
+# Y11 mock revision page. A map here rather than a Class Log field, because Tim
+# does not write the vault: the page is Tim's own, and so is the link to it.
+# slug -> URL. Added 2026-12-15 for the January mocks (Alex: "put a banner link
+# to the top of page 11Q and 11R, like we did for PPQ files"). Remove both
+# entries once the mocks have been sat.
+REVISION_PAGES = {
+    "physics-11-q": "https://rawsonvault.com/physics/aqa-gcse/y11-revision/",
+    "physics-11-r": "https://rawsonvault.com/physics/aqa-gcse/y11-revision/",
+}
+
+
+def revision_bar(name):
+    """The standing line at the top of the page linking the Y11 revision page."""
+    url = REVISION_PAGES.get(slug(name))
+    if not url:
+        return ""
+    u = html.escape(url)
+    text = "Checklists, key terms and quick-fire questions for P1–P7 →"
+    return ('\n        <div class="vocab-bar revision-bar">'
+            '\n          <span class="vocab-label">Y11 Mock Revision</span>'
+            f'\n          <span class="doc-icons"><a class="doc-link" href="{u}" '
+            'title="Y11 mock revision page" aria-label="Y11 mock revision page">'
+            + ICON_VAULT + '</a></span>'
+            f'\n          <a class="vocab-link" href="{u}">{text}</a>'
+            '\n        </div>')
 
 
 def calendar_bar(name):
@@ -1122,7 +1163,7 @@ def render_class(name, subtitle, weeks):
             <h1>{e(name)}</h1>
             <p class="subtitle">{e(subtitle)}</p>
         </div>
-        <div class="rule--full"></div>{vocab_bar(name)}{calendar_bar(name)}{notes_bar(name)}{dodona_bar(name)}{homework_bar(name)}{review_bar(name)}{summative_bar(name)}
+        <div class="rule--full"></div>{revision_bar(name)}{vocab_bar(name)}{calendar_bar(name)}{notes_bar(name)}{dodona_bar(name)}{homework_bar(name)}{review_bar(name)}{summative_bar(name)}
 {body}
         <footer class="site-footer">The Vault · {e(name)} · updated {datetime.now().strftime('%-d %B %Y')}</footer>
     </div>
