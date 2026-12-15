@@ -44,6 +44,7 @@
         .eq-note { font-family: var(--font-display); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray-mid); margin-left: 0.4em; }
         .booklet { font-family: var(--font-ui, Inter, sans-serif); font-size: 0.88rem; border: 1px solid #d9d2c3; border-radius: 6px; padding: 0.7rem 1rem; margin: 0 0 1.2rem; }
         .booklet-title { font-weight: 600; margin-right: 0.4rem; }
+        .booklet-credit { display: block; font-size: 0.72rem; color: var(--gray-mid, #888); margin-top: 0.35rem; }
         .booklet-note { color: var(--gray-dark, #666); }
     </style>
 </head>
@@ -67,8 +68,9 @@
         </div>
 
         <div class="booklet">
-            <!-- DATA-BOOKLET: PDF link goes here once Alex sends it -->
-            <span class="booklet-title">Data booklet</span> <span class="booklet-note">The equations you are given in the exam. Coming soon.</span>
+            <a class="booklet-title" href="files/aqa-trilogy-physics-equations-sheet.pdf">Physics equations sheet (PDF) →</a>
+            <span class="booklet-note">The sheet you are given in the exam. Learn where each equation is so you can find it fast.</span>
+            <span class="booklet-credit">© AQA. Published free by AQA for GCSE Combined Science: Trilogy (8464); original at <a href="https://www.aqa.org.uk/subjects/science/gcse/combined-science-trilogy-8464">aqa.org.uk</a>.</span>
         </div>
 
         <nav class="unit-bar" id="top" aria-label="Jump to a unit">
@@ -97,21 +99,21 @@
                 </ul>
                 <h3>1.1.2 Changes in energy</h3>
                 <ul>
-                    <li><label><input type="checkbox" data-id="p1-5"> <span>I can recall and use E<sub>k</sub> = ½mv².</span></label></li>
-                    <li><label><input type="checkbox" data-id="p1-6"> <span>I can recall and use E<sub>p</sub> = mgh.</span></label></li>
-                    <li><label><input type="checkbox" data-id="p1-7"> <span>I can use E<sub>e</sub> = ½ke² from the equation sheet.</span></label></li>
+                    <li><label><input type="checkbox" data-id="p1-5"> <span>I can use E<sub>k</sub> = ½mv².</span></label></li>
+                    <li><label><input type="checkbox" data-id="p1-6"> <span>I can use E<sub>p</sub> = mgh.</span></label></li>
+                    <li><label><input type="checkbox" data-id="p1-7"> <span>I can use E<sub>e</sub> = ½ke².</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-8"> <span>I can rearrange each energy equation, e.g. to find speed from kinetic energy.</span></label></li>
                 </ul>
                 <h3>1.1.3 Energy changes in systems</h3>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-9"> <span>I can define specific heat capacity.</span></label></li>
-                    <li><label><input type="checkbox" data-id="p1-10"> <span>I can use ΔE = mcΔθ from the equation sheet.</span></label></li>
+                    <li><label><input type="checkbox" data-id="p1-10"> <span>I can use ΔE = mcΔθ.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-11"> <span>I can describe RP14: measuring specific heat capacity, including the measurements and sources of error.</span></label></li>
                 </ul>
                 <h3>1.1.4 Power</h3>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-12"> <span>I can define power as the rate of energy transfer, or the rate of doing work.</span></label></li>
-                    <li><label><input type="checkbox" data-id="p1-13"> <span>I can recall and use P = E/t and P = W/t.</span></label></li>
+                    <li><label><input type="checkbox" data-id="p1-13"> <span>I can use P = E/t and P = W/t.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-14"> <span>I can explain that 1 watt is 1 joule per second.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-15"> <span>I can compare two machines doing the same job in different times.</span></label></li>
                 </ul>
@@ -125,7 +127,7 @@
                 </ul>
                 <h3>1.2.2 Efficiency</h3>
                 <ul>
-                    <li><label><input type="checkbox" data-id="p1-21"> <span>I can recall and use efficiency = useful output ÷ total input, for energy and for power.</span></label></li>
+                    <li><label><input type="checkbox" data-id="p1-21"> <span>I can use efficiency = useful output ÷ total input, for energy and for power.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-22"> <span>I can give efficiency as a decimal and as a percentage.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-23"> <span><span class="ht">HT</span> I can describe ways to make an energy transfer more efficient.</span></label></li>
                 </ul>
