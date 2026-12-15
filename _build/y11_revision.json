@@ -610,6 +610,22 @@
    [
     "Irradiation",
     "Exposing an object to nuclear radiation; the object does not become radioactive."
+   ],
+   [
+    "Alpha radiation (α)",
+    "Two protons and two neutrons; stopped by paper; strongly ionising."
+   ],
+   [
+    "Beta radiation (β)",
+    "A fast electron from the nucleus; stopped by a few mm of aluminium."
+   ],
+   [
+    "Gamma radiation (γ)",
+    "EM radiation from the nucleus; reduced by thick lead or concrete; weakly ionising."
+   ],
+   [
+    "Ionisation",
+    "When an atom gains or loses electrons and becomes charged."
    ]
   ],
   "checklist": [
