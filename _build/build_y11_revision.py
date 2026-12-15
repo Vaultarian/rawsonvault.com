@@ -37,12 +37,12 @@ def block(unit, d):
             out.append(f'{I}    </ul></details>')
         out.append(f'{I}    <button type="button" class="cl-reset">Clear my ticks</button>\n{I}</div>')
     if 'questions' in d:
-        out.append(f'{I}<h3 class="sub">Quick-fire questions</h3>')
-        out.append(f'{I}<p class="cl-intro">Answer in your head or on paper, then tap to check.</p>')
+        out.append(f'{I}<details class="cl-group qf"><summary><span class="cl-title">Quick-fire questions</span><span class="cl-count">{len(d["questions"])} questions</span></summary>')
+        out.append(f'{I}<p class="cl-intro qf-intro">Answer in your head or on paper, then tap to check.</p>')
         out.append(f'{I}<div class="qa">')
         for q, a in d['questions']:
             out.append(f'{I}    <details><summary>{q}</summary><p>{a}</p></details>')
-        out.append(f'{I}</div>')
+        out.append(f'{I}</div>\n{I}</details>')
     return '\n'.join(out)
 
 html = PAGE.read_text()
