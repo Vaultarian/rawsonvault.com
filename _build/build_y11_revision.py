@@ -18,6 +18,12 @@ def block(unit, d):
         for word, sym, kind in d['equations']:
             s = f' <span class="eq-sym">{sym}</span>' if sym else ''
             out.append(f'{I}<div class="eq-box">{word}{s} <span class="eq-note">{kind}</span></div>')
+    if 'terms' in d:
+        out.append(f'{I}<details class="cl-group terms"><summary><span class="cl-title">Key terms</span></summary>')
+        out.append(f'{I}    <dl>')
+        for t, m in d['terms']:
+            out.append(f'{I}        <dt>{t}</dt><dd>{m}</dd>')
+        out.append(f'{I}    </dl>\n{I}</details>')
     if 'checklist' in d:
         out.append(f'{I}<h3 class="sub">Checklist</h3>')
         out.append(f'{I}<div class="checklist" data-unit="{u}">')

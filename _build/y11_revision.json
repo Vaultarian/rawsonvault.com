@@ -1,5 +1,43 @@
 {
  "P1": {
+  "terms": [
+   [
+    "System",
+    "An object or group of objects being studied."
+   ],
+   [
+    "Closed system",
+    "A system that no energy enters or leaves."
+   ],
+   [
+    "Dissipated",
+    "Spread out to the surroundings, where it is less useful."
+   ],
+   [
+    "Work done",
+    "Energy transferred when a force moves an object."
+   ],
+   [
+    "Power",
+    "The rate of energy transfer, in watts (1 W = 1 J/s)."
+   ],
+   [
+    "Efficiency",
+    "The fraction of the input energy that is transferred usefully."
+   ],
+   [
+    "Specific heat capacity",
+    "Energy needed to raise 1 kg of a substance by 1 °C."
+   ],
+   [
+    "Thermal conductivity",
+    "How well a material conducts energy by heating; higher means faster transfer."
+   ],
+   [
+    "Renewable resource",
+    "An energy resource that is being, or can be, replenished as it is used."
+   ]
+  ],
   "checklist": [
    [
     "1.1.1 Energy stores and systems",
@@ -125,6 +163,26 @@
    [
     "Give one reason wind power is less reliable than gas.",
     "Wind speed varies, so output cannot be controlled to match demand."
+   ],
+   [
+    "What does a high thermal conductivity mean?",
+    "Energy is transferred through the material quickly by conduction."
+   ],
+   [
+    "Why is fibreglass used for loft insulation?",
+    "It has a low thermal conductivity and traps air, so energy escapes through the roof more slowly."
+   ],
+   [
+    "How does cavity wall insulation cut heating bills?",
+    "Foam in the gap between the walls lowers the rate of energy transfer through the wall."
+   ],
+   [
+    "Why does double glazing reduce heat loss?",
+    "The gap of air (or vacuum) between the panes conducts energy poorly."
+   ],
+   [
+    "In the SHC practical, why wrap the block in insulation?",
+    "To reduce energy lost to the surroundings, so the measured c is more accurate."
    ]
   ]
  },
