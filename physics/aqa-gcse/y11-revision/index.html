@@ -46,6 +46,15 @@
         .booklet-title { font-weight: 600; margin-right: 0.4rem; }
         .booklet-credit { display: block; font-size: 0.72rem; color: var(--gray-mid, #888); margin-top: 0.35rem; }
         .booklet-note { color: var(--gray-dark, #666); }
+        .cl-group { border: 1px solid #ece6da; border-radius: 6px; margin: 0.5rem 0; background: #fff; }
+        .cl-group > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.65rem 0.9rem; font-family: Merriweather, Georgia, serif; font-size: 0.95rem; }
+        .cl-group > summary::-webkit-details-marker { display: none; }
+        .cl-group > summary::before { content: "▸"; color: var(--bronze-dark, #8a6a3b); margin-right: 0.5rem; transition: transform 0.15s; display: inline-block; }
+        .cl-group[open] > summary::before { transform: rotate(90deg); }
+        .cl-title { flex: 1; }
+        .cl-count { font-family: var(--font-ui, Inter, sans-serif); font-size: 0.75rem; color: var(--gray-dark, #666); white-space: nowrap; }
+        .cl-group.done .cl-count { color: var(--bronze-dark, #8a6a3b); font-weight: 600; }
+        .cl-group ul { padding: 0 0.9rem 0.5rem !important; }
     </style>
 </head>
 <body>
@@ -90,55 +99,55 @@
             <h3 class="sub">Checklist</h3>
             <div class="checklist" data-unit="p1">
                 <p class="cl-intro">Tick each statement when you can do it without your notes. Your ticks are saved on this device.</p>
-                <h3>1.1.1 Energy stores and systems</h3>
+                <details class="cl-group"><summary><span class="cl-title">1.1.1 Energy stores and systems</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-1"> <span>I can explain what a system is.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-2"> <span>I can name the energy stores: kinetic, gravitational potential, elastic potential, thermal, chemical, magnetic, electrostatic, nuclear.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-3"> <span>I can name the ways energy is transferred: mechanically (by a force), electrically, by heating and by waves.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-4"> <span>I can describe the store changes for: a ball thrown upwards, a moving object hitting a wall, a car braking, and a kettle boiling water.</span></label></li>
-                </ul>
-                <h3>1.1.2 Changes in energy</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">1.1.2 Changes in energy</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-5"> <span>I can use E<sub>k</sub> = ½mv².</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-6"> <span>I can use E<sub>p</sub> = mgh.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-7"> <span>I can use E<sub>e</sub> = ½ke².</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-8"> <span>I can rearrange each energy equation, e.g. to find speed from kinetic energy.</span></label></li>
-                </ul>
-                <h3>1.1.3 Energy changes in systems</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">1.1.3 Energy changes in systems</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-9"> <span>I can define specific heat capacity.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-10"> <span>I can use ΔE = mcΔθ.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-11"> <span>I can describe RP14: measuring specific heat capacity, including the measurements and sources of error.</span></label></li>
-                </ul>
-                <h3>1.1.4 Power</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">1.1.4 Power</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-12"> <span>I can define power as the rate of energy transfer, or the rate of doing work.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-13"> <span>I can use P = E/t and P = W/t.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-14"> <span>I can explain that 1 watt is 1 joule per second.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-15"> <span>I can compare two machines doing the same job in different times.</span></label></li>
-                </ul>
-                <h3>1.2.1 Energy transfers in a system</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">1.2.1 Energy transfers in a system</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-16"> <span>I can state the law of conservation of energy.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-17"> <span>I can explain that in a closed system the total energy does not change.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-18"> <span>I can explain what 'dissipated' means and where wasted energy ends up.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-19"> <span>I can explain how lubrication and thermal insulation reduce unwanted energy transfers.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-20"> <span>I can explain how wall thickness and thermal conductivity affect how fast a building cools.</span></label></li>
-                </ul>
-                <h3>1.2.2 Efficiency</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">1.2.2 Efficiency</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-21"> <span>I can use efficiency = useful output ÷ total input, for energy and for power.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-22"> <span>I can give efficiency as a decimal and as a percentage.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-23"> <span><span class="ht">HT</span> I can describe ways to make an energy transfer more efficient.</span></label></li>
-                </ul>
-                <h3>1.3 National and global energy resources</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">1.3 National and global energy resources</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p1-24"> <span>I can list the main energy resources: fossil fuels, nuclear, bio-fuel, wind, hydro-electricity, geothermal, tides, the Sun and water waves.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-25"> <span>I can sort resources into renewable and non-renewable, and explain the difference.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-26"> <span>I can compare resources for reliability and environmental impact.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-27"> <span>I can describe trends in how the UK uses energy resources, and why they are changing.</span></label></li>
                     <li><label><input type="checkbox" data-id="p1-28"> <span>I can explain why science can identify an environmental problem but not always fix it.</span></label></li>
-                </ul>
+                </ul></details>
                 <button type="button" class="cl-reset">Clear my ticks</button>
             </div>
             <h3 class="sub">Quick-fire questions</h3>
@@ -189,57 +198,57 @@
             <h3 class="sub">Checklist</h3>
             <div class="checklist" data-unit="p4">
                 <p class="cl-intro">Tick each statement when you can do it without your notes. Your ticks are saved on this device.</p>
-                <h3>4.1.1 The structure of an atom</h3>
+                <details class="cl-group"><summary><span class="cl-title">4.1.1 The structure of an atom</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-1"> <span>I can give the approximate size of an atom (radius about 1 × 10⁻¹⁰ m).</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-2"> <span>I can describe an atom: a small positive nucleus of protons and neutrons, with electrons around it.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-3"> <span>I can state that the nucleus is under 1/10 000 of the atom's radius but holds almost all its mass.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-4"> <span>I can explain how electrons move to a higher energy level by absorbing EM radiation, and to a lower level by emitting it.</span></label></li>
-                </ul>
-                <h3>4.1.2 Mass number, atomic number and isotopes</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">4.1.2 Mass number, atomic number and isotopes</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-5"> <span>I can explain why an atom has no overall charge.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-6"> <span>I can define atomic number and mass number.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-7"> <span>I can work out the numbers of protons, neutrons and electrons from nuclear notation, e.g. ¹⁴₆C.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-8"> <span>I can explain what isotopes are and spot two isotopes of the same element.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-9"> <span>I can describe how an atom becomes a positive ion.</span></label></li>
-                </ul>
-                <h3>4.1.3 Developing the model of the atom</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">4.1.3 Developing the model of the atom</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-10"> <span>I can explain why scientific models change when new evidence appears.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-11"> <span>I can describe the plum pudding model and what led to it.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-12"> <span>I can describe what happened in the alpha scattering experiment and what each observation tells us.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-13"> <span>I can explain why the scattering results ruled out the plum pudding model and led to the nuclear model.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-14"> <span>I can describe Bohr's change to the model, and how the proton and then the neutron (Chadwick) were added.</span></label></li>
-                </ul>
-                <h3>4.2.1 Radioactive decay and nuclear radiation</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">4.2.1 Radioactive decay and nuclear radiation</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-15"> <span>I can explain that unstable nuclei emit radiation at random to become more stable.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-16"> <span>I can define activity (in Bq) and count-rate.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-17"> <span>I can describe what alpha, beta and gamma radiation are made of.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-18"> <span>I can compare alpha, beta and gamma: what stops each one, range in air and ionising power.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-19"> <span>I can choose the best source for a given use and justify my choice.</span></label></li>
-                </ul>
-                <h3>4.2.2 Nuclear equations</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">4.2.2 Nuclear equations</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-20"> <span>I can recognise the symbols for an alpha particle (⁴₂He) and a beta particle (⁰₋₁e).</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-21"> <span>I can describe how alpha, beta and gamma emission change the mass number and atomic number.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-22"> <span>I can complete and balance nuclear equations for alpha and beta decay.</span></label></li>
-                </ul>
-                <h3>4.2.3 Half-life</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">4.2.3 Half-life</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-23"> <span>I can explain why we cannot predict when one nucleus will decay.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-24"> <span>I can define half-life in terms of nuclei remaining or count-rate.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-25"> <span>I can find half-life from a graph or a table of data.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-26"> <span><span class="ht">HT</span> I can calculate the fraction or ratio remaining after a number of half-lives.</span></label></li>
-                </ul>
-                <h3>4.2.4 Contamination and irradiation</h3>
+                </ul></details>
+                <details class="cl-group"><summary><span class="cl-title">4.2.4 Contamination and irradiation</span><span class="cl-count"></span></summary>
                 <ul>
                     <li><label><input type="checkbox" data-id="p4-27"> <span>I can explain the difference between contamination and irradiation.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-28"> <span>I can compare the hazards of contamination and irradiation for alpha, beta and gamma sources.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-29"> <span>I can suggest precautions for working with radioactive sources.</span></label></li>
                     <li><label><input type="checkbox" data-id="p4-30"> <span>I can explain why research on radiation's effects on people is published and peer reviewed.</span></label></li>
-                </ul>
+                </ul></details>
                 <button type="button" class="cl-reset">Clear my ticks</button>
             </div>
             <!-- UNIT-P4:END -->
@@ -314,6 +323,12 @@
         function update() {
             var n = 0; boxes.forEach(function (b) { if (b.checked) n++; });
             prog.textContent = n + ' / ' + boxes.length;
+            cl.querySelectorAll('.cl-group').forEach(function (g) {
+                var all = g.querySelectorAll('input'), k = 0;
+                all.forEach(function (b) { if (b.checked) k++; });
+                g.querySelector('.cl-count').textContent = k + ' / ' + all.length + (k === all.length ? ' ✓' : '');
+                g.classList.toggle('done', k === all.length);
+            });
         }
         boxes.forEach(function (b) {
             b.checked = !!saved[b.dataset.id];

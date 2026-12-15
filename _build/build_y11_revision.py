@@ -24,11 +24,11 @@ def block(unit, d):
         out.append(f'{I}    <p class="cl-intro">Tick each statement when you can do it without your notes. Your ticks are saved on this device.</p>')
         n = 0
         for title, items in d['checklist']:
-            out.append(f'{I}    <h3>{title}</h3>\n{I}    <ul>')
+            out.append(f'{I}    <details class="cl-group"><summary><span class="cl-title">{title}</span><span class="cl-count"></span></summary>\n{I}    <ul>')
             for it in items:
                 n += 1
                 out.append(f'{I}        <li><label><input type="checkbox" data-id="{u}-{n}"> <span>{it}</span></label></li>')
-            out.append(f'{I}    </ul>')
+            out.append(f'{I}    </ul></details>')
         out.append(f'{I}    <button type="button" class="cl-reset">Clear my ticks</button>\n{I}</div>')
     if 'questions' in d:
         out.append(f'{I}<h3 class="sub">Quick-fire questions</h3>')
