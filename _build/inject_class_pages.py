@@ -662,9 +662,17 @@ _CENTURY = "https://app.century.tech/learn/assignments/due/"
 # The full GCSE Physics past-paper-questions share folder (school Drive, behind
 # the St Leonards login; Alex, 16:35). Same folder for both classes.
 _PPQ_FULL = "https://drive.google.com/drive/folders/0AIaMrXzBKcBuUk9PVA"
+# The OCR J277 Computer Science student-share drive: past paper questions, Paul Long, the
+# spec, vocabulary. Readable by the CS year groups, behind the school login.
+_CS_PPQ_FULL = "https://drive.google.com/drive/folders/0AC4vIcptNC83Uk9PVA"
+# A 4th value, when present, is the strip's label (default "Y11 Mock Revision").
 REVISION_PAGES = {
     "physics-11-q": (_Y11_REV, _CENTURY + "f68bad3b-e451-47ef-bdfd-1026ca8a8fba", _PPQ_FULL),
     "physics-11-r": (_Y11_REV, _CENTURY + "124aa0c9-40c7-4045-8daf-247359fa41f6", _PPQ_FULL),
+    # CS 11: the PPQ row alone, same strip (Alex, 2026-12-15 20:55: "a banner, like we did
+    # with Y11 Physics, for a PPQ Revision banner"). The J277 student-share drive, behind
+    # the St Leonards login. No revision page or Century assignment yet, so those rows drop.
+    "computer-science-11": (None, None, _CS_PPQ_FULL, "PPQ Revision"),
 }
 
 # Google Drive's own product icon, used only to label a link to a Drive folder:
@@ -681,17 +689,20 @@ def revision_bar(name):
     hit = REVISION_PAGES.get(slug(name))
     if not hit:
         return ""
-    url, century, ppq = hit
-    u = html.escape(url)
-    text = "Checklists, key terms and quick-fire questions for P1–P7 →"
-    rows = ('\n            <div class="revision-row">'
-            f'<span class="doc-icons"><a class="doc-link" href="{u}" '
-            'title="Y11 mock revision page" aria-label="Y11 mock revision page">'
-            + ICON_VAULT + '</a></span>'
-            f'<a class="vocab-link" href="{u}">{text}</a></div>'
-            + revision_century(century) + revision_ppq(ppq))
+    url, century, ppq = hit[:3]
+    label = hit[3] if len(hit) > 3 else "Y11 Mock Revision"
+    rows = ""
+    if url:
+        u = html.escape(url)
+        text = "Checklists, key terms and quick-fire questions for P1–P7 →"
+        rows = ('\n            <div class="revision-row">'
+                f'<span class="doc-icons"><a class="doc-link" href="{u}" '
+                'title="Y11 mock revision page" aria-label="Y11 mock revision page">'
+                + ICON_VAULT + '</a></span>'
+                f'<a class="vocab-link" href="{u}">{text}</a></div>')
+    rows += revision_century(century) + revision_ppq(ppq)
     return ('\n        <div class="vocab-bar revision-bar">'
-            '\n          <span class="vocab-label">Y11 Mock Revision</span>'
+            f'\n          <span class="vocab-label">{html.escape(label)}</span>'
             '\n          <div class="revision-rows">' + rows +
             '\n          </div>'
             '\n        </div>')
