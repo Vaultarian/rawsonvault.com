@@ -161,6 +161,18 @@ ICON_SMITHICS = ('<svg class="doc-ico" viewBox="0 0 64 64" width="22" height="22
                  'aria-hidden="true" focusable="false">'
                  '<rect x="9" y="9" width="13" height="13" rx="2" fill="#2E7D57"></rect><rect x="26" y="9" width="13" height="13" rx="2" fill="#A8CBB7"></rect><rect x="43" y="9" width="13" height="13" rx="2" fill="#EDE9DD"></rect><rect x="9" y="26" width="13" height="13" rx="2" fill="#5BA07E"></rect><rect x="26" y="26" width="13" height="13" rx="2" fill="#2E7D57"></rect><rect x="43" y="26" width="13" height="13" rx="2" fill="#A8CBB7"></rect><rect x="9" y="43" width="13" height="13" rx="2" fill="#EDE9DD"></rect><rect x="26" y="43" width="13" height="13" rx="2" fill="#5BA07E"></rect><rect x="43" y="43" width="13" height="13" rx="2" fill="#2E7D57"></rect></svg>')
 
+# Century Tech (app.century.tech, the school's homework platform) renders as a
+# document row whose icon is Century's own red "C" on white, the way PhET gets
+# its favicon. The mark is the app's real favicon
+# (https://app.century.tech/favicon.ico, its only rel=icon, 32x32), flattened
+# onto white, resized to 44px PNG and inlined as a data URI (1.8 KB) so the
+# class pages carry no extra file. Used only to label a link to Century's own
+# site. Added 2026-11-26 for the 11 Q cover lesson (Alex: "a white background
+# with red C").
+CENTURY_URL = re.compile(r"^https?://([a-z0-9-]+\.)*century\.tech/?", re.I)
+ICON_CENTURY = ('<img class="doc-ico" width="22" height="22" alt="" '
+                'src="data:image/png;base64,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">')
+
 # Slides: hand-built, not copied from images/third-party/google-slides.svg --
 # that swap (2026-09-20) turned out to have the exact same bug as the first
 # ICON_VIDEO attempt (a line-split silently dropped a required path-data
@@ -415,6 +427,15 @@ STYLE = """    <style>
       .notes-bar .doc-link {{ background: #fdfbf3; border-radius: 4px;
         border: 1px solid #b48fcb; padding: 3px; }}
       .notes-bar .doc-link:hover {{ background: #fff; border-color: #7719AA; }}
+      /* Dodona: the class's coding-practice course (dodona.be). Same strip
+         shape as the notes bar, in Dodona's own blue; its "D" mark is the button. */
+      .dodona-bar {{ margin-top: 0.5rem; background: #dceefd; align-items: center;
+        border-left: 3px solid #2196f3;
+        padding: 0.5rem 0.9rem; border-radius: 2px; }}
+      .dodona-bar .vocab-label {{ color: #0d5fa6; font-weight: 700; }}
+      .dodona-bar .doc-link {{ background: #fdfbf3; border-radius: 4px;
+        border: 1px solid #90c6f5; padding: 3px; }}
+      .dodona-bar .doc-link:hover {{ background: #fff; border-color: #2196f3; }}
       /* Holiday homework: a reading set over a break, from a licensed textbook
          on the school Drive. Teal-green, so it never reads as the purple notes
          strip or the gold PPQ strip. The book icon is the button. */
@@ -841,6 +862,40 @@ def notes_bar(name):
             '\n        </div>')
 
 
+# Dodona coding practice. Read from the Class Log header, like Class notes:
+#
+#     **Dodona:** [Dodona](https://dodona.be/en/courses/6958/?secret=...)
+#
+# One link per class, to that class's Dodona course (Python exercises with
+# automatic feedback). Icon is Dodona's own favicon (https://dodona.be/icon.png,
+# 192px, white "D" on blue), flattened onto white, resized to 44px PNG and
+# inlined as a data URI, like the Century mark. Added 2026-12-01 for CS 10
+# (Alex: "find the icon for Dodona and put that on the site as the link").
+DODONA_FIELD = re.compile(r"^\*\*Dodona:?\*\*[ \t]*(.*)", re.M)
+ICON_DODONA = ('<img class="doc-ico" width="22" height="22" alt="" '
+               'src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAIAAACR5s1WAAADZklEQVR42u2Yv29bVRTHv+f+8LMd3CqJQAHUAoVSSqcisSCkIoGQuoDYALEwMYIEW/4IFlQJsSCGDiwVSxcEFQikCgaE0qEKEb8auVBI48RJbL/37vky3OcmaUsdp8+GwUde3tXzu597zvece+6VR8608V+bwf/AJhATiJvNDcErN4/EAREQIKEcPcRGRhIA2CeIcwdCgMRKzcEYBB0NBAEDfPB89cEDkuu2S3JiM8W1Tb28oj9e00sr2unxYFUEw3llMERcsQDPHnJzDbkD6Q9/hk8uZZ9ezoxIYofgGCYcKQNFWXiCLOCiLKzg5Jw9OWdfPure/ry70kN1zxx7zg7CCOyOnzPwBs7AmSJkSuSK5x5yZ1+q1S1yhYw6RZvr+vOKNtdVFVYggBE4gyzgxH12/plkI6UxZYfjhsWIvPNF75sr+WxVZuvy6nH/1lOVqCBnocTrJ/zHC+niKmtucFD27wkV5MBWwFKL713ozV/oioBETA1v8crjvpPRSInhkNv/2QqqDg805KOF7OJyMILQV+6pw3bKy17Kxl2Vbfb1GGP02U9ZHBUBgMemzf33SKrF48j3DiUqVhb+UgKmnyxTFTnUkCxQxrOBEfAGf2xys1dMGd1zb93Eol5anRhYRboZt7JdL08lUJYYjkEfEkGq6OYsGAgAM07G3U9wh7/YJxvoxDIhSFQMEivRa3H6Vk4CMjYIJRIrNb9rsN2DAcixQIggV8zWpZFIFFD8bqtDa0rdRe+s2kx5bMbEilnoNMfvbfVGFGPJDmsQFKeP2Igb/f/bmjY3WLGjDEdsKazACJbbPHXYvnjEK2FNUakuNvO1tNxw3GLrKf/usNVjULz2hPvwdM3b7UYLwLnFvGKFLLGf4C4ZAnj36cobT/rZqhydNo/OmPhKVKgz+PLX/Nvl0EhEOZqmJi73hYfdzvyM9SESXO9w/quet1J+oxtPGbG/BRC4fQARgAILOINmW9883/1lTRsVCSwbwpmiqy4eb1lnu8dzi/n736dXN4YgGAKCglaH0wlvNE4AFGinvN7h0qp+dzV8fSUsrWrdy1AEAGSPNzUEDng42U56iRABaYatnATqXqoOSpCjOYsK0EpvUzYt4B2mvUR57uMgOqQm5F/VGgiM52rg7iaa3NRMICYQ+7F/AOGZgDNntt+3AAAAAElFTkSuQmCC">')
+
+
+def dodona_bar(name):
+    """A standing line linking this class's Dodona course."""
+    log = LOGS / f"{name}.md"
+    if not log.exists():
+        return ""
+    head = log.read_text().split("\n### ", 1)[0]
+    m = DODONA_FIELD.search(head)
+    link = m and MD_LINK.search(m.group(1))
+    if not link:
+        return ""
+    url = html.escape(link.group(2))
+    tip = "Dodona — Python practice"
+    return ('\n        <div class="vocab-bar dodona-bar">'
+            '\n          <span class="vocab-label">Dodona</span>'
+            f'\n          <span class="doc-icons"><a class="doc-link" href="{url}" '
+            f'target="_blank" rel="noopener noreferrer" title="{tip}" '
+            f'aria-label="{tip}">' + ICON_DODONA + '</a></span>'
+            '\n        </div>')
+
+
 # Holiday homework. Read from the Class Log header, like the Class notes field:
 #
 #     **Holiday homework:** Homework over Half Term --- Read and take notes on
@@ -952,7 +1007,10 @@ def render_class(name, subtitle, weeks):
             webs = [(u, lbl) for u, lbl in webs if not PHET_URL.search(u)]
             smiths = [(u, lbl) for u, lbl in webs if SMITHICS_URL.search(u)]
             webs = [(u, lbl) for u, lbl in webs if not SMITHICS_URL.search(u)]
-            if en["docs"] or vids or drives or internal or phets or smiths:
+            centurys = [(u, lbl) for u, lbl in webs if CENTURY_URL.search(u)]
+            webs = [(u, lbl) for u, lbl in webs if not CENTURY_URL.search(u)]
+            if (en["docs"] or vids or drives or internal or phets or smiths
+                    or centurys):
                 # Group by label, not by item. Two Publish: entries that share
                 # the EXACT same label text land on one row with both icons,
                 # in the order they were listed -- this is how a lesson gets
@@ -1010,6 +1068,10 @@ def render_class(name, subtitle, weeks):
                     _add(lbl, f'<a class="doc-link" href="{e(u)}" target="_blank"'
                               f' rel="noopener noreferrer" title="Trilogy Physics, Patrick Smith"'
                               f' aria-label="{e(lbl)} — Trilogy Physics, Patrick Smith">{ICON_SMITHICS}</a>')
+                for u, lbl in centurys:
+                    _add(lbl, f'<a class="doc-link" href="{e(u)}" target="_blank"'
+                              f' rel="noopener noreferrer" title="Century Tech"'
+                              f' aria-label="{e(lbl)} — Century Tech">{ICON_CENTURY}</a>')
                 for u, lbl in vids:
                     _add(lbl, f'<a class="doc-link" href="{e(u)}" target="_blank"'
                               f' rel="noopener noreferrer" title="Video"'
@@ -1060,7 +1122,7 @@ def render_class(name, subtitle, weeks):
             <h1>{e(name)}</h1>
             <p class="subtitle">{e(subtitle)}</p>
         </div>
-        <div class="rule--full"></div>{vocab_bar(name)}{calendar_bar(name)}{notes_bar(name)}{homework_bar(name)}{review_bar(name)}{summative_bar(name)}
+        <div class="rule--full"></div>{vocab_bar(name)}{calendar_bar(name)}{notes_bar(name)}{dodona_bar(name)}{homework_bar(name)}{review_bar(name)}{summative_bar(name)}
 {body}
         <footer class="site-footer">The Vault · {e(name)} · updated {datetime.now().strftime('%-d %B %Y')}</footer>
     </div>
