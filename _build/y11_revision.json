@@ -791,6 +791,26 @@
    [
     "Momentum (HT)",
     "Mass × velocity, in kg m/s."
+   ],
+   [
+    "Contact force",
+    "A force between objects that are touching, e.g. friction, air resistance, tension, normal contact force."
+   ],
+   [
+    "Non-contact force",
+    "A force between objects that are apart, e.g. gravity, electrostatic and magnetic forces."
+   ],
+   [
+    "Friction",
+    "A force that opposes motion between two surfaces in contact."
+   ],
+   [
+    "Free body diagram (HT)",
+    "A sketch of one object showing only the forces acting on it, as arrows."
+   ],
+   [
+    "Resolving (HT)",
+    "Splitting one force into two parts at right angles that have the same effect together."
    ]
   ],
   "checklist": [
@@ -919,6 +939,14 @@
    [
     "(HT) A 2 kg ball moves at 3 m/s. What is its momentum?",
     "p = mv = 2 × 3 = 6 kg m/s."
+   ],
+   [
+    "Is gravity a contact or non-contact force?",
+    "Non-contact."
+   ],
+   [
+    "A car moves at a steady speed. What can you say about the forces on it?",
+    "They are balanced: the driving force equals the resistive forces, so the resultant force is zero."
    ]
   ]
  },
