@@ -43,6 +43,7 @@ def block(unit, d):
         for q, a in d['questions']:
             out.append(f'{I}    <details><summary>{q}</summary><p>{a}</p></details>')
         out.append(f'{I}</div>\n{I}</details>')
+    out.append(f'{I}<button type="button" class="print-unit" data-unit="{u}">Print this unit</button>')
     return '\n'.join(out)
 
 html = PAGE.read_text()

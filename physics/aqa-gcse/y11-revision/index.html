@@ -66,6 +66,14 @@
         .qf .qa details { border-bottom-color: rgba(74, 99, 120, 0.18); }
         .qf .qa details p { background: #fff; }
         .cl-reset.armed { border-color: #b0413e; color: #b0413e; }
+        .print-unit { font-family: var(--font-ui, Inter, sans-serif); font-size: 0.78rem; background: #fff; border: 1px solid var(--bronze-light, #d0a880); color: var(--bronze-dark, #984808); border-radius: 4px; padding: 0.35rem 0.8rem; margin: 0.9rem 0 0.2rem; cursor: pointer; }
+        @media print {
+            body.printing-unit .container > *:not(.unit-section), body.printing-unit .unit-section:not(.print-me) { display: none !important; }
+            .print-unit, .unit-link, .qf-intro { display: none !important; }
+            .unit-section { border: 0; margin: 0; padding: 0; }
+            .cl-group { break-inside: avoid; border-color: #ccc; }
+            .qa details p { background: none; padding: 0 0 0 1rem; }
+        }
     </style>
 </head>
 <body>
@@ -206,6 +214,7 @@
                 <details><summary>Why can't solar power meet demand on its own?</summary><p>It produces nothing at night and less on cloudy days.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p1">Print this unit</button>
             <!-- UNIT-P1:END -->
             <a class="unit-link" href="../p1-energy/">Topic page: Energy →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -310,6 +319,7 @@
                 <details><summary>Where are step-down transformers used in the National Grid?</summary><p>Between the transmission cables and homes, to lower the p.d. to a safe level.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p2">Print this unit</button>
             <!-- UNIT-P2:END -->
             <a class="unit-link" href="../p2-electricity/">Topic page: Electricity →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -386,6 +396,7 @@
                 <details><summary>Why does heating a sealed can of gas increase the pressure?</summary><p>The particles move faster, so they hit the walls harder and more often.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p3">Print this unit</button>
             <!-- UNIT-P3:END -->
             <a class="unit-link" href="../p3-particle-model/">Topic page: Particle Model of Matter →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -480,6 +491,7 @@
                 <details><summary>Why is contamination often more dangerous than irradiation?</summary><p>The radioactive atoms stay on or in the body, so exposure carries on.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p4">Print this unit</button>
             <!-- UNIT-P4:END -->
             <a class="unit-link" href="../p4-atomic-structure/">Topic page: Atomic Structure →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -581,6 +593,7 @@
                 <details><summary>(HT) A 2 kg ball moves at 3 m/s. What is its momentum?</summary><p>p = mv = 2 × 3 = 6 kg m/s.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p5">Print this unit</button>
             <!-- UNIT-P5:END -->
             <a class="unit-link" href="../p5-forces/">Topic page: Forces →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -660,6 +673,7 @@
                 <details><summary>Which surface emits the most infrared: matt black or shiny silver?</summary><p>Matt black.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p6">Print this unit</button>
             <!-- UNIT-P6:END -->
             <a class="unit-link" href="../p6-waves/">Topic page: Waves →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -723,6 +737,7 @@
                 <details><summary>(HT) A 0.2 m wire carries 3 A at right angles to a 0.5 T field. What is the force?</summary><p>F = BIl = 0.5 × 3 × 0.2 = 0.3 N.</p></details>
             </div>
             </details>
+            <button type="button" class="print-unit" data-unit="p7">Print this unit</button>
             <!-- UNIT-P7:END -->
             <a class="unit-link" href="../p7-magnetism/">Topic page: Magnetism and Electromagnetism →</a><br>
             <a class="back-top" href="#top">↑ Back to units</a>
@@ -797,6 +812,21 @@
             update();
         });
         update();
+    });
+    document.querySelectorAll('.print-unit').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var sec = btn.closest('.unit-section');
+            var shut = [];
+            sec.querySelectorAll('details').forEach(function (dt) { if (!dt.open) { dt.open = true; shut.push(dt); } });
+            sec.classList.add('print-me'); document.body.classList.add('printing-unit');
+            var done = function () {
+                shut.forEach(function (dt) { dt.open = false; });
+                sec.classList.remove('print-me'); document.body.classList.remove('printing-unit');
+                window.removeEventListener('afterprint', done);
+            };
+            window.addEventListener('afterprint', done);
+            try { window.print(); } catch (e) { done(); }
+        });
     });
     </script>
 </body>
