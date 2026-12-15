@@ -462,6 +462,14 @@
    [
     "Physical change",
     "A change, such as a change of state, that can be reversed so the material gets back its original properties."
+   ],
+   [
+    "Melting point",
+    "The temperature at which a pure substance melts (or freezes)."
+   ],
+   [
+    "Boiling point",
+    "The temperature at which a pure substance boils (or condenses)."
    ]
   ],
   "checklist": [
@@ -554,6 +562,14 @@
    [
     "Why does heating a sealed can of gas increase the pressure?",
     "The particles move faster, so they hit the walls harder and more often."
+   ],
+   [
+    "Evaporation and boiling both turn liquid into gas. What is the difference?",
+    "Boiling happens throughout the liquid at the boiling point; evaporation happens only at the surface, at any temperature."
+   ],
+   [
+    "On a heating graph for ice, what is happening on the first flat section?",
+    "The ice is melting at 0 °C; energy goes into breaking bonds, not raising the temperature."
    ]
   ]
  },
