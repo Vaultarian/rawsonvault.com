@@ -739,6 +739,48 @@ def revision_ppq(url):
             f'<a class="vocab-link" {attrs}>Past Paper Questions - FULL</a></div>')
 
 
+# Isaac Computer Science GCSE boosters: one student sheet of dates and topics,
+# shared by both CS classes, linked from its own row in the blue-grey revision
+# style. Copied into files/ like the calendar (standing information, not a
+# lesson). Alex, 2026-12-15: "put those dates of the Isaac CS events into the
+# calendar, so that I can offer it to Y10 and Y11 students". Remove after April.
+_BOOSTERS = (VAULT / "01-Teaching/Computer Science - GCSE/Calendar"
+             / "isaac-cs-boosters-2027.pdf")
+BOOSTERS = {"computer-science-10": _BOOSTERS, "computer-science-11": _BOOSTERS}
+
+
+def copy_booster(name, cdir):
+    """Copy the booster sheet into files/; "" when this class has none."""
+    src = BOOSTERS.get(slug(name))
+    if not src:
+        return ""
+    if not src.exists():
+        print(f"  ! booster sheet missing for {name}: {src.name}")
+        return ""
+    (cdir / "files").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, cdir / "files" / src.name)
+    return src.name
+
+
+def booster_bar(name):
+    """The Isaac CS booster sheet: one row, in the revision strip's style."""
+    src = BOOSTERS.get(slug(name))
+    if not src or not src.exists():
+        return ""
+    u = html.escape("files/" + src.name)
+    text = "Free live online lessons, December to April: dates and topics"
+    return ('\n        <div class="vocab-bar revision-bar">'
+            '\n          <span class="vocab-label">Isaac CS Boosters</span>'
+            '\n          <div class="revision-rows">'
+            '\n            <div class="revision-row">'
+            f'<span class="doc-icons"><a class="doc-link" href="{u}" '
+            'title="Isaac CS booster dates (PDF)" aria-label="Isaac CS booster dates (PDF)">'
+            + ICON_SHEET + '</a></span>'
+            f'<a class="vocab-link" href="{u}">{text}</a></div>'
+            '\n          </div>'
+            '\n        </div>')
+
+
 def calendar_bar(name):
     """A single always-visible line linking this class's term calendar."""
     hit = CALENDARS.get(slug(name))
@@ -1238,7 +1280,7 @@ def render_class(name, subtitle, weeks):
             <h1>{e(name)}</h1>
             <p class="subtitle">{e(subtitle)}</p>
         </div>
-        <div class="rule--full"></div>{revision_bar(name)}{vocab_bar(name)}{revision_bar(name, below_vocab=True)}{calendar_bar(name)}{notes_bar(name)}{dodona_bar(name)}{homework_bar(name)}{review_bar(name)}{summative_bar(name)}
+        <div class="rule--full"></div>{revision_bar(name)}{vocab_bar(name)}{revision_bar(name, below_vocab=True)}{booster_bar(name)}{calendar_bar(name)}{notes_bar(name)}{dodona_bar(name)}{homework_bar(name)}{review_bar(name)}{summative_bar(name)}
 {body}
         <footer class="site-footer">The Vault · {e(name)} · updated {datetime.now().strftime('%-d %B %Y')}</footer>
     </div>
@@ -1324,6 +1366,9 @@ def main():
         cal_fn = copy_calendar(name, cdir)
         if cal_fn:
             wanted.add(cal_fn)
+        boost_fn = copy_booster(name, cdir)
+        if boost_fn:
+            wanted.add(boost_fn)
         wanted.update(copy_summatives(name, cdir))
         for _, ens in weeks:
             for en in ens:
