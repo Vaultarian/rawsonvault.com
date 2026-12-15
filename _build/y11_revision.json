@@ -271,6 +271,26 @@
    [
     "LED",
     "A light-emitting diode: gives out light when current flows through it the right way."
+   ],
+   [
+    "Live wire",
+    "Brown. Carries the alternating p.d. from the supply, about 230 V."
+   ],
+   [
+    "Neutral wire",
+    "Blue. Completes the circuit; at or near 0 V."
+   ],
+   [
+    "Earth wire",
+    "Green and yellow. A safety wire at 0 V that only carries current if there is a fault."
+   ],
+   [
+    "Step-up transformer",
+    "Increases the p.d., e.g. from a power station to the transmission cables."
+   ],
+   [
+    "Step-down transformer",
+    "Decreases the p.d. to a safe level for homes."
    ]
   ],
   "checklist": [
@@ -394,6 +414,18 @@
    [
     "Two resistors of 4 Ω and 6 Ω are in series. What is the total resistance?",
     "4 + 6 = 10 Ω."
+   ],
+   [
+    "What colour is the live wire, and what is its p.d.?",
+    "Brown, about 230 V."
+   ],
+   [
+    "Why can touching a live wire kill you, even with the switch off?",
+    "The live wire can still be at 230 V, and your body is at 0 V, so current can flow through you to earth."
+   ],
+   [
+    "Where are step-down transformers used in the National Grid?",
+    "Between the transmission cables and homes, to lower the p.d. to a safe level."
    ]
   ]
  },
