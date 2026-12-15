@@ -490,6 +490,9 @@ STYLE = """    <style>
       .revision-bar .vocab-link:hover {{ background: #fff; color: #2f3b47; }}
       .revision-bar .doc-link {{ background: #fdfbf3; border-radius: 4px; }}
       .revision-bar .doc-link:hover {{ background: #fff; }}
+      .revision-rows {{ display: flex; flex-direction: column; gap: 0.4rem; }}
+      .revision-row {{ display: flex; align-items: center; gap: 0.55rem;
+        flex-wrap: wrap; }}
       .review-bar {{ margin-top: 0.5rem; background: #f7e7b4;
         border-left: 4px solid #b8860b; padding: 0.5rem 0.9rem;
         border-radius: 2px; box-shadow: 0 1px 0 rgba(0,0,0,0.06); }}
@@ -585,14 +588,8 @@ CALENDARS = {
         VAULT / "01-Teaching/Physics - GCSE/Calendar"
               / "y10r-physics-calendar-autumn-2-v1.1.pdf",
         "Forces 2, to the Christmas break"),
-    "physics-11-q": (
-        VAULT / "01-Teaching/Physics - GCSE/Calendar"
-              / "y11q-physics-calendar-autumn-2.pdf",
-        "P3 Particle Model & P4 Atomic Structure, to the Christmas break"),
-    "physics-11-r": (
-        VAULT / "01-Teaching/Physics - GCSE/Calendar"
-              / "y11r-physics-calendar-autumn-2.pdf",
-        "P3 Particle Model \u0026 P4 Atomic Structure, to the Christmas break"),
+    # 11 Q / 11 R calendars removed 2026-12-15 (Alex, for the mock-revision
+    # pages); add the spring calendars back here when they exist.
     "physics-12-sh": (
         VAULT / "01-Teaching/Physics - DP/Calendar"
               / "y12sh-physics-calendar-autumn-2.pdf",
@@ -659,35 +656,41 @@ REVISION_PAGES = {
 
 
 def revision_bar(name):
-    """The standing line at the top of the page linking the Y11 revision page."""
+    """The standing strip at the top of the page: one row per link, each logo
+    beside its own button (Alex, 2026-12-15: Vault mark and Century C on
+    separate lines)."""
     hit = REVISION_PAGES.get(slug(name))
     if not hit:
         return ""
     url, century = hit
     u = html.escape(url)
     text = "Checklists, key terms and quick-fire questions for P1–P7 →"
-    return ('\n        <div class="vocab-bar revision-bar">'
-            '\n          <span class="vocab-label">Y11 Mock Revision</span>'
-            f'\n          <span class="doc-icons"><a class="doc-link" href="{u}" '
+    rows = ('\n            <div class="revision-row">'
+            f'<span class="doc-icons"><a class="doc-link" href="{u}" '
             'title="Y11 mock revision page" aria-label="Y11 mock revision page">'
             + ICON_VAULT + '</a></span>'
-            f'\n          <a class="vocab-link" href="{u}">{text}</a>'
-            + revision_century(century) +
+            f'<a class="vocab-link" href="{u}">{text}</a></div>'
+            + revision_century(century))
+    return ('\n        <div class="vocab-bar revision-bar">'
+            '\n          <span class="vocab-label">Y11 Mock Revision</span>'
+            '\n          <div class="revision-rows">' + rows +
+            '\n          </div>'
             '\n        </div>')
 
 
 def revision_century(url):
-    """Century Tech revision assignment, after the revision-page link."""
+    """Century Tech revision assignment: its own row in the revision strip."""
     if not url:
         return ""
     c = html.escape(url)
     attrs = (f'href="{c}" target="_blank" rel="noopener noreferrer" '
              'title="Century Tech — sign in with your school account"')
-    return (f'\n          <span class="doc-icons"><a class="doc-link" {attrs} '
+    return ('\n            <div class="revision-row">'
+            f'<span class="doc-icons"><a class="doc-link" {attrs} '
             'aria-label="Century revision assignment (all 7 topics)">'
             + ICON_CENTURY + '</a></span>'
-            f'\n          <a class="vocab-link" {attrs}>'
-            'Century: revision assignment (all 7 topics)</a>')
+            f'<a class="vocab-link" {attrs}>'
+            'Century: revision assignment (all 7 topics)</a></div>')
 
 
 def calendar_bar(name):
