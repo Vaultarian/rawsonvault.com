@@ -274,13 +274,13 @@ actually commit. Never hand-edit a generated page; change the Class Log and re-r
 Both injectors run together in the 05:30 job, because they read the same logs and would
 otherwise drift out of step with each other.
 
-## Document icons — seven exist, reuse them
+## Document icons — eight exist, reuse them
 
 Every class-page doc-row icon is defined inline in `_build/inject_class_pages.py` (SVG, or a
 base64 PNG data URI for the two that are another site's own mark) — there is no separate
 icon-image folder for these, so no asset has to be carried. **When something new is published
-it gets one of these seven icons. Add an eighth only when Alex asks for one**, as he did for
-PhET on 2026-11-17.
+it gets one of these eight icons. Add another only when Alex asks for one**, as he did for
+PhET on 2026-11-17 and TED on 2026-12-15.
 
 | Icon | For | How it's selected |
 |---|---|---|
@@ -291,6 +291,7 @@ PhET on 2026-11-17.
 | `ICON_VIDEO` | YouTube/Vimeo link | `VIDEO_URL` auto-detects the URL — no filename convention needed |
 | `ICON_VAULT` | A page on rawsonvault.com itself — the Möbius mark | `INTERNAL_URL` auto-detects `rawsonvault.com/` links |
 | `ICON_PHET` | PhET simulation — PhET's own favicon | `PHET_URL` auto-detects `phet.colorado.edu` links. Class Log form: `- [PhET: Circuit Construction Kit DC](https://phet.colorado.edu/en/simulations/circuit-construction-kit-dc)` |
+| `ICON_TED` | TED talk — TED's own site icon (red TED on white) | `TED_URL` auto-detects `ted.com` links. Class Log form: `- [TED: Priya Lakhani — How kids should be learning with AI](https://www.ted.com/talks/…)` |
 
 Any other external link still renders as a plain text pill under the icon rows.
 
@@ -341,6 +342,8 @@ touches the data layer (Matrix, Mrs. L, CHIPP). Repo-level sole-write boundary p
 `03-permission-model.md` in the Startup Documents.
 
 ---
+
+*v1.9 — 2026-12-15. **TED icon.** Alex asked for TED's own mark on a TED talk link rather than a YouTube copy, so `ICON_TED` was added (ted.com apple-touch-icon, inlined PNG, auto-detected by `TED_URL`). Eight doc-row icons.*
 
 *v1.8 — 2026-11-17. **Document icons: seven, not four.** The section said four icons existed and forbade a fifth, while the injector already carried `ICON_DOC` and `ICON_VAULT` (the Möbius mark for rawsonvault.com links). Alex asked for PhET's favicon on PhET simulation links tonight, so `ICON_PHET` was added (inlined PNG data URI, auto-detected by `PHET_URL`). The table now lists all seven doc-row icons, the Drive-link selection rule, and the four strip icons kept separate.*
 

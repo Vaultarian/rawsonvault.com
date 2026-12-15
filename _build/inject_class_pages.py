@@ -173,6 +173,15 @@ CENTURY_URL = re.compile(r"^https?://([a-z0-9-]+\.)*century\.tech/?", re.I)
 ICON_CENTURY = ('<img class="doc-ico" width="22" height="22" alt="" '
                 'src="data:image/png;base64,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">')
 
+# TED (ted.com) renders as a document row whose icon is TED's own site mark,
+# the red TED wordmark on white: https://www.ted.com/apple-touch-icon.png
+# (180x180), resized to 44px PNG and inlined as a data URI. Used only to label
+# a link to TED's own site. Added 2026-12-15 (Alex: "find the TED favicon",
+# for the Priya Lakhani talk on 12 SH and 10 P).
+TED_URL = re.compile(r"^https?://([a-z0-9-]+\.)*ted\.com/", re.I)
+ICON_TED = ('<img class="doc-ico" width="22" height="22" alt="" '
+            'src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAsCAIAAACR5s1WAAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAALKADAAQAAAABAAAALAAAAAD8buejAAADg0lEQVRYCe1WXUgUURSee+/M7qz71+ZqEmZpmhFEidhzgRX7EvXiQ0hBP5SEBkX4VPTWWxAU1EMRPWQP/RiSUEEE0i8EUi+BRGia/fi36/64s/enM7Mzu7OT9iCJPsww7D333HPP+eY759y9SAghLfeDlxuAHt8FYWXBZcJlwmLAGt2acJmwGLBGtyZWFBOyhcYchaaJ5KyEkENvTglBsiLmMvMbCIF8ZeBB4qxkO8I4GJQIKVHaJk4Q2sDL6e4upKo2G0tkVK5v9DS1pO7entdAZLOBjtPZZ/10+GsxJNxXCCGVVerumL/9CPL7LXfF0QlCaFk+OWHGKPCRv/gwyqOVIp3iU5OmQemFCECIdJrHZ8BAB2FbZT/HtQ/vtPdvIlduoECwGN+Q/uoOjCWPR38VjwRy/pVlUwl6QFbQK4qp93ql/AuWhVV9lxemguYgicgfmHvxNHnzugMBTJHjeidmE3RsFJLIU8npzmPwTSKXU2P7Qp1nJc6Rz5e+3zN77TJSfUhRIldvyes36E4hMDxwUVTkyYP72fcxQam6szXUfQGIyfQ/Tt+7IyEsMUrWVkd7n+NgSLe3Hmc6UDCkbN4CqyKTkeBTgFLOcSQiNzSaWyBe/lYqBB36zBNxI7ixyLhcWydhowChSMNhuX4TLHiad/DpqUzfI+TxsB/j9MuQZ3uz6c0YnCAKa8BhQQYcRTkvISQYi1+6KIniEtRE6Nx5iGQa23apu/Zk+h5CKsGG//7l8LYgCIfd/FNAwG2XdYhqK0b7FsgdpF7XGNTal0BeLAjwRUhZWzteFdHTAUgYE4wqW7dlnvQ6YsBU+zSY5wzQGFtKTBYLAr6LkMDRDrmu3u5PpJJSTjM1nEHDS5qWffsq/aAHQadwhleXyxsb7FtAXiwIyC6lUycOGTybPuGs9B8+Do0Dc+T1Zl8PTBzYC0o2PqafoZgARLUthqMV/wkEuBGCjQ6bnWJ45VB08RnzRAeUySRNJPQVojcUIFCaWoKnzhi2JT//ZIJS6BG9TZjtv4BzXWPvnaJDo0iNXbauQQgTXFnha40FTnbh8mjR3JKch5Wll6DKch8HIaNCcLKmSq41c8++jdDRESiIgmVBEJzL62rg1NfPGPPIB1gIzkpSXYPD4YKlQ1gQhMNuSad//XcsabQFnLsgLGJcJlwmLAas0a0JlwmLAWt0a2JFMfEHZE1lqMKawUcAAAAASUVORK5CYII=">')
+
 # Slides: hand-built, not copied from images/third-party/google-slides.svg --
 # that swap (2026-09-20) turned out to have the exact same bug as the first
 # ICON_VIDEO attempt (a line-split silently dropped a required path-data
@@ -1072,10 +1081,12 @@ def render_class(name, subtitle, weeks):
             webs = [(u, lbl) for u, lbl in webs if not PHET_URL.search(u)]
             smiths = [(u, lbl) for u, lbl in webs if SMITHICS_URL.search(u)]
             webs = [(u, lbl) for u, lbl in webs if not SMITHICS_URL.search(u)]
+            teds = [(u, lbl) for u, lbl in webs if TED_URL.search(u)]
+            webs = [(u, lbl) for u, lbl in webs if not TED_URL.search(u)]
             centurys = [(u, lbl) for u, lbl in webs if CENTURY_URL.search(u)]
             webs = [(u, lbl) for u, lbl in webs if not CENTURY_URL.search(u)]
             if (en["docs"] or vids or drives or internal or phets or smiths
-                    or centurys):
+                    or centurys or teds):
                 # Group by label, not by item. Two Publish: entries that share
                 # the EXACT same label text land on one row with both icons,
                 # in the order they were listed -- this is how a lesson gets
@@ -1133,6 +1144,10 @@ def render_class(name, subtitle, weeks):
                     _add(lbl, f'<a class="doc-link" href="{e(u)}" target="_blank"'
                               f' rel="noopener noreferrer" title="Trilogy Physics, Patrick Smith"'
                               f' aria-label="{e(lbl)} — Trilogy Physics, Patrick Smith">{ICON_SMITHICS}</a>')
+                for u, lbl in teds:
+                    _add(lbl, f'<a class="doc-link" href="{e(u)}" target="_blank"'
+                              f' rel="noopener noreferrer" title="TED talk"'
+                              f' aria-label="{e(lbl)} — TED talk">{ICON_TED}</a>')
                 for u, lbl in centurys:
                     _add(lbl, f'<a class="doc-link" href="{e(u)}" target="_blank"'
                               f' rel="noopener noreferrer" title="Century Tech"'
