@@ -36,6 +36,14 @@
    [
     "Renewable resource",
     "An energy resource that is being, or can be, replenished as it is used."
+   ],
+   [
+    "Non-renewable resource",
+    "An energy resource that will run out, e.g. coal, oil, gas and nuclear fuel."
+   ],
+   [
+    "Decommissioning",
+    "Safely shutting down and taking apart a power station at the end of its life."
    ]
   ],
   "checklist": [
@@ -183,10 +191,347 @@
    [
     "In the SHC practical, why wrap the block in insulation?",
     "To reduce energy lost to the surroundings, so the measured c is more accurate."
+   ],
+   [
+    "Sort these: coal, wind, nuclear, bio-fuel, gas, tides.",
+    "Renewable: wind, bio-fuel, tides. Non-renewable: coal, nuclear, gas."
+   ],
+   [
+    "Give one advantage and one disadvantage of nuclear power.",
+    "No CO₂ when running and very reliable; but radioactive waste and high decommissioning costs."
+   ],
+   [
+    "Why are fossil fuels still used so widely?",
+    "They are reliable, can meet changing demand quickly, and the power stations already exist."
+   ],
+   [
+    "Give one environmental problem with burning fossil fuels.",
+    "Carbon dioxide adds to global warming; sulfur dioxide causes acid rain."
+   ],
+   [
+    "Why can't solar power meet demand on its own?",
+    "It produces nothing at night and less on cloudy days."
+   ]
+  ]
+ },
+ "P2": {
+  "terms": [
+   [
+    "Current",
+    "The rate of flow of charge, in amperes (A)."
+   ],
+   [
+    "Potential difference",
+    "The energy transferred per unit charge between two points, in volts (V)."
+   ],
+   [
+    "Resistance",
+    "How much a component opposes the current, in ohms (Ω)."
+   ],
+   [
+    "Ohmic conductor",
+    "A resistor whose current is directly proportional to p.d. at constant temperature."
+   ],
+   [
+    "Thermistor",
+    "A resistor whose resistance falls as temperature rises."
+   ],
+   [
+    "LDR",
+    "A light-dependent resistor: resistance falls as light gets brighter."
+   ],
+   [
+    "Direct current (dc)",
+    "Current that flows in one direction only, e.g. from a cell."
+   ],
+   [
+    "Alternating current (ac)",
+    "Current that keeps reversing direction; UK mains is 50 Hz, about 230 V."
+   ],
+   [
+    "National Grid",
+    "The network of cables and transformers linking power stations to consumers."
+   ]
+  ],
+  "checklist": [
+   [
+    "2.1.1 Circuit symbols",
+    [
+     "I can draw and recognise the symbols for a switch, cell, battery, diode, resistor, variable resistor, LED, lamp, fuse, voltmeter, ammeter, thermistor and LDR.",
+     "I can read and draw circuit diagrams."
+    ]
+   ],
+   [
+    "2.1.2 Charge and current",
+    [
+     "I can explain that current is the rate of flow of charge, and needs a source of p.d. and a closed circuit.",
+     "I can use Q = It.",
+     "I can state that current is the same everywhere in a single loop."
+    ]
+   ],
+   [
+    "2.1.3 Current, resistance and p.d.",
+    [
+     "I can explain that more resistance means less current for the same p.d.",
+     "I can use V = IR, and rearrange it."
+    ]
+   ],
+   [
+    "2.1.4 Resistors",
+    [
+     "I can sketch and explain the I–V graphs for a fixed resistor, a filament lamp and a diode.",
+     "I can explain why a lamp's resistance rises as it gets hotter.",
+     "I can describe how a thermistor and an LDR behave, and give a use for each.",
+     "I can draw and explain the circuit used to measure resistance (RP15) and to find I–V graphs (RP16)."
+    ]
+   ],
+   [
+    "2.2 Series and parallel circuits",
+    [
+     "I can state the rules for current, p.d. and resistance in a series circuit.",
+     "I can state the rules for current and p.d. in a parallel circuit.",
+     "I can calculate total resistance in series: R = R₁ + R₂.",
+     "I can explain why adding a resistor in parallel lowers the total resistance."
+    ]
+   ],
+   [
+    "2.3 Domestic uses and safety",
+    [
+     "I can explain the difference between dc and ac.",
+     "I can give the frequency and p.d. of UK mains.",
+     "I can name the live, neutral and earth wires, their colours and what each one does.",
+     "I can explain why a live wire can be dangerous even when a switch is off."
+    ]
+   ],
+   [
+    "2.4 Energy transfers",
+    [
+     "I can use P = VI and P = I²R.",
+     "I can use E = Pt and E = QV.",
+     "I can explain how an appliance's power rating links to the energy it transfers.",
+     "I can explain why the National Grid uses step-up and step-down transformers, and why that is efficient.",
+     "<span class=\"ht\">HT</span> I can use V<sub>p</sub>I<sub>p</sub> = V<sub>s</sub>I<sub>s</sub>."
+    ]
+   ]
+  ],
+  "questions": [
+   [
+    "What is electric current?",
+    "The rate of flow of electrical charge."
+   ],
+   [
+    "A current of 2 A flows for 30 s. How much charge flows?",
+    "Q = It = 2 × 30 = 60 C."
+   ],
+   [
+    "A 12 Ω resistor has 0.5 A through it. What is the p.d.?",
+    "V = IR = 0.5 × 12 = 6 V."
+   ],
+   [
+    "Why does a filament lamp's I–V graph curve?",
+    "As current rises the filament heats up, so its resistance increases."
+   ],
+   [
+    "What happens to a thermistor's resistance as it warms up?",
+    "It decreases."
+   ],
+   [
+    "Which component lets current flow one way only?",
+    "A diode."
+   ],
+   [
+    "In series, how is the supply p.d. shared?",
+    "It is shared between the components; the p.d.s add up to the supply p.d."
+   ],
+   [
+    "In parallel, what is the same for each branch?",
+    "The potential difference."
+   ],
+   [
+    "What colour is the earth wire, and what does it do?",
+    "Green and yellow stripes. It is a safety wire that stops the casing becoming live."
+   ],
+   [
+    "What are the frequency and p.d. of UK mains?",
+    "50 Hz and about 230 V."
+   ],
+   [
+    "A 2000 W kettle runs for 60 s. How much energy does it transfer?",
+    "E = Pt = 2000 × 60 = 120 000 J."
+   ],
+   [
+    "Why is electricity sent at a very high p.d. in the National Grid?",
+    "A high p.d. means a low current, so less energy is lost heating the cables."
+   ]
+  ]
+ },
+ "P3": {
+  "terms": [
+   [
+    "Density",
+    "Mass per unit volume, in kg/m³."
+   ],
+   [
+    "Internal energy",
+    "The total kinetic and potential energy of all the particles in a system."
+   ],
+   [
+    "Specific heat capacity",
+    "Energy needed to raise 1 kg of a substance by 1 °C."
+   ],
+   [
+    "Latent heat",
+    "Energy needed to change state, with no change in temperature."
+   ],
+   [
+    "Specific latent heat of fusion",
+    "Energy to change 1 kg from solid to liquid at constant temperature."
+   ],
+   [
+    "Specific latent heat of vaporisation",
+    "Energy to change 1 kg from liquid to vapour at constant temperature."
+   ],
+   [
+    "Sublimation",
+    "Changing straight from solid to gas."
+   ],
+   [
+    "Physical change",
+    "A change, such as a change of state, that can be reversed so the material gets back its original properties."
+   ]
+  ],
+  "checklist": [
+   [
+    "3.1.1 Density",
+    [
+     "I can use ρ = m/V.",
+     "I can draw particle diagrams for solids, liquids and gases.",
+     "I can use particle arrangement to explain why gases are much less dense than solids and liquids.",
+     "I can describe RP17: finding the density of regular objects, irregular objects (by displacement) and liquids."
+    ]
+   ],
+   [
+    "3.1.2 Changes of state",
+    [
+     "I can name the changes of state: melting, freezing, boiling, evaporating, condensing and sublimating.",
+     "I can explain that mass is conserved when a substance changes state.",
+     "I can explain why a change of state is a physical change, not a chemical one."
+    ]
+   ],
+   [
+    "3.2.1 Internal energy",
+    [
+     "I can define internal energy.",
+     "I can explain that heating either raises the temperature or changes the state."
+    ]
+   ],
+   [
+    "3.2.2 Specific heat capacity",
+    [
+     "I can list what the temperature rise depends on: mass, material and energy put in.",
+     "I can use ΔE = mcΔθ."
+    ]
+   ],
+   [
+    "3.2.3 Specific latent heat",
+    [
+     "I can define specific latent heat, for fusion and for vaporisation.",
+     "I can use E = mL.",
+     "I can read a heating or cooling graph and explain the flat sections.",
+     "I can explain the difference between specific heat capacity and specific latent heat."
+    ]
+   ],
+   [
+    "3.3 Particle model and pressure",
+    [
+     "I can describe gas particles as moving randomly all the time.",
+     "I can link a gas's temperature to the average kinetic energy of its particles.",
+     "I can explain why heating a gas in a fixed volume increases its pressure."
+    ]
+   ]
+  ],
+  "questions": [
+   [
+    "A block has mass 2 kg and volume 0.001 m³. What is its density?",
+    "ρ = m/V = 2 ÷ 0.001 = 2000 kg/m³."
+   ],
+   [
+    "Why are gases much less dense than solids?",
+    "The particles in a gas are far apart, so there is less mass in each cubic metre."
+   ],
+   [
+    "How do you find the volume of an irregular stone?",
+    "Lower it into a displacement (eureka) can or measuring cylinder and measure the volume of water displaced."
+   ],
+   [
+    "What is internal energy?",
+    "The total kinetic and potential energy of all the particles in a system."
+   ],
+   [
+    "Why does temperature stay constant while ice melts?",
+    "The energy supplied breaks bonds between particles (latent heat) instead of raising their kinetic energy."
+   ],
+   [
+    "How much energy is needed to melt 0.5 kg of ice? (L = 334 000 J/kg)",
+    "E = mL = 0.5 × 334 000 = 167 000 J."
+   ],
+   [
+    "Heating 1 kg of water by 10 °C needs how much energy? (c = 4200 J/kg °C)",
+    "ΔE = mcΔθ = 1 × 4200 × 10 = 42 000 J."
+   ],
+   [
+    "Specific heat capacity or specific latent heat: which involves a change in temperature?",
+    "Specific heat capacity. Latent heat is a change of state at constant temperature."
+   ],
+   [
+    "Is mass conserved when water boils?",
+    "Yes. The particles spread out as steam, but none are lost."
+   ],
+   [
+    "Why does heating a sealed can of gas increase the pressure?",
+    "The particles move faster, so they hit the walls harder and more often."
    ]
   ]
  },
  "P4": {
+  "terms": [
+   [
+    "Isotopes",
+    "Atoms of the same element with different numbers of neutrons."
+   ],
+   [
+    "Atomic number",
+    "The number of protons in the nucleus."
+   ],
+   [
+    "Mass number",
+    "The total number of protons and neutrons in the nucleus."
+   ],
+   [
+    "Radioactive decay",
+    "The random process in which an unstable nucleus gives out radiation to become more stable."
+   ],
+   [
+    "Activity",
+    "The rate at which a source decays, in becquerels (Bq)."
+   ],
+   [
+    "Count-rate",
+    "The number of decays a detector records each second."
+   ],
+   [
+    "Half-life",
+    "The time for the number of unstable nuclei, or the count-rate, to halve."
+   ],
+   [
+    "Contamination",
+    "Unwanted radioactive atoms on or in another material."
+   ],
+   [
+    "Irradiation",
+    "Exposing an object to nuclear radiation; the object does not become radioactive."
+   ]
+  ],
   "checklist": [
    [
     "4.1.1 The structure of an atom",
@@ -252,6 +597,477 @@
      "I can suggest precautions for working with radioactive sources.",
      "I can explain why research on radiation's effects on people is published and peer reviewed."
     ]
+   ]
+  ],
+  "questions": [
+   [
+    "What is the radius of an atom, roughly?",
+    "About 1 × 10⁻¹⁰ m."
+   ],
+   [
+    "How many neutrons are in ¹⁴₆C?",
+    "14 − 6 = 8 neutrons."
+   ],
+   [
+    "In the alpha scattering experiment, why did most alpha particles pass straight through?",
+    "Most of the atom is empty space."
+   ],
+   [
+    "Why did a few alpha particles bounce back?",
+    "They hit a tiny, dense, positively charged nucleus."
+   ],
+   [
+    "What is an alpha particle?",
+    "Two protons and two neutrons, the same as a helium nucleus."
+   ],
+   [
+    "What is a beta particle?",
+    "A fast-moving electron from the nucleus, made when a neutron turns into a proton."
+   ],
+   [
+    "Which radiation is stopped by a sheet of paper?",
+    "Alpha."
+   ],
+   [
+    "Which radiation is the most ionising?",
+    "Alpha."
+   ],
+   [
+    "What happens to the mass number and atomic number in beta decay?",
+    "Mass number stays the same; atomic number goes up by 1."
+   ],
+   [
+    "A source has activity 800 Bq and a half-life of 2 hours. What is its activity after 6 hours?",
+    "Three half-lives: 800 → 400 → 200 → 100 Bq."
+   ],
+   [
+    "Is an irradiated apple radioactive?",
+    "No. Irradiation does not make an object radioactive."
+   ],
+   [
+    "Why is contamination often more dangerous than irradiation?",
+    "The radioactive atoms stay on or in the body, so exposure carries on."
+   ]
+  ]
+ },
+ "P5": {
+  "terms": [
+   [
+    "Scalar",
+    "A quantity with size only, e.g. distance, speed, mass."
+   ],
+   [
+    "Vector",
+    "A quantity with size and direction, e.g. displacement, velocity, force."
+   ],
+   [
+    "Resultant force",
+    "The single force with the same effect as all the forces acting together."
+   ],
+   [
+    "Weight",
+    "The force on an object due to gravity, in newtons."
+   ],
+   [
+    "Spring constant",
+    "The force needed per metre of extension, in N/m."
+   ],
+   [
+    "Limit of proportionality",
+    "The point beyond which extension is no longer proportional to force."
+   ],
+   [
+    "Acceleration",
+    "The rate of change of velocity, in m/s²."
+   ],
+   [
+    "Terminal velocity",
+    "The steady speed reached when the resultant force on a falling object is zero."
+   ],
+   [
+    "Thinking distance",
+    "Distance travelled during the driver's reaction time."
+   ],
+   [
+    "Braking distance",
+    "Distance travelled while the brakes are slowing the vehicle."
+   ],
+   [
+    "Momentum (HT)",
+    "Mass × velocity, in kg m/s."
+   ]
+  ],
+  "checklist": [
+   [
+    "5.1 Forces and their interactions",
+    [
+     "I can sort quantities into scalars and vectors.",
+     "I can give examples of contact and non-contact forces.",
+     "I can use W = mg, and explain the difference between mass and weight.",
+     "I can work out the resultant of forces acting in a straight line.",
+     "<span class=\"ht\">HT</span> I can draw free body diagrams and use scale drawings to resolve forces and find a resultant."
+    ]
+   ],
+   [
+    "5.2 Work done and energy transfer",
+    [
+     "I can use W = Fs.",
+     "I can explain that 1 J = 1 N m.",
+     "I can explain why work done against friction makes things warm up."
+    ]
+   ],
+   [
+    "5.3 Forces and elasticity",
+    [
+     "I can explain why changing an object's shape needs more than one force.",
+     "I can tell elastic and inelastic deformation apart.",
+     "I can use F = ke, and find k from a graph.",
+     "I can describe RP18: force and extension of a spring.",
+     "I can use E<sub>e</sub> = ½ke² to find the energy stored in a spring."
+    ]
+   ],
+   [
+    "5.4.1 Describing motion",
+    [
+     "I can explain the difference between distance and displacement, and between speed and velocity.",
+     "I can recall typical speeds: walking about 1.5 m/s, running 3 m/s, cycling 6 m/s, sound 330 m/s.",
+     "I can use s = vt, and work out average speed.",
+     "I can find speed from the gradient of a distance–time graph.",
+     "I can use a = Δv/t, and find acceleration from the gradient of a velocity–time graph.",
+     "I can use v² − u² = 2as.",
+     "I can explain how a falling object reaches terminal velocity.",
+     "<span class=\"ht\">HT</span> I can find distance from the area under a velocity–time graph, and speed from a tangent on a curved distance–time graph.",
+     "<span class=\"ht\">HT</span> I can explain why moving in a circle at constant speed means changing velocity."
+    ]
+   ],
+   [
+    "5.4.2 Newton's laws",
+    [
+     "I can state Newton's first law, and use it to explain steady speed and changes of motion.",
+     "I can use F = ma.",
+     "I can describe RP19: how force and mass affect acceleration.",
+     "I can state Newton's third law and identify the pair of forces in an interaction.",
+     "<span class=\"ht\">HT</span> I can explain inertia and inertial mass."
+    ]
+   ],
+   [
+    "5.4.3 Forces and braking",
+    [
+     "I can state that stopping distance = thinking distance + braking distance.",
+     "I can give typical reaction times (0.2 to 0.9 s) and describe how to measure them.",
+     "I can explain what affects thinking distance and what affects braking distance.",
+     "I can explain how brakes transfer kinetic energy to thermal energy, and the dangers of large decelerations."
+    ]
+   ],
+   [
+    "5.5 Momentum (HT only)",
+    [
+     "<span class=\"ht\">HT</span> I can use p = mv.",
+     "<span class=\"ht\">HT</span> I can use conservation of momentum to solve collision and explosion problems."
+    ]
+   ]
+  ],
+  "questions": [
+   [
+    "Is velocity a scalar or a vector?",
+    "A vector: it has size and direction."
+   ],
+   [
+    "What is the weight of a 60 kg person on Earth? (g = 9.8 N/kg)",
+    "W = mg = 60 × 9.8 = 588 N."
+   ],
+   [
+    "Forces of 10 N right and 4 N left act on a box. What is the resultant?",
+    "6 N to the right."
+   ],
+   [
+    "A 5 N force moves a box 3 m. How much work is done?",
+    "W = Fs = 5 × 3 = 15 J."
+   ],
+   [
+    "A spring stretches 0.05 m with a 2 N force. What is k?",
+    "k = F/e = 2 ÷ 0.05 = 40 N/m."
+   ],
+   [
+    "What does the gradient of a distance–time graph show?",
+    "Speed."
+   ],
+   [
+    "What does the gradient of a velocity–time graph show?",
+    "Acceleration."
+   ],
+   [
+    "A car speeds up from 0 to 20 m/s in 4 s. What is its acceleration?",
+    "a = Δv/t = 20 ÷ 4 = 5 m/s²."
+   ],
+   [
+    "A 1000 kg car accelerates at 2 m/s². What resultant force acts?",
+    "F = ma = 1000 × 2 = 2000 N."
+   ],
+   [
+    "Why does a skydiver reach terminal velocity?",
+    "Air resistance grows with speed until it equals weight, so the resultant force is zero."
+   ],
+   [
+    "Name two things that increase thinking distance.",
+    "Tiredness, alcohol, drugs, distractions, or a higher speed."
+   ],
+   [
+    "Name two things that increase braking distance.",
+    "Wet or icy roads, worn tyres or brakes, or a higher speed."
+   ],
+   [
+    "State Newton's third law.",
+    "When two objects interact, they exert equal and opposite forces on each other."
+   ],
+   [
+    "(HT) A 2 kg ball moves at 3 m/s. What is its momentum?",
+    "p = mv = 2 × 3 = 6 kg m/s."
+   ]
+  ]
+ },
+ "P6": {
+  "terms": [
+   [
+    "Transverse wave",
+    "Oscillations at right angles to the direction of energy transfer, e.g. water ripples, EM waves."
+   ],
+   [
+    "Longitudinal wave",
+    "Oscillations parallel to the direction of energy transfer, with compressions and rarefactions, e.g. sound."
+   ],
+   [
+    "Amplitude",
+    "The maximum displacement of a point from its rest position."
+   ],
+   [
+    "Wavelength",
+    "The distance from one point on a wave to the same point on the next wave."
+   ],
+   [
+    "Frequency",
+    "The number of waves passing a point each second, in hertz (Hz)."
+   ],
+   [
+    "Period",
+    "The time for one complete wave, T = 1/f."
+   ],
+   [
+    "Refraction",
+    "The change in direction of a wave as it crosses into a medium where its speed changes."
+   ],
+   [
+    "Ionising radiation",
+    "Radiation that can knock electrons off atoms, e.g. X-rays and gamma rays."
+   ]
+  ],
+  "checklist": [
+   [
+    "6.1.1 Transverse and longitudinal waves",
+    [
+     "I can describe the difference between transverse and longitudinal waves, with an example of each.",
+     "I can describe evidence that the wave travels, not the water or air itself."
+    ]
+   ],
+   [
+    "6.1.2 Properties of waves",
+    [
+     "I can define amplitude, wavelength, frequency and period, and label them on a diagram.",
+     "I can use T = 1/f and v = fλ.",
+     "I can describe how to measure the speed of sound in air and the speed of ripples on water.",
+     "I can describe RP20: measuring waves in a ripple tank and on a string."
+    ]
+   ],
+   [
+    "6.2.1 The electromagnetic spectrum",
+    [
+     "I can list the EM spectrum in order: radio, microwave, infrared, visible, ultraviolet, X-ray, gamma.",
+     "I can state that all EM waves are transverse and travel at the same speed in a vacuum.",
+     "I can give examples of EM waves transferring energy."
+    ]
+   ],
+   [
+    "6.2.2 Properties of EM waves 1",
+    [
+     "I can draw a ray diagram to show refraction at a boundary.",
+     "<span class=\"ht\">HT</span> I can use wave front diagrams to explain refraction by a change in speed.",
+     "<span class=\"ht\">HT</span> I can explain that materials absorb, transmit, refract or reflect EM waves differently depending on wavelength.",
+     "I can describe RP21: how the type of surface affects the infrared it gives out or absorbs."
+    ]
+   ],
+   [
+    "6.2.3 Properties of EM waves 2",
+    [
+     "<span class=\"ht\">HT</span> I can explain how radio waves are made by, and can create, oscillations in electrical circuits.",
+     "I can state that gamma rays come from changes in the nucleus.",
+     "I can describe the dangers of UV, X-rays and gamma rays, and how risk depends on dose.",
+     "I can draw conclusions from data about radiation dose and risk."
+    ]
+   ],
+   [
+    "6.2.4 Uses of EM waves",
+    [
+     "I can give a use for each type of EM wave.",
+     "<span class=\"ht\">HT</span> I can explain why each type of EM wave suits its use."
+    ]
+   ]
+  ],
+  "questions": [
+   [
+    "Is sound transverse or longitudinal?",
+    "Longitudinal."
+   ],
+   [
+    "What is the frequency of a wave?",
+    "The number of waves passing a point each second."
+   ],
+   [
+    "A wave has frequency 50 Hz and wavelength 2 m. What is its speed?",
+    "v = fλ = 50 × 2 = 100 m/s."
+   ],
+   [
+    "A wave has frequency 4 Hz. What is its period?",
+    "T = 1/f = 1 ÷ 4 = 0.25 s."
+   ],
+   [
+    "How can you show that it is the wave, not the water, that moves?",
+    "A floating object bobs up and down but does not travel along with the ripples."
+   ],
+   [
+    "List the EM spectrum from longest to shortest wavelength.",
+    "Radio, microwave, infrared, visible, ultraviolet, X-ray, gamma."
+   ],
+   [
+    "What do all EM waves have in common?",
+    "They are transverse and travel at the same speed in a vacuum."
+   ],
+   [
+    "What causes refraction?",
+    "The wave changes speed as it enters a different medium."
+   ],
+   [
+    "Name a use of microwaves.",
+    "Cooking food or satellite communications."
+   ],
+   [
+    "Name a use of infrared.",
+    "Electric heaters, cooking, or infrared cameras."
+   ],
+   [
+    "Which EM waves can cause skin cancer?",
+    "Ultraviolet (and ionising X-rays and gamma rays can cause cancer too)."
+   ],
+   [
+    "Which surface emits the most infrared: matt black or shiny silver?",
+    "Matt black."
+   ]
+  ]
+ },
+ "P7": {
+  "terms": [
+   [
+    "Magnetic field",
+    "The region around a magnet where a force acts on another magnet or magnetic material."
+   ],
+   [
+    "Permanent magnet",
+    "A magnet that produces its own magnetic field."
+   ],
+   [
+    "Induced magnet",
+    "A material that becomes a magnet only when it is in a magnetic field."
+   ],
+   [
+    "Magnetic materials",
+    "Iron, steel, cobalt and nickel."
+   ],
+   [
+    "Solenoid",
+    "A coil of wire; with a current it makes a strong, uniform field inside."
+   ],
+   [
+    "Electromagnet",
+    "A solenoid with an iron core."
+   ],
+   [
+    "Motor effect (HT)",
+    "The force on a current-carrying wire in a magnetic field."
+   ],
+   [
+    "Magnetic flux density (HT)",
+    "The strength of a magnetic field, in tesla (T)."
+   ]
+  ],
+  "checklist": [
+   [
+    "7.1 Magnets and magnetic fields",
+    [
+     "I can describe how like poles repel and unlike poles attract.",
+     "I can explain the difference between permanent and induced magnets.",
+     "I can name the magnetic materials.",
+     "I can draw the field of a bar magnet, with arrows from north to south.",
+     "I can describe how to plot a field with a compass, and explain why a compass points north."
+    ]
+   ],
+   [
+    "7.2.1 Electromagnetism",
+    [
+     "I can describe the field around a current-carrying wire, and what affects its strength.",
+     "I can draw the field patterns for a straight wire and a solenoid.",
+     "I can explain how to make a solenoid stronger, including adding an iron core."
+    ]
+   ],
+   [
+    "7.2.2 Fleming's left-hand rule (HT)",
+    [
+     "<span class=\"ht\">HT</span> I can use Fleming's left-hand rule to find the direction of the force.",
+     "<span class=\"ht\">HT</span> I can list what affects the size of the force on the wire.",
+     "<span class=\"ht\">HT</span> I can use F = BIl."
+    ]
+   ],
+   [
+    "7.2.3 Electric motors (HT)",
+    [
+     "<span class=\"ht\">HT</span> I can explain why a current-carrying coil in a magnetic field turns."
+    ]
+   ]
+  ],
+  "questions": [
+   [
+    "What happens when two north poles are brought together?",
+    "They repel."
+   ],
+   [
+    "Name the four magnetic materials.",
+    "Iron, steel, cobalt and nickel."
+   ],
+   [
+    "Where is a bar magnet's field strongest?",
+    "At the poles."
+   ],
+   [
+    "Which way do field lines point?",
+    "From the north pole to the south pole."
+   ],
+   [
+    "What is an induced magnet?",
+    "A material that becomes magnetic when placed in a magnetic field."
+   ],
+   [
+    "How can you make an electromagnet stronger?",
+    "More current, more turns of wire, or an iron core."
+   ],
+   [
+    "Why does a compass point north?",
+    "Its needle lines up with the Earth's magnetic field."
+   ],
+   [
+    "(HT) In Fleming's left-hand rule, what do the first finger, second finger and thumb show?",
+    "Field, current and motion (force)."
+   ],
+   [
+    "(HT) A 0.2 m wire carries 3 A at right angles to a 0.5 T field. What is the force?",
+    "F = BIl = 0.5 × 3 × 0.2 = 0.3 N."
    ]
   ]
  }
