@@ -648,17 +648,22 @@ ICON_CALENDAR = (
 # slug -> URL. Added 2026-12-15 for the January mocks (Alex: "put a banner link
 # to the top of page 11Q and 11R, like we did for PPQ files"). Remove both
 # entries once the mocks have been sat.
+# Each value is (revision page, Century revision assignment or None). The
+# Century assignment covers all 7 topics (Alex, 2026-12-15 14:58).
+_Y11_REV = "https://rawsonvault.com/physics/aqa-gcse/y11-revision/"
+_Y11_CENTURY = "https://app.century.tech/learn/assignments/due/f68bad3b-e451-47ef-bdfd-1026ca8a8fba"
 REVISION_PAGES = {
-    "physics-11-q": "https://rawsonvault.com/physics/aqa-gcse/y11-revision/",
-    "physics-11-r": "https://rawsonvault.com/physics/aqa-gcse/y11-revision/",
+    "physics-11-q": (_Y11_REV, _Y11_CENTURY),
+    "physics-11-r": (_Y11_REV, _Y11_CENTURY),
 }
 
 
 def revision_bar(name):
     """The standing line at the top of the page linking the Y11 revision page."""
-    url = REVISION_PAGES.get(slug(name))
-    if not url:
+    hit = REVISION_PAGES.get(slug(name))
+    if not hit:
         return ""
+    url, century = hit
     u = html.escape(url)
     text = "Checklists, key terms and quick-fire questions for P1–P7 →"
     return ('\n        <div class="vocab-bar revision-bar">'
@@ -667,7 +672,22 @@ def revision_bar(name):
             'title="Y11 mock revision page" aria-label="Y11 mock revision page">'
             + ICON_VAULT + '</a></span>'
             f'\n          <a class="vocab-link" href="{u}">{text}</a>'
+            + revision_century(century) +
             '\n        </div>')
+
+
+def revision_century(url):
+    """Century Tech revision assignment, after the revision-page link."""
+    if not url:
+        return ""
+    c = html.escape(url)
+    attrs = (f'href="{c}" target="_blank" rel="noopener noreferrer" '
+             'title="Century Tech — sign in with your school account"')
+    return (f'\n          <span class="doc-icons"><a class="doc-link" {attrs} '
+            'aria-label="Century revision assignment (all 7 topics)">'
+            + ICON_CENTURY + '</a></span>'
+            f'\n          <a class="vocab-link" {attrs}>'
+            'Century: revision assignment (all 7 topics)</a>')
 
 
 def calendar_bar(name):
