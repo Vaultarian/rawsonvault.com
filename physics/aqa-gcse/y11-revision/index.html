@@ -42,6 +42,9 @@
         .qa details p { margin: 0.4rem 0 0.2rem 1.1rem; color: var(--slate-deep, #2f3b47); background: #f6f1e7; padding: 0.4rem 0.7rem; border-radius: 4px; }
         .eq-box { font-family: var(--font-body); font-style: italic; font-size: 0.9rem; color: var(--ink-black); background: #fdf9f4; border-left: 3px solid var(--bronze-light); padding: var(--gap-sm) var(--gap-md); margin: var(--gap-xs) 0; }
         .eq-note { font-family: var(--font-display); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray-mid); margin-left: 0.4em; }
+        .booklet { font-family: var(--font-ui, Inter, sans-serif); font-size: 0.88rem; border: 1px solid #d9d2c3; border-radius: 6px; padding: 0.7rem 1rem; margin: 0 0 1.2rem; }
+        .booklet-title { font-weight: 600; margin-right: 0.4rem; }
+        .booklet-note { color: var(--gray-dark, #666); }
     </style>
 </head>
 <body>
@@ -63,6 +66,11 @@
             <strong>January mocks.</strong> <!-- MOCK-DETAILS: paper(s), date, length, tier — awaiting Alex --> Details to follow.
         </div>
 
+        <div class="booklet">
+            <!-- DATA-BOOKLET: PDF link goes here once Alex sends it -->
+            <span class="booklet-title">Data booklet</span> <span class="booklet-note">The equations you are given in the exam. Coming soon.</span>
+        </div>
+
         <nav class="unit-bar" id="top" aria-label="Jump to a unit">
             <a class="unit-btn" href="#p1"><b>P1</b>Energy</a>
             <a class="unit-btn" href="#p2"><b>P2</b>Electricity</a>
@@ -77,15 +85,6 @@
             <span class="eyebrow">P1 · Paper 1</span>
             <h2>Energy</h2>
             <!-- UNIT-P1:START -->
-            <h3 class="sub">Equations</h3>
-            <div class="eq-box">kinetic energy = 0.5 × mass × (speed)² <span class="eq-sym">E<sub>k</sub> = ½mv²</span> <span class="eq-note">recall</span></div>
-            <div class="eq-box">gravitational potential energy = mass × gravitational field strength × height <span class="eq-sym">E<sub>p</sub> = mgh</span> <span class="eq-note">recall</span></div>
-            <div class="eq-box">power = energy transferred ÷ time <span class="eq-sym">P = E/t</span> <span class="eq-note">recall</span></div>
-            <div class="eq-box">power = work done ÷ time <span class="eq-sym">P = W/t</span> <span class="eq-note">recall</span></div>
-            <div class="eq-box">efficiency = useful output energy transfer ÷ total input energy transfer <span class="eq-note">recall</span></div>
-            <div class="eq-box">efficiency = useful power output ÷ total power input <span class="eq-note">recall</span></div>
-            <div class="eq-box">elastic potential energy = 0.5 × spring constant × (extension)² <span class="eq-sym">E<sub>e</sub> = ½ke²</span> <span class="eq-note">equation sheet</span></div>
-            <div class="eq-box">change in thermal energy = mass × specific heat capacity × temperature change <span class="eq-sym">ΔE = mcΔθ</span> <span class="eq-note">equation sheet</span></div>
             <h3 class="sub">Checklist</h3>
             <div class="checklist" data-unit="p1">
                 <p class="cl-intro">Tick each statement when you can do it without your notes. Your ticks are saved on this device.</p>
