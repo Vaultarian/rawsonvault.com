@@ -60,6 +60,12 @@
         .terms dd { margin: 0.1rem 0 0; line-height: 1.55; }
         .qf .qf-intro { padding: 0 0.9rem; }
         .qf .qa { padding: 0 0.9rem 0.5rem; }
+        .cl-group.qf { background: var(--slate-parch, #eef2f5); border-color: var(--slate-core, #4a6378); }
+        .cl-group.qf > summary { color: var(--slate-deep, #2f3b47); }
+        .cl-group.qf > summary::before, .cl-group.qf .cl-count { color: var(--slate-core, #4a6378); }
+        .qf .qa details { border-bottom-color: rgba(74, 99, 120, 0.18); }
+        .qf .qa details p { background: #fff; }
+        .cl-reset.armed { border-color: #b0413e; color: #b0413e; }
     </style>
 </head>
 <body>
@@ -769,7 +775,15 @@
                 update();
             });
         });
-        cl.querySelector('.cl-reset').addEventListener('click', function () {
+        var reset = cl.querySelector('.cl-reset'), timer;
+        reset.addEventListener('click', function () {
+            if (!reset.classList.contains('armed')) {
+                reset.classList.add('armed'); reset.textContent = 'Tap again to clear all ticks in this unit';
+                clearTimeout(timer);
+                timer = setTimeout(function () { reset.classList.remove('armed'); reset.textContent = 'Clear my ticks'; }, 4000);
+                return;
+            }
+            clearTimeout(timer); reset.classList.remove('armed'); reset.textContent = 'Clear my ticks';
             boxes.forEach(function (b) { b.checked = false; }); saved = {};
             try { localStorage.removeItem(key); } catch (e) {}
             update();
