@@ -178,6 +178,18 @@ def drive_links(block):
     return found
 
 
+# A `-web` PDF is the publishable twin of a print build: same pages, real exam
+# questions left out. It exists for /classes, never for the printer, so it is
+# left off this page; the print copy reaches the Documents cell as a Drive link.
+# Matches "x-web.pdf", "x-web v1.1.pdf", "x-answers-web.pdf", "x-v1.3-web-answers.pdf".
+# Alex, 2026-12-15. Only here: pdf_links() is shared with the class pages.
+WEB_BUILD = re.compile(r"-web(?=$|\s|-answers)")
+
+
+def is_web_build(pdf):
+    return bool(WEB_BUILD.search(Path(pdf).stem))
+
+
 def page_count(pdf):
     """Page count, or None. Never raises -- a missing count is cosmetic.
 
@@ -205,7 +217,7 @@ def build_rows(day):
             klass=f"{subject} {klass}",
             topic=strip_md(field(block, "Topic")) or "—",
             copies=override or (str(size) if size else "—"),
-            docs=[(p, page_count(p)) for p in pdfs_in(block)],
+            docs=[(p, page_count(p)) for p in pdfs_in(block) if not is_web_build(p)],
             drive=drive_links(block),
         ))
     return week, rows
