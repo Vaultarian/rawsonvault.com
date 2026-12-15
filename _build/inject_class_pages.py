@@ -659,10 +659,19 @@ ICON_CALENDAR = (
 _Y11_REV = "https://rawsonvault.com/physics/aqa-gcse/y11-revision/"
 # Each class has its own Century assignment (Alex, 15:05).
 _CENTURY = "https://app.century.tech/learn/assignments/due/"
+# The full GCSE Physics past-paper-questions share folder (school Drive, behind
+# the St Leonards login; Alex, 16:35). Same folder for both classes.
+_PPQ_FULL = "https://drive.google.com/drive/folders/0AIaMrXzBKcBuUk9PVA"
 REVISION_PAGES = {
-    "physics-11-q": (_Y11_REV, _CENTURY + "f68bad3b-e451-47ef-bdfd-1026ca8a8fba"),
-    "physics-11-r": (_Y11_REV, _CENTURY + "124aa0c9-40c7-4045-8daf-247359fa41f6"),
+    "physics-11-q": (_Y11_REV, _CENTURY + "f68bad3b-e451-47ef-bdfd-1026ca8a8fba", _PPQ_FULL),
+    "physics-11-r": (_Y11_REV, _CENTURY + "124aa0c9-40c7-4045-8daf-247359fa41f6", _PPQ_FULL),
 }
+
+# Google Drive's own product icon, used only to label a link to a Drive folder:
+# https://ssl.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png
+# (96x96), resized to 44px PNG and inlined. Added 2026-12-15.
+ICON_GDRIVE = ('<img class="doc-ico" width="22" height="22" alt="" '
+               'src="data:image/png;base64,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">')
 
 
 def revision_bar(name):
@@ -672,7 +681,7 @@ def revision_bar(name):
     hit = REVISION_PAGES.get(slug(name))
     if not hit:
         return ""
-    url, century = hit
+    url, century, ppq = hit
     u = html.escape(url)
     text = "Checklists, key terms and quick-fire questions for P1–P7 →"
     rows = ('\n            <div class="revision-row">'
@@ -680,7 +689,7 @@ def revision_bar(name):
             'title="Y11 mock revision page" aria-label="Y11 mock revision page">'
             + ICON_VAULT + '</a></span>'
             f'<a class="vocab-link" href="{u}">{text}</a></div>'
-            + revision_century(century))
+            + revision_century(century) + revision_ppq(ppq))
     return ('\n        <div class="vocab-bar revision-bar">'
             '\n          <span class="vocab-label">Y11 Mock Revision</span>'
             '\n          <div class="revision-rows">' + rows +
@@ -701,6 +710,20 @@ def revision_century(url):
             + ICON_CENTURY + '</a></span>'
             f'<a class="vocab-link" {attrs}>'
             'Century: revision assignment (all 7 topics)</a></div>')
+
+
+def revision_ppq(url):
+    """The full past-paper-questions Drive folder: its own row, under Century."""
+    if not url:
+        return ""
+    c = html.escape(url)
+    attrs = (f'href="{c}" target="_blank" rel="noopener noreferrer" '
+             'title="Google Drive — sign in with your school account"')
+    return ('\n            <div class="revision-row">'
+            f'<span class="doc-icons"><a class="doc-link" {attrs} '
+            'aria-label="Past Paper Questions - FULL (Google Drive)">'
+            + ICON_GDRIVE + '</a></span>'
+            f'<a class="vocab-link" {attrs}>Past Paper Questions - FULL</a></div>')
 
 
 def calendar_bar(name):
