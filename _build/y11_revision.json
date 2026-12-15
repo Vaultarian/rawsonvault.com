@@ -251,6 +251,26 @@
    [
     "National Grid",
     "The network of cables and transformers linking power stations to consumers."
+   ],
+   [
+    "Ammeter",
+    "Measures current; always connected in series."
+   ],
+   [
+    "Voltmeter",
+    "Measures potential difference; always connected in parallel across a component."
+   ],
+   [
+    "Series",
+    "Components joined in one loop, so the same current passes through each."
+   ],
+   [
+    "Parallel",
+    "Components on separate branches, so each has the same potential difference."
+   ],
+   [
+    "LED",
+    "A light-emitting diode: gives out light when current flows through it the right way."
    ]
   ],
   "checklist": [
@@ -362,6 +382,18 @@
    [
     "Why is electricity sent at a very high p.d. in the National Grid?",
     "A high p.d. means a low current, so less energy is lost heating the cables."
+   ],
+   [
+    "How is an ammeter connected?",
+    "In series with the component."
+   ],
+   [
+    "How is a voltmeter connected?",
+    "In parallel, across the component."
+   ],
+   [
+    "Two resistors of 4 Ω and 6 Ω are in series. What is the total resistance?",
+    "4 + 6 = 10 Ω."
    ]
   ]
  },
