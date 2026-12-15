@@ -648,10 +648,11 @@ ICON_CALENDAR = (
 # Each value is (revision page, Century revision assignment or None). The
 # Century assignment covers all 7 topics (Alex, 2026-12-15 14:58).
 _Y11_REV = "https://rawsonvault.com/physics/aqa-gcse/y11-revision/"
-_Y11_CENTURY = "https://app.century.tech/learn/assignments/due/f68bad3b-e451-47ef-bdfd-1026ca8a8fba"
+# Each class has its own Century assignment (Alex, 15:05).
+_CENTURY = "https://app.century.tech/learn/assignments/due/"
 REVISION_PAGES = {
-    "physics-11-q": (_Y11_REV, _Y11_CENTURY),
-    "physics-11-r": (_Y11_REV, _Y11_CENTURY),
+    "physics-11-q": (_Y11_REV, _CENTURY + "f68bad3b-e451-47ef-bdfd-1026ca8a8fba"),
+    "physics-11-r": (_Y11_REV, _CENTURY + "124aa0c9-40c7-4045-8daf-247359fa41f6"),
 }
 
 
