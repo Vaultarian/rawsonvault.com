@@ -27,6 +27,33 @@
      what = the headline (in bold), more = the detail underneath */
 (function () {
   var NEWS = [
+    { emoji:'🎅', when:'16 Dec', title:'Big days party by themselves!',
+      what:'On Christmas, Halloween, Easter and the other big days, the party happens all by itself.',
+      more:'Open my home page or the Calendar on a big day and you get the party with confetti. The really big days get a little ' +
+           'teaser too, like \u201cSanta is coming tonight!\u201d on Christmas Eve.',
+      play:'calendar/' },
+    { emoji:'🎉', when:'16 Dec', title:'Calendar party on the home page',
+      what:'Your own Calendar events celebrate on the home page too.',
+      more:'Add an event in the Calendar and tick Animation. On that day, my home page throws the party as soon as you open it, ' +
+           'once a day, so you don\u2019t even have to open the Calendar.',
+      play:'calendar/' },
+    { emoji:'💡', when:'16 Dec', title:'Ideas!',
+      what:'A box of all my ideas, on the home page under MODS.',
+      more:'Press IDEAS and the box falls down in pieces and builds itself. Inside are all my ideas in order, from the very first making ' +
+           'of my website, each with its date, time and a status box: done, working on it, haven\u2019t done yet, idea pending, ' +
+           'idea cancelled, never made, or started then gave up. Press the green + and the screen shakes, then cubes fly in from the ' +
+           'edges and build an Add an idea box, so you can send me YOUR idea!',
+      show:'ideas' },
+    { emoji:'📅', when:'16 Dec', title:'Calendar',
+      what:'A big, bright calendar with 114 special days.',
+      more:'Christmas, Easter, Halloween, Bonfire Night, Remembrance Day and lots more, plus famous birthdays like Beethoven and ' +
+           'Abraham Lincoln and things that happened, like the Moon landing and Minecraft coming out. Press + to add your own event: ' +
+           'a box drops down on ropes. Pick any emoji, and tick Animation to get a party with confetti on the day!',
+      play:'calendar/' },
+    { emoji:'🔒', when:'16 Dec', title:'Snake update',
+      what:'A LOCK button.',
+      more:'Snake starts on the menu now, and the LOCK button at the bottom brings up the ACCESS REQUIRED screen.',
+      play:'snake/' },
     { emoji:'📱', when:'14 Dec', title:'Block Dropper update',
       what:'Touch buttons for 2 players.',
       more:'Each board has its own spin, left, fast, right and spin buttons, so two people can play on a phone or tablet.',
@@ -123,11 +150,6 @@
       what:'New Deleter block.',
       more:'Whatever touches it gets deleted.',
       play:'sandbox/' },
-    { emoji:'🧱', when:'12 Dec', title:'Block Dropper',
-      what:'A retro block-dropping game with A and B modes and 2 players.',
-      more:'Five worlds: Plains, Desert, Volcano, Space and Rainbow. The level goes up each time the song ends, and the song and the blocks speed up. ' +
-           'B mode has rows with gaps to clear. 2 players race side by side with a countdown and timers. Send your score to Jos for the leaderboard.',
-      play:'block-dropper/' },
     { emoji:'🏖', when:'12 Dec', title:'Sandbox',
       what:'A falling-sand game with over 300 things: Objects, Liquids, Gases, Life and Extras.',
       more:'Click and drag to pour. Sand piles up, water spreads, gases float, animals walk, plants grow, fire burns and TNT blows up. ' +
@@ -135,12 +157,26 @@
            'Portals come in pairs, the Duplicator copies whatever goes through it, the ___ Generator makes anything with a spawn delay from 5 to 0.0001 seconds, ' +
            'the ___ Deleter deletes every one of a block when one touches it, and Everything paints a mix of everything. Search, ⬚ Move, 💾 Save, ↩ Undo and Delete all.',
       play:'sandbox/' },
+    { emoji:'🧱', when:'12 Dec', title:'Block Dropper',
+      what:'A retro block-dropping game with A and B modes and 2 players.',
+      more:'Five worlds: Plains, Desert, Volcano, Space and Rainbow. The level goes up each time the song ends, and the song and the blocks speed up. ' +
+           'B mode has rows with gaps to clear. 2 players race side by side with a countdown and timers. Send your score to Jos for the leaderboard.',
+      play:'block-dropper/' },
     { emoji:'🎯', when:'8 Dec', title:'Auto clicker',
       what:'A cursor with an A, next to the Language button. It clicks for you!',
       more:'Click it and the Auto Clicker comes up. Press the target button, then click anywhere to put down purple targets (50 max). ' +
            'Set the click delay with the box or the slider, from 0.001 to 30 seconds. Press the pause button: it turns purple, ' +
            'turns into a play button, and starts clicking on every target. Press it again to stop.',
       play:'tic-tac-toe/' },
+    { emoji:'🙈', when:'8 Dec', title:'Press H to hide buttons',
+      what:'In every game, press H to hide the extra buttons.',
+      more:'Mods, Language and the auto clicker go away, and the home button turns into a small circle with a back arrow. Press H again to bring them all back.',
+      play:'snake/' },
+    { emoji:'💧', when:'8 Dec', title:'New Liquefier screensaver',
+      what:'The screensaver is just ON or OFF now, with Splat delay and Push force.',
+      more:'Splat delay goes from 0.1 to 30 seconds. Push force at 1% just puts the liquid down; at 100% it pushes it really hard across the screen. ' +
+           'The eye next to LIQUEFIER crosses out and hides the whole tab. Click it again to bring it back. Press H and the record button hides too.',
+      look:'liquefier/' },
     { emoji:'🎨', when:'6 Dec', title:'Back to the Art Lab',
       what:'Spirograph and Quick Draw now go back to the Art Lab.',
       more:'Open them from the Art Lab and the back button says ← Art Lab and takes you there. Open them from the home page and it goes home, like before.',
@@ -721,6 +757,10 @@
 
   // things that aren't a game: show them right here
   function lookAt(n) {
+    if (n.show === 'ideas' && window.__ideas) {   // the Ideas! box on the home page
+      close(); window.__ideas.open();
+      return;
+    }
     if (n.show === 'clock') {
       close();
       var c = document.getElementById('josClock');

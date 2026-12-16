@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../swirl.js"></script>
+<script src="../mods.js" data-game></script><script src="../cursors.js"></script>
+<script src="../lang.js" data-game></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar — Jos' Projects</title>
+<script src="../intro/rawson-intro.js"></script>
+<script src="../hide.js"></script>
+<script src="emojis.js"></script>
+<script src="days.js"></script>
+<script src="party.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: linear-gradient(160deg, #fdfbff, #eaf6ff 50%, #fff6ea); color: #24324f; font-family: 'Nunito', sans-serif;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 56px 16px 30px; }
+  h1 { font-family: 'Fredoka One', cursive; font-size: 3rem; letter-spacing: 1px;
+       background: linear-gradient(90deg, #ff7aa2, #ffb84d, #4fd1a5, #5ab8f5, #b28dff, #ff7aa2); background-size: 300% 100%;
+       -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 8s linear infinite; }
+  @keyframes shine { to { background-position: 300% 0; } }
+  #next { margin: 6px 0 14px; font-size: 1.35rem; font-weight: 900; color: #e0607e; text-align: center; min-height: 1.4em; }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .bar button { font-family: 'Fredoka One', cursive; font-size: 1.3rem; border: none; border-radius: 50px; cursor: pointer;
+                padding: 10px 20px; background: #d9ecff; color: #24324f; box-shadow: 0 2px 6px #5ab8f533; }
+  .bar button:hover { background: #c2e0ff; }
+  #monthName { font-family: 'Fredoka One', cursive; font-size: 2.2rem; min-width: 320px; text-align: center; color: #3a4f7a; }
+  #grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; width: min(1500px, 100%); }
+  .dow { text-align: center; font-weight: 900; font-size: 1.15rem; color: #7d8fb8; padding: 4px 0; }
+  .day { background: #ffffff; border-radius: 14px; min-height: 135px; padding: 8px; cursor: pointer;
+         border: 3px solid #e3ecf8; overflow: hidden; transition: transform .1s; box-shadow: 0 2px 8px #9fb4d622; }
+  .day:hover { transform: scale(1.03); background: #f4faff; }
+  .day.other { opacity: .4; }
+  .day.weekend { background: #f6f0ff; }
+  .day.today { border-color: #ffc94d; background: #fff9e6; box-shadow: 0 0 16px #ffc94d99; }
+  .day.picked { border-color: #5ab8f5; }
+  .num { font-weight: 900; font-size: 1.35rem; color: #3a4f7a; }
+  .ev { font-size: .9rem; line-height: 1.2; margin-top: 4px; padding: 3px 7px; border-radius: 8px; background: #e6f4ff; }
+  .ev.mine { background: #fde2f3; }
+  .ev.big { background: #ffe0e8; }
+  .ev.kb { background: #fff3cc; }
+  .ev.kh { background: #dcf7ec; }
+  .ev.kf { background: #f0e6ff; }
+  .ev.more { background: none; color: #7d8fb8; font-weight: 900; }
+  #count { margin-top: 12px; color: #7d8fb8; font-weight: 900; font-size: 1.05rem; }
+  #plusBtn { font-size: 1.6rem !important; padding: 4px 18px !important; background: #4fd1a5 !important; color: #fff !important; }
+  /* the box that drops down from the top on two ropes */
+  #dropWrap { position: fixed; left: 50%; top: 70px; width: min(620px, 94vw); z-index: 50; transform: translate(-50%, -140vh);
+              transition: transform .9s cubic-bezier(.3, 1.45, .55, 1); pointer-events: none; }
+  #dropWrap.down { transform: translate(-50%, 0); pointer-events: auto; }
+  #dropWrap.down #drop { animation: swing 2.2s ease-in-out .8s; }
+  @keyframes swing { 0% { transform: rotate(0); } 20% { transform: rotate(2.2deg); } 45% { transform: rotate(-1.6deg); }
+                     70% { transform: rotate(.8deg); } 100% { transform: rotate(0); } }
+  #drop { position: relative; background: #fffdf7; border: 4px solid #d9b98c; border-radius: 18px; padding: 18px 22px 20px;
+          box-shadow: 0 14px 40px #24324f33; transform-origin: 50% -70px; }
+  .rope { position: absolute; bottom: 100%; width: 6px; height: 100vh; border-radius: 3px;
+          background: repeating-linear-gradient(160deg, #b98a4e 0 6px, #e2c08f 6px 12px); }
+  .rope.l { left: 18%; } .rope.r { right: 18%; }
+  .rope::after { content: ''; position: absolute; bottom: -8px; left: -5px; width: 16px; height: 16px; border-radius: 50%; background: #b98a4e; }
+  #drop h3 { font-family: 'Fredoka One', cursive; font-size: 1.5rem; color: #3a4f7a; margin-bottom: 10px; }
+  #drop label { display: block; font-weight: 900; font-size: 1.15rem; color: #3a4f7a; margin: 10px 0 4px; }
+  .field { position: relative; }
+  .field input, .field textarea { width: 100%; font: inherit; font-size: 1.1rem; padding: 10px 70px 10px 12px; border-radius: 12px;
+                                  border: 3px solid #d9e6f5; background: #fff; color: #24324f; outline: none; }
+  .field textarea { height: 150px; resize: none; padding-bottom: 26px; }
+  .field input:focus, .field textarea:focus { border-color: #5ab8f5; }
+  .field .cnt { position: absolute; right: 12px; bottom: 9px; font-weight: 900; font-size: .95rem; color: #7d8fb8; }
+  .field .cnt.full { color: #e0607e; }
+  .field.bad input, .field.bad textarea { background: #ffe3e3; border-color: #ff9c9c; }
+  #rules { list-style: none; margin: 10px 0 0; font-size: 1rem; }
+  #rules li { padding: 2px 0; color: #7d8fb8; font-weight: 700; }
+  #rules li.ok { color: #2aa877; } #rules li.no { color: #e0607e; }
+  #invalid { color: #e0607e; font-family: 'Fredoka One', cursive; font-size: 1.4rem; margin-top: 8px; min-height: 1.6rem; }
+  .dropBtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+  .dropBtns button { font-family: 'Fredoka One', cursive; font-size: 1.15rem; border: none; border-radius: 50px; cursor: pointer; padding: 9px 22px; }
+  #saveBtn { background: #4fd1a5; color: #fff; } #closeBtn { background: #e3ecf8; color: #3a4f7a; }
+  .field textarea { overflow-y: auto; scrollbar-width: auto; scrollbar-color: #5ab8f5 #e6f4ff; }
+  .field textarea::-webkit-scrollbar { width: 14px; }
+  .field textarea::-webkit-scrollbar-track { background: #e6f4ff; border-radius: 8px; }
+  .field textarea::-webkit-scrollbar-thumb { background: #5ab8f5; border-radius: 8px; border: 3px solid #e6f4ff; }
+  #descField .cnt { position: static; display: block; text-align: right; margin-top: 3px; }
+  .field textarea { padding-bottom: 10px; }
+  .dayRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px; border-radius: 12px; border: 3px solid transparent; }
+  .dayRow.bad { background: #ffe3e3; border-color: #ff9c9c; }
+  #dayPlus { width: 42px; height: 42px; border-radius: 50%; border: none; background: #4fd1a5; color: #fff; font-size: 1.6rem;
+             font-family: 'Fredoka One', cursive; cursor: pointer; line-height: 1; }
+  .dayRow select { font: inherit; font-size: 1.1rem; padding: 8px 10px; border-radius: 10px; border: 3px solid #d9e6f5; background: #fff; color: #24324f; }
+  .dayRow select:disabled { opacity: .5; }
+  #dayYear { font-weight: 900; color: #3a4f7a; font-size: 1.1rem; }
+  /* picking a day straight off the calendar */
+  .day { position: relative; }
+  body.picking .day:hover { background: #dcf7ec !important; border-color: #4fd1a5; }
+  body.picking .day:hover::after { content: '+'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                                   font-family: 'Fredoka One', cursive; font-size: 4rem; color: #4fd1a5cc; pointer-events: none; }
+  #pickTip { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60; display: none; background: #4fd1a5; color: #fff;
+             font-family: 'Fredoka One', cursive; font-size: 1.4rem; padding: 10px 26px; border-radius: 50px; cursor: pointer;
+             box-shadow: 0 6px 20px #4fd1a566; }
+  body.picking #pickTip { display: block; }
+  .titleRow { display: flex; gap: 10px; align-items: stretch; }
+  .titleRow .field { flex: 1; }
+  #emojiBtn { width: 56px; min-width: 56px; border-radius: 12px; border: 3px solid #d9e6f5; background: #fff; cursor: pointer;
+              font-size: 1.9rem; display: flex; align-items: center; justify-content: center; padding: 0; }
+  #emojiBtn:hover { border-color: #5ab8f5; }
+  #emojiPop { position: absolute; left: 22px; right: 22px; top: 230px; z-index: 5; background: #fff; border: 3px solid #5ab8f5;
+              border-radius: 16px; box-shadow: 0 12px 30px #24324f44; padding: 8px; display: none; }
+  #emojiPop.open { display: block; }
+  #emojiSearch { width: 100%; font: inherit; font-size: 1.1rem; padding: 9px 12px 9px 40px; border-radius: 12px; border: 3px solid #d9e6f5;
+                 outline: none; margin-bottom: 6px; color: #24324f;
+                 background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10' cy='10' r='6.5' fill='none' stroke='%237d8fb8' stroke-width='2.6'/%3E%3Cpath d='M15 15 L21 21' stroke='%237d8fb8' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 11px center / 20px; }
+  #emojiSearch:focus { border-color: #5ab8f5; }
+  #emojiTabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid #e3ecf8; padding-bottom: 6px; margin-bottom: 6px; }
+  #emojiTabs button { font-size: 1.4rem; border: none; background: none; border-radius: 10px; padding: 3px 7px; cursor: pointer; }
+  #emojiTabs button.on { background: #d9ecff; }
+  #emojiName { font-weight: 900; color: #7d8fb8; font-size: .95rem; margin: 0 0 4px 4px; }
+  #emojiGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); max-height: 250px; overflow-y: auto; }
+  #emojiGrid button { font-size: 1.7rem; height: 44px; border: none; background: none; border-radius: 10px; cursor: pointer;
+                      display: flex; align-items: center; justify-content: center; }
+  #emojiGrid button:hover { background: #e6f4ff; transform: scale(1.2); }
+  /* the styled checkbox */
+  .check { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; cursor: pointer; font-weight: 900; font-size: 1.15rem;
+           color: #3a4f7a; user-select: none; }
+  .check input { position: absolute; opacity: 0; pointer-events: none; }
+  .check .box { width: 34px; height: 34px; border-radius: 10px; border: 3px solid #b9c8e0; background: #fff; display: flex;
+                align-items: center; justify-content: center; transition: background .2s, border-color .2s, transform .2s; }
+  .check .box svg { width: 22px; height: 22px; stroke: #fff; stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round;
+                    stroke-dasharray: 30; stroke-dashoffset: 30; transition: stroke-dashoffset .3s .05s; }
+  .check:hover .box { border-color: #5ab8f5; }
+  .check input:checked + .box { background: linear-gradient(135deg, #4fd1a5, #2bb3d9); border-color: #2bb3d9; animation: boop .35s; }
+  .check input:checked + .box svg { stroke-dashoffset: 0; }
+  .check input:focus-visible + .box { box-shadow: 0 0 0 4px #5ab8f555; }
+  @keyframes boop { 50% { transform: scale(1.25) rotate(-6deg); } }
+  /* Delete button on your own events */
+  .delBtn { border: none; background: #ff7aa2; color: #fff; border-radius: 50px; cursor: pointer; padding: 4px 14px;
+            font-family: 'Fredoka One', cursive; font-size: 1rem; }
+  .delBtn:hover { background: #ff5c8a; }
+  /* the party on the day */
+  #confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 100; }
+  #party { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; background: #ffffff66; cursor: pointer; }
+  #party.on { display: flex; }
+  #partyCard { background: #fff; border-radius: 28px; padding: 30px 50px; text-align: center; box-shadow: 0 20px 60px #24324f44;
+               border: 5px solid #ffc94d; animation: popIn .7s cubic-bezier(.3, 1.6, .5, 1); max-width: 90vw; }
+  #partyEmoji { font-size: 5rem; display: block; animation: bob 1.4s ease-in-out infinite; }
+  #partyText { font-family: 'Fredoka One', cursive; font-size: 2.6rem; }
+  #partyText .em { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; margin: 0 .15em; }
+  #partyText .g {
+               background: linear-gradient(90deg, #ff7aa2, #ffb84d, #4fd1a5, #5ab8f5, #b28dff, #ff7aa2); background-size: 300% 100%;
+               -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+  #partyCard small { display: block; margin-top: 10px; color: #7d8fb8; font-weight: 900; }
+  @keyframes popIn { 0% { transform: scale(0) rotate(-10deg); } 100% { transform: scale(1) rotate(0); } }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(6deg); } }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-4px); } }
+  .desc { font-size: 1rem; color: #5a6a8f; margin: 0 0 6px 34px; }
+  .key { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; font-size: 1rem; font-weight: 900; }
+  .key span { padding: 3px 10px; border-radius: 8px; }
+  #panel { width: min(1500px, 100%); margin-top: 14px; background: #ffffff; border: 3px solid #e3ecf8; border-radius: 16px; padding: 14px 20px; }
+  #panel h2 { font-family: 'Fredoka One', cursive; font-size: 1.6rem; margin-bottom: 8px; color: #3a4f7a; }
+  #panel ul { list-style: none; }
+  #panel li { font-size: 1.25rem; padding: 4px 0; display: flex; align-items: center; gap: 10px; }
+  #panel li button { border: none; background: #ff7aa2; color: #fff; border-radius: 8px; cursor: pointer; padding: 2px 8px; font-weight: 900; }
+  @media (max-width: 700px) { .day { min-height: 70px; } .ev { font-size: .62rem; } #monthName { min-width: 180px; font-size: 1.4rem; } }
+</style>
+</head>
+<body>
+<a href="../" style="position:fixed;top:12px;left:12px;background:#3d9595;color:white;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.85rem;padding:0.45rem 1.1rem;border-radius:50px;text-decoration:none;z-index:10">🏠 Home</a>
+
+<h1>📅 Calendar</h1>
+<div id="next"></div>
+<div class="bar">
+  <button id="prev" title="Last month">◀</button>
+  <div id="monthName"></div>
+  <button id="nextMonth" title="Next month">▶</button>
+  <button id="todayBtn">Today</button>
+  <button id="plusBtn" title="Add your own event">+</button>
+</div>
+<div class="key"><span style="background:#ffe0e8">Big days</span><span style="background:#e6f4ff">Special days</span><span style="background:#fff3cc">Famous birthdays</span><span style="background:#dcf7ec">Things that happened</span><span style="background:#f0e6ff">Fun days</span></div>
+<div id="grid"></div>
+
+<div id="panel">
+  <h2 id="panelTitle"></h2>
+  <ul id="panelList"></ul>
+</div>
+<div id="dropWrap"><div id="drop">
+  <div class="rope l"></div><div class="rope r"></div>
+  <div id="emojiPop"><input type="text" id="emojiSearch" placeholder="Search emojis, like cake or dog" autocomplete="off"><div id="emojiTabs"></div><div id="emojiName"></div><div id="emojiGrid"></div></div>
+  <h3>Add an event</h3>
+  <label>Day:</label>
+  <div class="dayRow" id="dayRow">
+    <button id="dayPlus" title="Pick a day on the calendar">+</button>
+    <select id="mSel"><option value="">Month</option></select>
+    <select id="dSel" disabled><option value="">Day</option></select>
+    <span id="dayYear"></span>
+  </div>
+  <label for="tTitle">Title</label>
+  <div class="titleRow">
+    <button id="emojiBtn" title="Pick an emoji"></button>
+    <div class="field" id="titleField"><input type="text" id="tTitle" maxlength="30" autocomplete="off"><span class="cnt" id="tCnt">0/30</span></div>
+  </div>
+  <label for="tDesc">Description</label>
+  <div class="field" id="descField"><textarea id="tDesc"></textarea><span class="cnt" id="dCnt">0/100 W</span></div>
+  <label class="check"><input type="checkbox" id="tAnim"><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5 L10 17.5 L19 7"/></svg></span>🎉 Animation when it's the day</label>
+  <ul id="rules">
+    <li data-r="min">More than two words</li>
+    <li data-r="two">One or more sentences</li>
+    <li data-r="max">Less than 15 sentences</li>
+    <li data-r="words">Less than 100 words</li>
+    <li data-r="rep">No repeating words</li>
+  </ul>
+  <div id="invalid"></div>
+  <div class="dropBtns"><button id="closeBtn">Cancel</button><button id="saveBtn">Add ✓</button></div>
+</div></div>
+<div id="count"></div>
+<div id="party"><div id="partyCard"><span id="partyEmoji"></span><div id="partyText"></div><small>Click anywhere to close</small></div></div>
+<canvas id="confetti"></canvas>
+<div id="pickTip">👆 Click a day (Esc to go back)</div>
+
+<script>
+(function () {
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var KEY = 'jos-calendar-events';
+
+  /* the built-in days live in days.js (shared with the home page) */
+  var easter = CalDays.easter, addDays = CalDays.addDays, nthDay = CalDays.nthDay, specialDays = CalDays.specialDays;
+
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+  function save(a) { localStorage.setItem(KEY, JSON.stringify(a)); }
+  var mine = load();
+
+  function keyOf(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function sameDay(a, b) { return keyOf(a) === keyOf(b); }
+
+  /* all events on one day: built-in ones first, then the player's own */
+  function eventsOn(d) {
+    var out = [];
+    specialDays(d.getFullYear()).forEach(function (s) {
+      if (sameDay(s[0], d)) out.push({ emoji: s[1], name: s[2], big: !!s[3], kind: s[4] || '', tease: CalDays.TEASE[s[2]] || '' });
+    });
+    mine.forEach(function (m, idx) {
+      if (m.m === d.getMonth() && m.d === d.getDate() && (m.every || m.y === d.getFullYear()))
+        out.push({ emoji: m.emoji || '', name: m.name, desc: m.desc, anim: m.anim, mine: true, idx: idx });
+    });
+    return out;
+  }
+
+  var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var showY = today.getFullYear(), showM = today.getMonth(), picked = today;
+
+  function draw() {
+    document.getElementById('monthName').textContent = MONTHS[showM] + ' ' + showY;
+    var g = document.getElementById('grid'); g.innerHTML = '';
+    DOW.forEach(function (n) { var h = document.createElement('div'); h.className = 'dow'; h.textContent = n; g.appendChild(h); });
+    var first = new Date(showY, showM, 1), back = (first.getDay() + 6) % 7;   /* weeks start on Monday */
+    var start = addDays(first, -back);
+    for (var i = 0; i < 42; i++) {
+      var d = addDays(start, i);
+      if (i === 35 && d.getMonth() !== showM) break;   /* no empty sixth row */
+      var cell = document.createElement('div');
+      cell.className = 'day' + (d.getMonth() !== showM ? ' other' : '') + (sameDay(d, today) ? ' today' : '') +
+                       (sameDay(d, picked) ? ' picked' : '') + (d.getDay() === 0 || d.getDay() === 6 ? ' weekend' : '');
+      cell.innerHTML = '<div class="num">' + d.getDate() + '</div>';
+      var evs = eventsOn(d);
+      evs.forEach(function (e, n) {
+        if (n === 3) { var more = document.createElement('div'); more.className = 'ev more'; more.textContent = '+' + (evs.length - 3) + ' more'; cell.appendChild(more); }
+        if (n >= 3) return;
+        var t = document.createElement('div');
+        t.className = 'ev' + (e.mine ? ' mine' : '') + (e.big ? ' big' : '') + (e.kind ? ' k' + e.kind : '');
+        t.textContent = (e.emoji ? e.emoji + ' ' : '') + e.name; t.title = e.name;
+        cell.appendChild(t);
+      });
+      cell.onclick = (function (d) { return function () { if (pickMode) { chooseDay(d); return; } picked = d; if (d.getMonth() !== showM) { showM = d.getMonth(); showY = d.getFullYear(); } draw(); }; })(d);
+      g.appendChild(cell);
+    }
+    drawPanel(); drawNext();
+  }
+
+  function drawPanel() {
+    var d = picked;
+    document.getElementById('panelTitle').textContent =
+      ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    var ul = document.getElementById('panelList'); ul.innerHTML = '';
+    var evs = eventsOn(d);
+    if (!evs.length) { var li = document.createElement('li'); li.textContent = 'Nothing on this day yet.'; li.style.color = '#7d8fb8'; ul.appendChild(li); }
+    evs.forEach(function (e) {
+      var li = document.createElement('li');
+      li.appendChild(document.createTextNode((e.emoji ? e.emoji + ' ' : '') + e.name + (e.anim ? '  🎉' : '')));
+      if (e.mine) {
+        var x = document.createElement('button'); x.className = 'delBtn'; x.textContent = '🗑️ Delete';
+        x.onclick = function () { mine.splice(e.idx, 1); save(mine); draw(); };
+        li.appendChild(x);
+      }
+      ul.appendChild(li);
+      if (e.desc) { var dd = document.createElement('div'); dd.className = 'desc'; dd.textContent = e.desc; ul.appendChild(dd); }
+    });
+  }
+
+  /* the countdown to the next big day */
+  function drawNext() {
+    var best = null;
+    for (var y = today.getFullYear(); y <= today.getFullYear() + 1; y++) {
+      specialDays(y).forEach(function (s) {
+        if (s[3] && s[0] >= today && (!best || s[0] < best[0])) best = s;
+      });
+    }
+    var el = document.getElementById('next');
+    if (!best) { el.textContent = ''; return; }
+    var n = Math.round((best[0] - today) / 86400000);
+    el.textContent = n === 0 ? best[1] + ' It\'s ' + best[2] + ' today!' :
+                     best[1] + ' ' + best[2] + ' is in ' + n + (n === 1 ? ' day!' : ' days!');
+  }
+
+  document.getElementById('prev').onclick = function () { showM--; if (showM < 0) { showM = 11; showY--; } draw(); };
+  document.getElementById('nextMonth').onclick = function () { showM++; if (showM > 11) { showM = 0; showY++; } draw(); };
+  document.getElementById('todayBtn').onclick = function () { showY = today.getFullYear(); showM = today.getMonth(); picked = today; draw(); };
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'ArrowLeft') document.getElementById('prev').click();
+    if (e.key === 'ArrowRight') document.getElementById('nextMonth').click();
+  });
+
+
+  /* ---------- the + box: Title and Description, with Jos's rules ---------- */
+  var SMALL = ('a an the and or but so to of in on at by for with from up is am are was were be been it its i me my we us our ' +
+               'you your he him his she her they them their this that these those there then than as if not no do did has have had will can').split(' ');
+  function wordsOf(t) { return (t.toLowerCase().match(/[a-z0-9']+/g) || []); }
+  function sentencesOf(t) { return t.split(/[.!?]+/).filter(function (x) { return wordsOf(x).length > 0; }).length; }
+  function check() {
+    var t = document.getElementById('tDesc').value, w = wordsOf(t), n = sentencesOf(t), seen = {}, rep = false;
+    w.forEach(function (x, i) {
+      if (i > 0 && w[i - 1] === x) rep = true;                 /* the same word twice in a row */
+      if (SMALL.indexOf(x) < 0) { seen[x] = (seen[x] || 0) + 1; if (seen[x] > 2) rep = true; }   /* a word used more than 2 times */
+    });
+    return { min: w.length > 2, two: n >= 1, max: n < 15, words: w.length < 100, rep: !rep, count: w.length };
+  }
+  function showCheck(final) {
+    var title = document.getElementById('tTitle').value, desc = document.getElementById('tDesc').value, r = check();
+    document.getElementById('tCnt').textContent = title.length + '/30';
+    document.getElementById('tCnt').className = 'cnt' + (title.length >= 30 ? ' full' : '');
+    document.getElementById('dCnt').textContent = r.count + '/100 W';
+    document.getElementById('dCnt').className = 'cnt' + (r.count >= 100 ? ' full' : '');
+    var started = desc.trim().length > 0 || final, allOk = true;
+    document.querySelectorAll('#rules li').forEach(function (li) {
+      var ok = r[li.dataset.r]; if (!ok) allOk = false;
+      li.className = started ? (ok ? 'ok' : 'no') : '';
+      li.textContent = (started ? (ok ? '✓ ' : '✗ ') : '') + li.textContent.replace(/^[✓✗] /, '');
+    });
+    var titleOk = title.trim().length > 0, dayOk = mSel.value !== '' && dSel.value !== '';
+    document.getElementById('dayRow').className = 'dayRow' + (final && !dayOk ? ' bad' : '');
+    document.getElementById('descField').className = 'field' + (started && !allOk ? ' bad' : '');
+    document.getElementById('titleField').className = 'field' + (final && !titleOk ? ' bad' : '');
+    document.getElementById('invalid').textContent = (started && !allOk) || (final && (!titleOk || !dayOk)) ? 'Invalid' : '';
+    return allOk && titleOk && dayOk;
+  }
+  /* ---------- Day: a month and a day drop-down, or + to click a day on the calendar ---------- */
+  var mSel = document.getElementById('mSel'), dSel = document.getElementById('dSel'), dayYear = showY;
+  MONTHS.forEach(function (n, i) { var o = document.createElement('option'); o.value = i; o.textContent = n; mSel.appendChild(o); });
+  function fillDays() {
+    var keep = dSel.value; dSel.innerHTML = '<option value="">Day</option>';
+    if (mSel.value === '') { dSel.disabled = true; return; }
+    var n = new Date(dayYear, +mSel.value + 1, 0).getDate();
+    for (var i = 1; i <= n; i++) { var o = document.createElement('option'); o.value = i; o.textContent = i; dSel.appendChild(o); }
+    dSel.disabled = false; if (keep && +keep <= n) dSel.value = keep;
+  }
+  function showYear() { document.getElementById('dayYear').textContent = mSel.value === '' ? '' : dayYear; }
+  mSel.onchange = function () { fillDays(); showYear(); showCheck(false); };
+  dSel.onchange = function () { showCheck(false); };
+  var pickMode = false;
+  function startPick() {
+    pickMode = true; document.body.classList.add('picking');
+    document.getElementById('dropWrap').classList.remove('down');   /* the box goes back up on its ropes */
+  }
+  function stopPick() { pickMode = false; document.body.classList.remove('picking'); }
+  function chooseDay(d) {
+    stopPick(); dayYear = d.getFullYear(); mSel.value = d.getMonth(); fillDays(); dSel.value = d.getDate(); showYear();
+    picked = d; if (d.getMonth() !== showM) { showM = d.getMonth(); showY = d.getFullYear(); } draw();
+    document.getElementById('dropWrap').classList.add('down'); showCheck(false);
+  }
+  document.getElementById('dayPlus').onclick = startPick;
+  document.getElementById('pickTip').onclick = function () { stopPick(); document.getElementById('dropWrap').classList.add('down'); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pickMode) document.getElementById('pickTip').click(); });
+
+  function openDrop() {
+    dayYear = showY; mSel.value = ''; fillDays(); showYear();
+    document.getElementById('tTitle').value = ''; document.getElementById('tDesc').value = '';
+    document.getElementById('tAnim').checked = false; setEmoji(''); closeEmoji();
+    showCheck(false);
+    document.getElementById('dropWrap').classList.add('down');
+    setTimeout(function () { document.getElementById('tTitle').focus(); }, 700);
+  }
+  function closeDrop() { closeEmoji(); document.getElementById('dropWrap').classList.remove('down'); }
+  document.getElementById('plusBtn').onclick = openDrop;
+  document.getElementById('closeBtn').onclick = closeDrop;
+  document.getElementById('tTitle').oninput = function () { showCheck(false); };
+  document.getElementById('tDesc').oninput = function () { showCheck(false); };
+  document.getElementById('saveBtn').onclick = function () {
+    if (!showCheck(true)) { var d = document.getElementById('drop'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); return; }
+    picked = new Date(dayYear, +mSel.value, +dSel.value); showY = dayYear; showM = picked.getMonth();
+    var ev = { y: dayYear, m: +mSel.value, d: +dSel.value, emoji: chosenEmoji, anim: document.getElementById('tAnim').checked,
+               name: document.getElementById('tTitle').value.trim(), desc: document.getElementById('tDesc').value.trim(), every: false };
+    mine.push(ev); save(mine); closeDrop(); draw();
+    if (ev.anim && sameDay(picked, today)) party([ev]);   /* it's today, so party now */
+  };
+
+  /* ---------- emoji picker: every emoji, plus "none" ---------- */
+  var NONE_SVG = '<svg viewBox="0 0 32 32" width="30" height="30"><rect x="1" y="1" width="30" height="30" rx="7" fill="#c9ced8"/><circle cx="16" cy="16" r="9" fill="none" stroke="#7b8394" stroke-width="3"/><path d="M9.6 22.4 L22.4 9.6" stroke="#7b8394" stroke-width="3" stroke-linecap="round"/></svg>';
+  var chosenEmoji = '', emojiTab = 0;
+  function setEmoji(e) { chosenEmoji = e; var b = document.getElementById('emojiBtn'); if (e) b.textContent = e; else b.innerHTML = NONE_SVG; }
+  function closeEmoji() { document.getElementById('emojiPop').classList.remove('open'); }
+  function drawEmojiTab() {
+    var G = window.EMOJI_GROUPS || [], tabs = document.getElementById('emojiTabs'), grid = document.getElementById('emojiGrid');
+    tabs.innerHTML = ''; grid.innerHTML = '';
+    var q = document.getElementById('emojiSearch').value.toLowerCase().trim(), words = q.split(/\s+/).filter(Boolean);
+    G.forEach(function (g, i) {
+      var b = document.createElement('button'); b.textContent = g.icon; b.title = g.name; b.className = !q && i === emojiTab ? 'on' : '';
+      b.onclick = function () { document.getElementById('emojiSearch').value = ''; emojiTab = i; drawEmojiTab(); }; tabs.appendChild(b);
+    });
+    if (!G.length) return;
+    function add(e, name) {
+      var b = document.createElement('button'); b.textContent = e; b.title = name;
+      b.onclick = function () { setEmoji(e); closeEmoji(); }; grid.appendChild(b);
+    }
+    if (words.length) {                                       /* searching: look through every group */
+      var found = 0;
+      G.forEach(function (g) {
+        var list = g.list.split(' '), names = g.names.split('|');
+        list.forEach(function (e, i) {
+          if (words.every(function (w) { return names[i].indexOf(w) >= 0; })) { add(e, names[i]); found++; }
+        });
+      });
+      document.getElementById('emojiName').textContent = found ? found + ' found' : 'Nothing found. Try another word!';
+    } else {
+      document.getElementById('emojiName').textContent = G[emojiTab].name;
+      var none = document.createElement('button'); none.innerHTML = NONE_SVG; none.title = 'No emoji';
+      none.onclick = function () { setEmoji(''); closeEmoji(); }; grid.appendChild(none);
+      var names = G[emojiTab].names.split('|');
+      G[emojiTab].list.split(' ').forEach(function (e, i) { add(e, names[i]); });
+    }
+    grid.scrollTop = 0;
+  }
+  document.getElementById('emojiBtn').onclick = function () {
+    var pop = document.getElementById('emojiPop');
+    if (pop.classList.contains('open')) { closeEmoji(); return; }
+    document.getElementById('emojiSearch').value = ''; drawEmojiTab(); pop.classList.add('open');
+    document.getElementById('emojiSearch').focus();
+  };
+  document.getElementById('emojiSearch').oninput = drawEmojiTab;
+  setEmoji('');
+
+  /* ---------- the party: a message and real confetti (shared with the home page, in party.js) ---------- */
+  function party(list) { window.CalParty.party(list); }
+
+  /* when the calendar opens on the day of one of your events with the animation ticked */
+  (function waitForIntro() {                                  /* the Rawson Vault intro goes first */
+    var intro = document.getElementById('rawson-intro');
+    if (intro && !intro.classList.contains('gone')) { setTimeout(waitForIntro, 300); return; }
+    setTimeout(function () {
+      var due = eventsOn(today).filter(function (e) { return e.big || (e.mine && e.anim); });   /* big days party by themselves */
+      if (due.length) party(due);
+    }, 0);
+  })();
+  window.__drop = { check: check, showCheck: showCheck, openDrop: openDrop, startPick: startPick, party: party };
+  window.__cal = { easter: easter, specialDays: specialDays, eventsOn: eventsOn };
+  document.getElementById('count').textContent = 'This calendar knows ' + specialDays(today.getFullYear()).length + ' special days this year!';
+  draw();
+})();
+</script>
+</body>
+</html>

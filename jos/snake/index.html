@@ -249,20 +249,16 @@ canvas {
 }
 </style>
 <script src="../intro/rawson-intro.js"></script>
+<script src="../hide.js"></script>
 </head>
 <body>
 <canvas id="bg"></canvas>
 
-<!-- Password hint banner -->
-<div id="hint-banner" style="position:fixed;top:0;left:50%;transform:translate(-50%,-100%);background:white;color:#111;font-family:Nunito,Arial,sans-serif;font-weight:700;font-size:0.8rem;padding:0.35rem 1rem;border-radius:0 0 10px 10px;z-index:99999;transition:transform 0.5s cubic-bezier(0.4,0,0.2,1);box-shadow:0 4px 10px rgba(0,0,0,0.3);white-space:nowrap;">
-  the password is: 1235489
-</div>
-<script>window.addEventListener('load',function(){setTimeout(function(){document.getElementById('hint-banner').style.transform='translate(-50%,0)';},400);});</script>
 
 <div id="screen">
 
   <!-- PASSWORD -->
-  <div id="password-screen" style="display:flex;">
+  <div id="password-screen">
     <h2>🔐 ACCESS REQUIRED</h2>
     <p style="font-size:13px;color:#bbb;letter-spacing:2px;">Enter password to play</p>
     <input type="password" id="pw-input" placeholder="••••••••" maxlength="20"/>
@@ -272,13 +268,14 @@ canvas {
   </div>
 
   <!-- MENU -->
-  <div id="menu" style="display:none;">
+  <div id="menu" style="display:flex;">
     <h1>🐍 SNAKE</h1>
     <p class="sub">V5 — BY JOS</p>
     <button class="menu-btn green" onclick="showGame(false)">▶ PLAY</button>
     <button class="menu-btn" onclick="showGame(true)">👁 SPECTATE</button>
     <button class="menu-btn" onclick="showSettings()">⚙ SETTINGS</button>
     <button class="menu-btn" onclick="showTutorial()">📖 TUTORIAL</button>
+    <button class="menu-btn" onclick="lockGame()">🔒 LOCK</button>
   </div>
 
   <!-- SETTINGS -->
@@ -419,7 +416,28 @@ function bgLoop(){
 bgLoop();
 
 /* ===== PASSWORD ===== */
-var CORRECT_PIN = "1235489";
+/* Only a scrambled fingerprint of the password lives here (PBKDF2, 150,000 rounds), so it can't be read from the code. */
+var PIN_HASH = "b238041613e8aab51afcdee876ccecd23b62be10e96205747dd26c2d2701fb33";
+function pinMatches(t){
+  try {
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey("raw",enc.encode(t),"PBKDF2",false,["deriveBits"]).then(function(k){
+      return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode("jos-snake-lock"),iterations:150000},k,256);
+    }).then(function(b){
+      return Array.prototype.map.call(new Uint8Array(b),function(x){return (x<16?"0":"")+x.toString(16);}).join("")===PIN_HASH;
+    });
+  } catch(e){ return Promise.resolve(false); }
+}
+/* 🔒 LOCK: back to the ACCESS REQUIRED screen */
+function lockGame(){
+  hide("menu"); hide("settings"); hide("tutorial"); hide("game-area"); stopGame();
+  pwAttempts=5;
+  var inp=document.getElementById("pw-input"); inp.value=""; inp.disabled=false;
+  document.querySelector(".pw-btn").disabled=false;
+  document.getElementById("pw-msg").textContent="";
+  document.getElementById("pw-attempts").textContent="5 attempts remaining";
+  show("password-screen",true); inp.focus();
+}
 var pwAttempts = 5;
 
 document.getElementById("pw-input").addEventListener("keydown", function(e){
@@ -435,7 +453,8 @@ function checkPassword(){
     document.getElementById("pw-input").value="";
     return;
   }
-  if(val===CORRECT_PIN){
+  pinMatches(val).then(function(ok){
+  if(ok){
     msg.style.color="#2ecc71"; msg.textContent="🔓 Access granted!";
     setTimeout(showMenu,600);
   } else {
@@ -452,6 +471,7 @@ function checkPassword(){
       att.textContent="";
     }
   }
+  });
 }
 
 /* ===== SCREENS ===== */

@@ -487,7 +487,16 @@ const T = {
   darkenAfter:    900,   // wait before the screen goes dark the first time
   darkenAgain:   2200,   // wait after a plant grows before the screen goes dark again
 };
-const PASSWORD = '1235489';  // for Editor Commands
+// Editor Commands password: only a scrambled fingerprint lives here (PBKDF2, 150,000 rounds), so it can't be read from the code
+const PASS_HASH = '07d52e5165ca73525037c23f03b3d23f48f38d08279dd64a60977fa9bf0a509c';
+function passMatches(t) {
+  try {
+    const enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(t), 'PBKDF2', false, ['deriveBits'])
+      .then(k => crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('jos-seasonality-editor'), iterations: 150000 }, k, 256))
+      .then(b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('') === PASS_HASH);
+  } catch (e) { return Promise.resolve(false); }
+}
 // ?fast squeezes the waiting down, for testing. The clocks still count the real seconds.
 const FAST = new URLSearchParams(location.search).has('fast');
 const ms = seconds => (FAST ? seconds * .13 : seconds) * 1000;
@@ -1227,11 +1236,13 @@ $('editorBtn').addEventListener('click', () => {
   setTimeout(() => $('pass').focus(), 50);
 });
 function tryPassword() {
-  if ($('pass').value === PASSWORD) { editorOpen = true; view('editor'); return; }
-  $('passMsg').textContent = 'Wrong password';
-  $('pass').value = '';
-  const panel = $('pPass');
-  panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
+  passMatches($('pass').value).then(ok => {
+    if (ok) { editorOpen = true; view('editor'); return; }
+    $('passMsg').textContent = 'Wrong password';
+    $('pass').value = '';
+    const panel = $('pPass');
+    panel.classList.remove('shake'); void panel.offsetWidth; panel.classList.add('shake');
+  });
 }
 $('passBtn').addEventListener('click', tryPassword);
 $('pass').addEventListener('keydown', e => { if (e.key === 'Enter') tryPassword(); });
